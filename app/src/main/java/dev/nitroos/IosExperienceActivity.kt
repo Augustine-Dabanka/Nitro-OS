@@ -1,6 +1,8 @@
 package dev.nitroos
 
 import android.app.Activity
+import android.app.AlertDialog
+import android.content.SharedPreferences
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Color
@@ -31,9 +33,12 @@ class IosExperienceActivity : Activity() {
     private val mutedColor = Color.rgb(177, 183, 194)
     private var query = ""
     private lateinit var appList: LinearLayout
+    private lateinit var hiddenPrefs: SharedPreferences
+    private var showHiddenManager = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        hiddenPrefs = getSharedPreferences("nitro_hidden_apps", MODE_PRIVATE)
         showHome()
     }
 
@@ -48,13 +53,15 @@ class IosExperienceActivity : Activity() {
             gravity = Gravity.CENTER_VERTICAL
         }
         top.addView(label("NITRO", 12, mutedColor, true), LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(action("Hidden apps") { showHiddenManager = !showHiddenManager; showHome() })
         top.addView(action("Control Center") { showControlCenter() })
         root.addView(top)
 
         root.addView(label("Good day", 26, foregroundColor, true).apply {
             setPadding(0, dp(24), 0, dp(4))
         })
-        root.addView(label("iOS-inspired Android experience", 13, mutedColor, false))
+        root.addView(label("Nitro Home • Android launcher prototype", 13, mutedColor, false))
+        root.addView(label(if (showHiddenManager) "Hidden apps manager — tap an app to restore it" else "Long-press an app to hide it from Nitro Home and search", 11, mutedColor, false).apply { setPadding(0, dp(8), 0, 0) })
         val search = EditText(this).apply {
             hint = "Search apps"
             setHintTextColor(mutedColor)
@@ -124,7 +131,11 @@ class IosExperienceActivity : Activity() {
                     val name = runCatching { packageManager.getApplicationLabel(info).toString() }.getOrDefault(info.packageName)
                     AppTile(info, name)
                 }
-                .filter { it.name.contains(query, true) || it.info.packageName.contains(query, true) }
+                .filter { app ->
+                    val hidden = hiddenPrefs.getBoolean(app.info.packageName, false)
+                    (showHiddenManager && hidden || !showHiddenManager && !hidden) &&
+                        (showHiddenManager || app.name.contains(query, true) || app.info.packageName.contains(query, true))
+                }
                 .sortedBy { it.name.lowercase() }
         } catch (_: Exception) {
             appList.addView(label("App list unavailable on this device.", 13, mutedColor, false))
@@ -148,7 +159,25 @@ class IosExperienceActivity : Activity() {
                     isClickable = true
                     isFocusable = true
                     setOnClickListener {
-                        packageManager.getLaunchIntentForPackage(app.info.packageName)?.let { startActivity(it) }
+                        if (showHiddenManager) {
+                            hiddenPrefs.edit().putBoolean(app.info.packageName, false).apply()
+                            renderApps()
+                        } else {
+                            packageManager.getLaunchIntentForPackage(app.info.packageName)?.let { startActivity(it) }
+                        }
+                    }
+                    setOnLongClickListener {
+                        if (!showHiddenManager) {
+                            AlertDialog.Builder(this@IosExperienceActivity)
+                                .setTitle("Hide app?")
+                                .setMessage("This removes the app from Nitro Home and Nitro search. Android Settings and other launchers may still show it. For stronger privacy, use Android Private Space.")
+                                .setNegativeButton("Cancel", null)
+                                .setPositiveButton("Hide") { _, _ ->
+                                    hiddenPrefs.edit().putBoolean(app.info.packageName, true).apply()
+                                    renderApps()
+                                }.show()
+                        }
+                        true
                     }
                 }
                 val icon = ImageView(this).apply {

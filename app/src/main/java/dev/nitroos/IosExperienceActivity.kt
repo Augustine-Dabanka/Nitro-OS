@@ -14,6 +14,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.content.pm.PackageManager
 
 /**
  * iOS-inspired launcher-style experience hosted by Android.
@@ -54,9 +55,9 @@ class IosExperienceActivity : Activity() {
         val search = EditText(this).apply {
             hint = "Search apps"
             setHintTextColor(muted)
-            setTextColor(text)
+            setTextColor(this@IosExperienceActivity.text)
             textSize = 14f
-            singleLine = true
+            setSingleLine(true)
             setPadding(dp(15), dp(12), dp(15), dp(12))
             background = rounded(panel, dp(14))
             setText(query)
@@ -182,7 +183,7 @@ class IosExperienceActivity : Activity() {
     private fun action(title: String, onTap: () -> Unit) = TextView(this).apply {
         text = title
         textSize = 13f
-        setTextColor(text)
+        setTextColor(this@IosExperienceActivity.text)
         gravity = Gravity.CENTER
         background = rounded(panel, dp(12))
         isClickable = true

@@ -15,6 +15,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.content.pm.PackageManager
+import android.text.TextWatcher
+import android.text.Editable
+import android.text.TextUtils
 
 /**
  * iOS-inspired launcher-style experience hosted by Android.
@@ -59,7 +62,7 @@ class IosExperienceActivity : Activity() {
             textSize = 14f
             setSingleLine(true)
             setPadding(dp(15), dp(12), dp(15), dp(12))
-            backgroundColor = rounded(panelColor, dp(14))
+            background = rounded(panelColor, dp(14))
             setText(query)
         }
         root.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply {
@@ -72,20 +75,20 @@ class IosExperienceActivity : Activity() {
             addView(appList)
         }
         root.addView(scroller, LinearLayout.LayoutParams(-1, 0, 1f))
-        search.addTextChangedListener(object : android.foregroundColor.TextWatcher {
+        search.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 query = s?.toString().orEmpty()
                 renderApps()
             }
-            override fun afterTextChanged(s: android.foregroundColor.Editable?) {}
+            override fun afterTextChanged(s: Editable?) {}
         })
         renderApps()
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(10), dp(8), dp(10))
-            backgroundColor = rounded(panelColor, dp(18))
+            background = rounded(panelColor, dp(18))
         }
         listOf("Phone", "Messages", "Browser", "Camera").forEach { name ->
             dock.addView(label(name, 11, foregroundColor, true).apply {
@@ -144,7 +147,7 @@ class IosExperienceActivity : Activity() {
                 tile.addView(label(app.name, 10, foregroundColor, false).apply {
                     gravity = Gravity.CENTER
                     maxLines = 2
-                    ellipsize = android.foregroundColor.TextUtils.TruncateAt.END
+                    ellipsize = TextUtils.TruncateAt.END
                     setPadding(0, dp(6), 0, 0)
                 })
                 row.addView(tile, LinearLayout.LayoutParams(0, dp(88), 1f))
@@ -181,18 +184,18 @@ class IosExperienceActivity : Activity() {
     }
 
     private fun action(title: String, onTap: () -> Unit) = TextView(this).apply {
-        foregroundColor = title
+        text = title
         textSize = 13f
         setTextColor(this@IosExperienceActivity.foregroundColor)
         gravity = Gravity.CENTER
-        backgroundColor = rounded(panelColor, dp(12))
+        background = rounded(panelColor, dp(12))
         isClickable = true
         isFocusable = true
         setOnClickListener { onTap() }
     }
 
     private fun label(value: String, size: Int, color: Int, bold: Boolean) = TextView(this).apply {
-        foregroundColor = value
+        text = value
         textSize = size.toFloat()
         setTextColor(color)
         typeface = if (bold) Typeface.create("sans-serif-medium", Typeface.BOLD) else Typeface.create("sans-serif", Typeface.NORMAL)

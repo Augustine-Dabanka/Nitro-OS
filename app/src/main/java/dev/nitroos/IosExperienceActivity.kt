@@ -27,10 +27,10 @@ import android.text.TextUtils
  * Android system UI or claim to be Apple's iOS.
  */
 class IosExperienceActivity : Activity() {
-    private val backgroundColor = Color.rgb(20, 22, 28)
-    private val panelColor = Color.argb(232, 30, 35, 44)
-    private val foregroundColor = Color.rgb(245, 246, 250)
-    private val mutedColor = Color.rgb(177, 183, 194)
+    private val backgroundColor = Color.rgb(247, 242, 234)
+    private val panelColor = Color.rgb(235, 226, 214)
+    private val foregroundColor = Color.rgb(27, 27, 29)
+    private val mutedColor = Color.rgb(100, 94, 86)
     private var query = ""
     private lateinit var appList: LinearLayout
     private lateinit var hiddenPrefs: SharedPreferences
@@ -52,16 +52,16 @@ class IosExperienceActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        top.addView(label("NITRO", 12, mutedColor, true), LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(label("NITRO OS", 16, foregroundColor, true), LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(action("Hidden apps") { showHiddenManager = !showHiddenManager; showHome() })
         top.addView(action("Control Center") { showControlCenter() })
         root.addView(top)
 
-        root.addView(label("Good day", 26, foregroundColor, true).apply {
+        root.addView(label("Hello, Explorer", 26, foregroundColor, true).apply {
             setPadding(0, dp(24), 0, dp(4))
         })
-        root.addView(label("Nitro Home • Android launcher prototype", 13, mutedColor, false))
-        root.addView(label(if (showHiddenManager) "Hidden apps manager — tap an app to restore it" else "Long-press an app to hide it from Nitro Home and search", 11, mutedColor, false).apply { setPadding(0, dp(8), 0, 0) })
+        root.addView(label("Your apps, organized.", 14, mutedColor, false))
+        root.addView(label(if (showHiddenManager) "Hidden apps • Tap an app to restore it" else "Long-press an app to hide it from Nitro Home and search", 11, mutedColor, false).apply { setPadding(0, dp(8), 0, 0) })
         val search = EditText(this).apply {
             hint = "Search apps"
             setHintTextColor(mutedColor)
@@ -95,7 +95,7 @@ class IosExperienceActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(10), dp(8), dp(10))
-            background = rounded(Color.argb(224, 30, 35, 44), dp(18))
+            background = rounded(Color.rgb(235, 226, 214), dp(18))
             elevation = dp(3).toFloat()
         }
         listOf("Phone", "Messages", "Browser", "Camera").forEach { name ->
@@ -105,7 +105,7 @@ class IosExperienceActivity : Activity() {
             }, LinearLayout.LayoutParams(0, -2, 1f))
         }
         root.addView(dock, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
-        root.addView(label("Android apps • original Nitro OS design • not Apple iOS", 10, mutedColor, false).apply {
+        root.addView(label("Nitro OS • Android launcher experience", 10, mutedColor, false).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(12), 0, 0)
         })
@@ -246,7 +246,7 @@ class IosExperienceActivity : Activity() {
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
         setColor(color)
         cornerRadius = radius.toFloat()
-        setStroke(dp(1), Color.argb(90, 145, 160, 180))
+        setStroke(dp(1), Color.rgb(218, 207, 193))
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()

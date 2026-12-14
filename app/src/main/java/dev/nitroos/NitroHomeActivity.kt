@@ -5,13 +5,11 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
-import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
-import android.os.StatFs
 import android.provider.MediaStore
 import android.provider.Settings
 import android.text.Editable
@@ -20,267 +18,415 @@ import android.text.TextWatcher
 import android.view.Gravity
 import android.view.View
 import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
 import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** Native Nitro Home launcher. App visibility is launcher-only; Android controls execution. */
+/** Native Android launcher. Android remains responsible for system UI and app execution. */
 class NitroHomeActivity : Activity() {
-    private val page = Color.rgb(248, 244, 237)
-    private val surface = Color.rgb(255, 252, 247)
-    private val panel = Color.rgb(239, 232, 221)
-    private val ink = Color.rgb(28, 27, 25)
-    private val muted = Color.rgb(111, 104, 95)
-    private val stroke = Color.rgb(224, 215, 202)
-    private var query = ""
-    private var hiddenMode = false
-    private lateinit var hidden: SharedPreferences
-    private lateinit var appList: LinearLayout
+    private val page = Color.rgb(247, 245, 240)
+    private val surface = Color.rgb(255, 255, 252)
+    private val ink = Color.rgb(28, 30, 32)
+    private val muted = Color.rgb(105, 108, 108)
+    private val accent = Color.rgb(45, 92, 120)
+    private val line = Color.rgb(224, 220, 210)
+
+    private lateinit var preferences: SharedPreferences
+    private lateinit var appGrid: LinearLayout
+    private lateinit var favoriteRow: LinearLayout
+    private lateinit var categoryRow: LinearLayout
+    private lateinit var searchField: EditText
+    private lateinit var countLabel: TextView
     private var apps: List<AppTile> = emptyList()
+    private var query = ""
+    private var selectedCategory = "All"
+    private var showingHidden = false
+    private val categories = listOf("All", "Communication", "Media", "Tools", "Games", "Other")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        preferences = getSharedPreferences("nitro_home_preferences", MODE_PRIVATE)
         window.statusBarColor = page
         window.navigationBarColor = page
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
-        hidden = getSharedPreferences("nitro_hidden_apps", MODE_PRIVATE)
+        @Suppress("DEPRECATION")
+        run { window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR }
         refreshApps()
-        showHome()
+        buildHome()
     }
 
     override fun onResume() {
         super.onResume()
-        if (::appList.isInitialized) { refreshApps(); renderApps() }
+        if (::appGrid.isInitialized) {
+            refreshApps()
+            renderFavorites()
+            renderCategories()
+            renderApps()
+        }
     }
 
     private fun refreshApps() {
-        apps = try {
-            packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
+        apps = runCatching {
+            packageManager.getInstalledApplications(0)
                 .filter { it.packageName != packageName && packageManager.getLaunchIntentForPackage(it.packageName) != null }
-                .map { AppTile(it, runCatching { packageManager.getApplicationLabel(it).toString() }.getOrDefault(it.packageName)) }
+                .map { info ->
+                    AppTile(info, runCatching { packageManager.getApplicationLabel(info).toString() }
+                        .getOrDefault(info.packageName))
+                }
                 .sortedBy { it.name.lowercase(Locale.getDefault()) }
-        } catch (_: Exception) { emptyList() }
+        }.getOrDefault(emptyList())
     }
 
-    private fun showHome() {
+    private fun buildHome() {
         val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(page) }
-        val scroll = ScrollView(this).apply { isFillViewport = true; clipToPadding = false; setPadding(dp(20), dp(17), dp(20), dp(12)) }
+        val scroll = ScrollView(this).apply {
+            isFillViewport = true
+            clipToPadding = false
+            setPadding(dp(21), dp(16), dp(21), dp(12))
+        }
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
 
-        val top = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        top.addView(label("Nitro OS", 22, ink, true), LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(topButton("⌕", "Search apps") { focusSearch() })
-        top.addView(topButton("⚙", "Launcher settings") { launcherSettings() })
-        body.addView(top)
+        val brandRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        brandRow.addView(label("NITRO  /  HOME", 11, accent, true), LinearLayout.LayoutParams(0, -2, 1f))
+        brandRow.addView(textAction("Settings", "Launcher settings") { showSettings() })
+        body.addView(brandRow)
 
-        val welcome = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = rounded(surface, dp(19))
-            setPadding(dp(19), dp(18), dp(19), dp(18))
+        body.addView(label(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()), 48, ink, true).apply {
+            setPadding(0, dp(19), 0, 0)
+            letterSpacing = -0.04f
+        })
+        body.addView(label(DateFormat.getDateInstance(DateFormat.FULL, Locale.getDefault()).format(Date()), 13, muted, false)
+            .apply { setPadding(0, dp(1), 0, dp(15)) })
+
+        val searchWrap = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = rounded(surface, dp(15))
+            setPadding(dp(14), 0, dp(12), 0)
         }
-        val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-        welcome.addView(label(if (hour < 12) "GOOD MORNING" else if (hour < 17) "GOOD AFTERNOON" else "GOOD EVENING", 11, muted, true))
-        welcome.addView(label("Make room for what matters.", 23, ink, true).apply { setPadding(0, dp(7), 0, dp(5)) })
-        welcome.addView(label(DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault()).format(Date()), 12, muted, false))
-        body.addView(welcome, spaced())
-
-        val metrics = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        metrics.addView(metric("Storage", storage(), "Used / total"), LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(6) })
-        metrics.addView(metric("Installed apps", apps.size.toString(), "Ready to open"), LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = dp(6) })
-        body.addView(metrics, spaced())
-
-        val search = EditText(this).apply {
-            hint = "Search apps"; setHintTextColor(muted); setTextColor(ink); textSize = 14f; isSingleLine = true
-            setPadding(dp(15), 0, dp(15), 0); background = rounded(surface, dp(14)); setText(query)
+        searchWrap.addView(label("⌕", 23, muted, false))
+        searchField = EditText(this).apply {
+            hint = "Search apps"
+            setHintTextColor(muted)
+            setTextColor(ink)
+            textSize = 15f
+            isSingleLine = true
+            background = null
+            setPadding(dp(10), 0, dp(4), 0)
+            setText(query)
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
         }
-        body.addView(search, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(2); bottomMargin = dp(13) })
-        search.addTextChangedListener(object : TextWatcher {
+        searchWrap.addView(searchField, LinearLayout.LayoutParams(0, dp(52), 1f))
+        searchWrap.addView(textAction("Clear", "Clear search") {
+            searchField.setText("")
+            selectedCategory = "All"
+            renderCategories()
+            renderApps()
+        })
+        body.addView(searchWrap, LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(21) })
+        searchField.addTextChangedListener(object : TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { query = s?.toString().orEmpty(); renderApps() }
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                query = s?.toString().orEmpty()
+                renderCategories()
+                renderApps()
+            }
             override fun afterTextChanged(s: Editable?) {}
         })
 
-        val heading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        heading.addView(label(if (hiddenMode) "Hidden apps" else "Your apps", 19, ink, true), LinearLayout.LayoutParams(0, -2, 1f))
-        heading.addView(topButton(if (hiddenMode) "Done" else "Manage", "Manage hidden apps") {
-            hiddenMode = !hiddenMode; query = ""; showHome()
-        })
-        body.addView(heading)
-        body.addView(label(if (hiddenMode) "Tap an app to restore it." else "Essentials, media and tools.", 12, muted, false).apply { setPadding(0, dp(4), 0, dp(8)) })
-        appList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        body.addView(appList)
+        body.addView(sectionHeading("Pinned", "Long-press an app to pin it"))
+        val favoritesScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; clipToPadding = false }
+        favoriteRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; setPadding(0, dp(9), dp(3), dp(7)) }
+        favoritesScroll.addView(favoriteRow)
+        body.addView(favoritesScroll, LinearLayout.LayoutParams(-1, dp(104)).apply { bottomMargin = dp(17) })
+
+        val libraryHeading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
+        libraryHeading.addView(label(if (showingHidden) "Hidden apps" else "App library", 20, ink, true),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        countLabel = label("", 11, muted, false)
+        libraryHeading.addView(countLabel)
+        body.addView(libraryHeading)
+        body.addView(label("Browse by category or search by app name.", 12, muted, false)
+            .apply { setPadding(0, dp(3), 0, dp(10)) })
+
+        val categoryScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; clipToPadding = false }
+        categoryRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        categoryScroll.addView(categoryRow)
+        body.addView(categoryScroll, LinearLayout.LayoutParams(-1, dp(42)).apply { bottomMargin = dp(10) })
+
+        appGrid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        body.addView(appGrid)
         scroll.addView(body)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(buildDock(), LinearLayout.LayoutParams(-1, -2).apply { leftMargin = dp(18); rightMargin = dp(18); topMargin = dp(5); bottomMargin = dp(10) })
+        root.addView(buildDock(), LinearLayout.LayoutParams(-1, -2).apply {
+            leftMargin = dp(18); rightMargin = dp(18); topMargin = dp(4); bottomMargin = dp(10)
+        })
         setContentView(root)
+        renderFavorites()
+        renderCategories()
         renderApps()
     }
 
-    private fun renderApps() {
-        if (!::appList.isInitialized) return
-        appList.removeAllViews()
-        val visible = apps.filter {
-            (hidden.getBoolean(it.info.packageName, false) == hiddenMode) &&
-                (query.isBlank() || it.name.contains(query, true) || it.info.packageName.contains(query, true))
-        }
-        if (visible.isEmpty()) {
-            appList.addView(label(if (query.isBlank()) "No apps to show." else "No apps match this search.", 13, muted, false).apply { setPadding(0, dp(18), 0, dp(20)) })
+    private fun renderFavorites() {
+        if (!::favoriteRow.isInitialized) return
+        favoriteRow.removeAllViews()
+        val pinned = pinnedPackages().mapNotNull { pkg -> apps.firstOrNull { it.info.packageName == pkg } }.take(8)
+        if (pinned.isEmpty()) {
+            favoriteRow.addView(label("Pin apps with a long press to keep them here.", 12, muted, false)
+                .apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8), 0, 0) })
             return
         }
-        val sections = if (query.isNotBlank() || hiddenMode) listOf("Search results" to visible) else listOf(
-            "Essentials" to visible.filter { group(it) == "Essentials" },
-            "Media" to visible.filter { group(it) == "Media" },
-            "Tools" to visible.filter { group(it) == "Tools" },
-            "More apps" to visible.filter { group(it) == "More apps" }
-        )
-        sections.filter { it.second.isNotEmpty() }.forEach { (name, items) ->
-            if (query.isBlank() && !hiddenMode) appList.addView(label(name, 15, ink, true).apply { setPadding(0, dp(11), 0, dp(5)) })
-            addGrid(items)
+        pinned.forEach { app ->
+            val tile = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+                isClickable = true; isFocusable = true
+                setPadding(dp(11), dp(5), dp(11), dp(5))
+                setOnClickListener { launchApp(app.info.packageName) }
+                setOnLongClickListener { showAppActions(app); true }
+            }
+            tile.addView(appIcon(app, 45))
+            tile.addView(label(app.name, 10, ink, false).apply {
+                gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                setPadding(0, dp(4), 0, 0)
+            })
+            favoriteRow.addView(tile, LinearLayout.LayoutParams(dp(76), dp(88)))
         }
     }
 
-    private fun group(app: AppTile): String {
-        val s = (app.name + " " + app.info.packageName).lowercase(Locale.getDefault())
-        return when {
-            listOf("camera", "phone", "dialer", "message", "contact", "setting", "file", "play store").any { s.contains(it) } -> "Essentials"
-            listOf("youtube", "video", "gallery", "photo", "music", "spotify", "netflix").any { s.contains(it) } -> "Media"
-            listOf("calculator", "calendar", "clock", "note", "browser", "chrome", "firefox", "maps", "drive").any { s.contains(it) } -> "Tools"
-            else -> "More apps"
+    private fun renderCategories() {
+        if (!::categoryRow.isInitialized) return
+        categoryRow.removeAllViews()
+        val visibleCategories = if (query.isBlank() && !showingHidden) categories else listOf("All")
+        visibleCategories.forEach { category ->
+            val selected = category == selectedCategory
+            val chip = TextView(this).apply {
+                text = category; textSize = 12f
+                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+                setTextColor(if (selected) Color.WHITE else ink)
+                gravity = Gravity.CENTER
+                setPadding(dp(14), 0, dp(14), 0)
+                background = rounded(if (selected) accent else surface, dp(18))
+                isClickable = true; isFocusable = true
+                setOnClickListener { selectedCategory = category; renderCategories(); renderApps() }
+            }
+            categoryRow.addView(chip, LinearLayout.LayoutParams(-2, dp(34)).apply { rightMargin = dp(7) })
         }
     }
 
-    private fun addGrid(items: List<AppTile>) {
-        val columns = when { resources.configuration.screenWidthDp < 360 -> 3; resources.configuration.screenWidthDp < 600 -> 4; resources.configuration.screenWidthDp < 840 -> 5; else -> 6 }
-        items.chunked(columns).forEach { chunk ->
+    private fun renderApps() {
+        if (!::appGrid.isInitialized) return
+        appGrid.removeAllViews()
+        val filtered = apps.filter { app ->
+            val hidden = preferences.getBoolean(hiddenKey(app.info.packageName), false)
+            val matchesVisibility = hidden == showingHidden
+            val matchesQuery = query.isBlank() || app.name.contains(query, true) || app.info.packageName.contains(query, true)
+            val matchesCategory = selectedCategory == "All" || categoryOf(app) == selectedCategory
+            matchesVisibility && matchesQuery && matchesCategory
+        }
+        countLabel.text = if (showingHidden) "${filtered.size} hidden" else "${filtered.size} apps"
+        if (filtered.isEmpty()) {
+            appGrid.addView(label(
+                if (query.isNotBlank()) "No apps match this search." else if (showingHidden) "No hidden apps." else "No apps in this category.",
+                13, muted, false
+            ).apply { setPadding(0, dp(22), 0, dp(28)) })
+            return
+        }
+        val columns = preferences.getInt("grid_columns", defaultColumns()).coerceIn(3, 6)
+        filtered.chunked(columns).forEach { chunk ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
             chunk.forEach { app ->
                 val tile = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-                    setPadding(dp(3), dp(8), dp(3), dp(8)); isClickable = true; isFocusable = true
+                    isClickable = true; isFocusable = true
+                    setPadding(dp(3), dp(7), dp(3), dp(9))
                     setOnClickListener {
-                        if (hiddenMode) { hidden.edit().putBoolean(app.info.packageName, false).apply(); renderApps() }
-                        else openApp(app.info.packageName)
+                        if (showingHidden) {
+                            preferences.edit().putBoolean(hiddenKey(app.info.packageName), false).apply()
+                            renderApps()
+                        } else launchApp(app.info.packageName)
                     }
-                    setOnLongClickListener { if (!hiddenMode) confirmHide(app); true }
+                    setOnLongClickListener { showAppActions(app); true }
                 }
-                val icon = ImageView(this).apply {
-                    runCatching { setImageDrawable(packageManager.getApplicationIcon(app.info)) }
-                    scaleType = ImageView.ScaleType.FIT_CENTER; contentDescription = app.name
-                }
-                tile.addView(icon, LinearLayout.LayoutParams(dp(49), dp(49)))
-                tile.addView(label(app.name, 10, ink, false).apply {
-                    gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END; setPadding(0, dp(5), 0, 0)
-                }, LinearLayout.LayoutParams(-1, dp(32)))
+                tile.addView(appIcon(app, 47))
+                tile.addView(label(app.name, 11, ink, false).apply {
+                    gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+                    setPadding(0, dp(5), 0, 0)
+                }, LinearLayout.LayoutParams(-1, dp(34)))
                 row.addView(tile, LinearLayout.LayoutParams(0, dp(91), 1f))
             }
             repeat(columns - chunk.size) { row.addView(View(this), LinearLayout.LayoutParams(0, dp(91), 1f)) }
-            appList.addView(row)
+            appGrid.addView(row)
         }
+    }
+
+    private fun categoryOf(app: AppTile): String {
+        val text = (app.name + " " + app.info.packageName).lowercase(Locale.getDefault())
+        return when {
+            app.info.category == ApplicationInfo.CATEGORY_GAME -> "Games"
+            app.info.category == ApplicationInfo.CATEGORY_AUDIO ||
+                app.info.category == ApplicationInfo.CATEGORY_VIDEO ||
+                app.info.category == ApplicationInfo.CATEGORY_IMAGE ||
+                listOf("youtube", "music", "spotify", "netflix", "gallery", "photos", "camera", "video").any { text.contains(it) } -> "Media"
+            listOf("phone", "dialer", "message", "sms", "mail", "email", "whatsapp", "telegram",
+                "messenger", "contact", "discord", "meet", "zoom").any { text.contains(it) } -> "Communication"
+            listOf("settings", "file", "calculator", "calendar", "clock", "browser", "chrome",
+                "firefox", "maps", "drive", "notes", "recorder", "store").any { text.contains(it) } -> "Tools"
+            else -> "Other"
+        }
+    }
+
+    private fun showAppActions(app: AppTile) {
+        val pinned = isPinned(app.info.packageName)
+        val hidden = preferences.getBoolean(hiddenKey(app.info.packageName), false)
+        val actions = arrayOf(
+            if (pinned) "Unpin from favourites" else "Pin to favourites",
+            if (hidden) "Restore to app library" else "Hide from Nitro Home",
+            "App info",
+            "Open app"
+        )
+        AlertDialog.Builder(this).setTitle(app.name).setItems(actions) { _, which ->
+            when (which) {
+                0 -> {
+                    val updated = pinnedPackages().toMutableSet()
+                    if (pinned) updated.remove(app.info.packageName) else updated.add(app.info.packageName)
+                    preferences.edit().putStringSet("pinned_apps", updated).apply()
+                    renderFavorites()
+                }
+                1 -> {
+                    preferences.edit().putBoolean(hiddenKey(app.info.packageName), !hidden).apply()
+                    renderFavorites(); renderApps()
+                }
+                2 -> openAppInfo(app.info.packageName)
+                3 -> launchApp(app.info.packageName)
+            }
+        }.show()
     }
 
     private fun buildDock(): LinearLayout {
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            setPadding(dp(7), dp(7), dp(7), dp(7)); background = rounded(panel, dp(19)); elevation = dp(2).toFloat()
+            setPadding(dp(8), dp(7), dp(8), dp(7))
+            background = rounded(surface, dp(20))
         }
         val shortcuts = listOf(
-            Shortcut("Phone", Intent(Intent.ACTION_DIAL)),
-            Shortcut("Messages", Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:"))),
-            Shortcut("Browser", Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com"))),
-            Shortcut("Camera", Intent(MediaStore.ACTION_IMAGE_CAPTURE))
+            DockShortcut("Phone", Intent(Intent.ACTION_DIAL)),
+            DockShortcut("Messages", Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:"))),
+            DockShortcut("Browser", Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))),
+            DockShortcut("Camera", Intent(MediaStore.ACTION_IMAGE_CAPTURE))
         )
-        shortcuts.forEach { item ->
+        shortcuts.forEach { shortcut ->
             val cell = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; isClickable = true; isFocusable = true
-                contentDescription = "Open " + item.name
-                setOnClickListener { launchShortcut(item) }
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+                isClickable = true; isFocusable = true
+                contentDescription = "Open ${shortcut.name}"
+                setOnClickListener { launchShortcut(shortcut) }
             }
             val icon = ImageView(this).apply {
                 scaleType = ImageView.ScaleType.FIT_CENTER
-                item.intent.resolveActivity(packageManager)?.let { resolved -> runCatching { setImageDrawable(packageManager.getActivityIcon(resolved)) } }
+                shortcut.intent.resolveActivity(packageManager)?.let { resolved ->
+                    runCatching { setImageDrawable(packageManager.getActivityIcon(resolved)) }
+                }
                 if (drawable == null) setImageResource(android.R.drawable.sym_def_app_icon)
+                contentDescription = shortcut.name
             }
-            cell.addView(icon, LinearLayout.LayoutParams(dp(38), dp(38)))
-            cell.addView(label(item.name, 10, ink, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(3), 0, 0) })
-            dock.addView(cell, LinearLayout.LayoutParams(0, dp(57), 1f))
+            cell.addView(icon, LinearLayout.LayoutParams(dp(35), dp(35)))
+            cell.addView(label(shortcut.name, 10, ink, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(3), 0, 0) })
+            dock.addView(cell, LinearLayout.LayoutParams(0, dp(55), 1f))
         }
         return dock
     }
 
-    private fun launchShortcut(item: Shortcut) {
-        try {
-            if (item.intent.resolveActivity(packageManager) != null) startActivity(item.intent)
-            else Toast.makeText(this, "No " + item.name.lowercase(Locale.getDefault()) + " app is available.", Toast.LENGTH_LONG).show()
-        } catch (_: Exception) { Toast.makeText(this, "Android could not open " + item.name + ".", Toast.LENGTH_LONG).show() }
+    private fun launchShortcut(shortcut: DockShortcut) {
+        runCatching {
+            if (shortcut.intent.resolveActivity(packageManager) == null) {
+                Toast.makeText(this, "No ${shortcut.name.lowercase(Locale.getDefault())} app is available.", Toast.LENGTH_LONG).show()
+            } else startActivity(shortcut.intent)
+        }.onFailure { Toast.makeText(this, "Android could not open ${shortcut.name}.", Toast.LENGTH_LONG).show() }
     }
 
-    private fun openApp(pkg: String) {
-        try { packageManager.getLaunchIntentForPackage(pkg)?.let { startActivity(it) } ?: Toast.makeText(this, "This app cannot be opened.", Toast.LENGTH_SHORT).show() }
-        catch (_: Exception) { Toast.makeText(this, "Android could not open this app.", Toast.LENGTH_SHORT).show() }
+    private fun launchApp(packageName: String) {
+        runCatching {
+            val intent = packageManager.getLaunchIntentForPackage(packageName)
+            if (intent == null) Toast.makeText(this, "This app cannot be opened.", Toast.LENGTH_SHORT).show()
+            else { intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK); startActivity(intent) }
+        }.onFailure { Toast.makeText(this, "Android could not open this app.", Toast.LENGTH_SHORT).show() }
     }
 
-    private fun confirmHide(app: AppTile) {
-        AlertDialog.Builder(this).setTitle("Hide " + app.name + "?")
-            .setMessage("This removes the app only from Nitro Home and Nitro search. Android Settings and other launchers may still show it.")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Hide") { _, _ -> hidden.edit().putBoolean(app.info.packageName, true).apply(); renderApps() }.show()
-    }
-
-    private fun launcherSettings() {
-        val items = arrayOf("Manage hidden apps", "Android Home settings", "System settings")
-        AlertDialog.Builder(this).setTitle("Nitro Home").setItems(items) { _, which ->
-            when (which) {
-                0 -> { hiddenMode = true; query = ""; showHome() }
-                1 -> runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
-                2 -> startActivity(Intent(Settings.ACTION_SETTINGS))
+    private fun showSettings() {
+        val choices = arrayOf("Manage hidden apps", "App grid density", "Android Home settings", "System settings")
+        AlertDialog.Builder(this).setTitle("Nitro Home settings").setItems(choices) { _, index ->
+            when (index) {
+                0 -> {
+                    showingHidden = true; selectedCategory = "All"; searchField.setText("")
+                    renderCategories(); renderApps()
+                }
+                1 -> chooseGridDensity()
+                2 -> runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
+                3 -> runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) }
             }
         }.show()
     }
 
-    private fun focusSearch() {
-        val field = findEdit(window.decorView) ?: return
-        field.requestFocus()
-        field.post { (getSystemService(INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager)?.showSoftInput(field, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT) }
+    private fun chooseGridDensity() {
+        val values = arrayOf("3 columns", "4 columns", "5 columns", "6 columns")
+        val current = preferences.getInt("grid_columns", defaultColumns()).coerceIn(3, 6)
+        AlertDialog.Builder(this).setTitle("App grid density")
+            .setSingleChoiceItems(values, current - 3) { dialog, which ->
+                preferences.edit().putInt("grid_columns", which + 3).apply()
+                dialog.dismiss(); renderApps()
+            }.setNegativeButton("Cancel", null).show()
     }
 
-    private fun findEdit(v: View): EditText? {
-        if (v is EditText) return v
-        if (v is android.view.ViewGroup) for (i in 0 until v.childCount) findEdit(v.getChildAt(i))?.let { return it }
-        return null
+    private fun sectionHeading(title: String, note: String) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(label(title, 19, ink, true))
+        addView(label(note, 11, muted, false).apply { setPadding(0, dp(3), 0, 0) })
     }
 
-    private fun metric(title: String, value: String, note: String) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; background = rounded(panel, dp(15)); setPadding(dp(13), dp(12), dp(13), dp(12))
-        addView(label(title, 11, muted, true))
-        addView(label(value, 18, ink, true).apply { setPadding(0, dp(5), 0, dp(2)) })
-        addView(label(note, 10, muted, false))
+    private fun textAction(text: String, description: String, action: () -> Unit) = TextView(this).apply {
+        this.text = text; textSize = 12f; setTextColor(accent); contentDescription = description
+        gravity = Gravity.CENTER; isClickable = true; isFocusable = true
+        setPadding(dp(9), dp(8), dp(5), dp(8)); setOnClickListener { action() }
     }
 
-    private fun storage(): String = runCatching {
-        val stat = StatFs(android.os.Environment.getDataDirectory().path)
-        val total = stat.totalBytes / (1024.0 * 1024 * 1024)
-        val used = total - stat.availableBytes / (1024.0 * 1024 * 1024)
-        String.format(Locale.getDefault(), "%.1f / %.0f GB", used, total)
-    }.getOrDefault("Unavailable")
-
-    private fun topButton(value: String, description: String, action: () -> Unit) = TextView(this).apply {
-        text = value; textSize = 18f; gravity = Gravity.CENTER; setTextColor(ink); contentDescription = description
-        isClickable = true; isFocusable = true; background = rounded(surface, dp(11)); setOnClickListener { action() }
-        layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { leftMargin = dp(7) }
+    private fun appIcon(app: AppTile, size: Int) = ImageView(this).apply {
+        runCatching { setImageDrawable(packageManager.getApplicationIcon(app.info)) }
+        scaleType = ImageView.ScaleType.FIT_CENTER
+        contentDescription = app.name
+        layoutParams = LinearLayout.LayoutParams(dp(size), dp(size))
     }
 
-    private fun spaced() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
-    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply { setColor(color); cornerRadius = radius.toFloat(); setStroke(dp(1), stroke) }
+    private fun openAppInfo(packageName: String) {
+        runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName"))) }
+    }
+
+    private fun pinnedPackages(): Set<String> = preferences.getStringSet("pinned_apps", emptySet())?.toSet() ?: emptySet()
+    private fun isPinned(packageName: String) = pinnedPackages().contains(packageName)
+    private fun hiddenKey(packageName: String) = "hidden:$packageName"
+
+    private fun defaultColumns() = when {
+        resources.configuration.screenWidthDp < 360 -> 3
+        resources.configuration.screenWidthDp < 600 -> 4
+        resources.configuration.screenWidthDp < 840 -> 5
+        else -> 6
+    }
+
+    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
+        setColor(color); cornerRadius = radius.toFloat(); setStroke(dp(1), line)
+    }
+
     private fun label(value: String, size: Int, color: Int, bold: Boolean) = TextView(this).apply {
         text = value; textSize = size.toFloat(); setTextColor(color)
-        typeface = if (bold) Typeface.create("sans-serif", Typeface.BOLD) else Typeface.create("sans-serif", Typeface.NORMAL)
+        typeface = if (bold) Typeface.create("sans-serif-medium", Typeface.BOLD) else Typeface.create("sans-serif", Typeface.NORMAL)
     }
+
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
     private data class AppTile(val info: ApplicationInfo, val name: String)
-    private data class Shortcut(val name: String, val intent: Intent)
+    private data class DockShortcut(val name: String, val intent: Intent)
 }

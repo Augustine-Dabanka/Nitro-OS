@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Nitro OS should deliver a useful Android-hosted multi-environment experience now, while keeping the iDroid-inspired iOS compatibility runtime as a separate long-term research track.
+Nitro OS should deliver a polished, useful Android launcher now, while keeping iDroid compatibility research as a separate long-term track.
 
-The features below are Nitro product differentiators. They are not claims that iDroid lacks these capabilities in every form; iDroid primarily focuses on low-level iOS user-space compatibility, while Nitro can focus on host-device experience, usability, diagnostics, profile management and safe updates.
+The features below are Nitro product differentiators. They are not claims that iDroid lacks these capabilities in every form; iDroid primarily focuses on low-level iDroid guest-runtime compatibility, while Nitro can focus on host-device experience, usability, diagnostics, profile management and safe updates.
 
 ## Product features to build
 
@@ -74,7 +74,7 @@ For the future native compatibility project:
 - Device/ABI compatibility matrix
 - Runtime logs and crash diagnostics
 - Guest image/firmware setup status only after legal review
-- Never show fake progress or claim iOS guest boot/app compatibility before tests prove it
+- Never show fake progress or claim guest boot/app compatibility before tests prove it
 
 ## Implementation order
 
@@ -85,7 +85,7 @@ For the future native compatibility project:
 5. Add Feature Lab and diagnostics.
 6. Add update channels and release notes.
 7. Build native runtime feasibility separately, with test harnesses before Android integration.
-8. Attempt genuine iOS user-space compatibility only after architecture, licensing, isolation and device tests are ready.
+8. Attempt genuine iDroid guest-runtime compatibility only after architecture, licensing, isolation and device tests are ready.
 
 ## Weekly build schedule
 
@@ -124,7 +124,7 @@ Never use “complete”, “stable”, “iOS compatible” or “production re
 
 ## iDroid-inspired compatibility runtime requirements
 
-This is a research checklist, not a claim that Nitro implements iOS execution. The current Nitro app remains a native Android environment shell. A genuine iOS user-space compatibility effort must be a separate, isolated native project.
+This is a research checklist, not a claim that Nitro implements iOS execution. The current Nitro app remains a native Android environment shell. A genuine iDroid guest-runtime compatibility effort must be a separate, isolated native project.
 
 ### Host Android app and setup flow
 - Capability preflight: ARM64 ABI, Android/Linux kernel capability, memory/storage budget, process limits and graphics feature checks

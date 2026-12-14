@@ -97,7 +97,7 @@ For each task:
 4. Identify the smallest coherent change; avoid unrelated refactors.
 5. Implement in a feature branch. Never force-push or push unverified work to `main`.
 6. Add/update unit, instrumentation or integration tests for changed behavior.
-7. Run formatting/static analysis and the relevant Gradle test/build tasks.
+7. Run formatting/static analysis and the relevant Gradle test/build tasks. The repository CI workflow builds the debug APK with `gradle assembleDebug`; use its exact run and artifact as the build evidence.
 8. Inspect CI logs and APK artifacts; a successful build is not proof of runtime correctness.
 9. Install the exact APK on a physical device where possible and test the acceptance checklist.
 10. Report what is implemented, committed, built, CI-verified, device-tested and still unverified as separate statuses.

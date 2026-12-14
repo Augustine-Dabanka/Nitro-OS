@@ -55,7 +55,7 @@ class DeviceInsightActivity : Activity() {
         root.addView(label("DISPLAY", 11, secondary, true).apply { setPadding(0, dp(24), 0, dp(12)) })
         val metrics = resources.displayMetrics
         card(root, "Pixel dimensions", "\${metrics.widthPixels} × \${metrics.heightPixels}")
-        card(root, "Density", "${DecimalFormat("0.0").format(metrics.density)} dp scale")
+        val densityLabel = DecimalFormat("0.0").format(metrics.density) + " dp scale"\n        card(root, "Density", densityLabel)
         root.addView(label("LIMITATIONS", 11, accent, true).apply { setPadding(0, dp(24), 0, dp(12)) })
         root.addView(label("Android may hide or virtualize chipset, GPU, thermal, battery-health and other hardware details. This page reports public system values only; it does not benchmark performance or guarantee compatibility with the future Nitro guest runtime.", 12, secondary, false))
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })

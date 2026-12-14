@@ -59,6 +59,12 @@ class MainActivity : Activity() {
         cleaner.addView(label("Scan installed apps and review safe options for removing or disabling them.", 14, secondary, false).apply { setPadding(0, dp(7), 0, dp(14)) })
         cleaner.addView(actionButton("Open cleaner") { showCleaner() })
         root.addView(cleaner)
+        root.addView(label("DEVICE INSIGHT", 11, secondary, true).apply { setPadding(0, dp(24), 0, dp(12)) })
+        val insight = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(17), dp(16), dp(17), dp(16)); background = rounded(panel, dp(12)) }
+        insight.addView(label("Read-only device report", 19, primary, true))
+        insight.addView(label("Android version, CPU ABI, RAM, app-storage volume and display metrics. Values stay on-device.", 14, secondary, false).apply { setPadding(0, dp(7), 0, dp(14)) })
+        insight.addView(actionButton("Open Device Insight") { startActivity(Intent(this, DeviceInsightActivity::class.java)) })
+        root.addView(insight)
         root.addView(label("PROJECT STATUS", 11, secondary, true).apply { setPadding(0, dp(24), 0, dp(12)) })
         val status = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(15), dp(16), dp(15)); background = rounded(panel, dp(10)) }
         status.addView(label("Interface prototype", 15, primary, true))

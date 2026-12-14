@@ -1,0 +1,212 @@
+package dev.nitroos
+
+import android.app.Activity
+import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.os.Bundle
+import android.view.Gravity
+import android.view.View
+import android.widget.EditText
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.TextView
+
+/**
+ * iOS-inspired launcher-style experience hosted by Android.
+ * It uses Android's installed-app launch intents and does not replace
+ * Android system UI or claim to be Apple's iOS.
+ */
+class IosExperienceActivity : Activity() {
+    private val background = Color.rgb(20, 22, 28)
+    private val panel = Color.rgb(37, 40, 48)
+    private val text = Color.rgb(245, 246, 250)
+    private val muted = Color.rgb(177, 183, 194)
+    private var query = ""
+    private lateinit var appList: LinearLayout
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        showHome()
+    }
+
+    private fun showHome() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(28), dp(20), dp(20))
+            setBackgroundColor(background)
+        }
+        val top = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        top.addView(label("NITRO", 12, muted, true), LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(action("Control Center") { showControlCenter() })
+        root.addView(top)
+
+        root.addView(label("Good day", 26, text, true).apply {
+            setPadding(0, dp(24), 0, dp(4))
+        })
+        root.addView(label("iOS-inspired Android experience", 13, muted, false))
+        val search = EditText(this).apply {
+            hint = "Search apps"
+            setHintTextColor(muted)
+            setTextColor(text)
+            textSize = 14f
+            singleLine = true
+            setPadding(dp(15), dp(12), dp(15), dp(12))
+            background = rounded(panel, dp(14))
+            setText(query)
+        }
+        root.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply {
+            topMargin = dp(20)
+            bottomMargin = dp(18)
+        })
+        appList = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val scroller = ScrollView(this).apply {
+            isFillViewport = true
+            addView(appList)
+        }
+        root.addView(scroller, LinearLayout.LayoutParams(0, 0, 1f))
+        search.addTextChangedListener(object : android.text.TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
+                query = s?.toString().orEmpty()
+                renderApps()
+            }
+            override fun afterTextChanged(s: android.text.Editable?) {}
+        })
+        renderApps()
+        val dock = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(dp(8), dp(10), dp(8), dp(10))
+            background = rounded(panel, dp(18))
+        }
+        listOf("Phone", "Messages", "Browser", "Camera").forEach { name ->
+            dock.addView(label(name, 11, text, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(dp(5), dp(9), dp(5), dp(9))
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        root.addView(dock, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
+        root.addView(label("Android apps • original Nitro OS design • not Apple iOS", 10, muted, false).apply {
+            gravity = Gravity.CENTER
+            setPadding(0, dp(12), 0, 0)
+        })
+        setContentView(root)
+    }
+
+    private fun renderApps() {
+        appList.removeAllViews()
+        val apps = try {
+            packageManager.getInstalledApplications(PackageManagerFlags)
+                .filter { it.packageName != packageName && packageManager.getLaunchIntentForPackage(it.packageName) != null }
+                .map { info ->
+                    val name = runCatching { packageManager.getApplicationLabel(info).toString() }.getOrDefault(info.packageName)
+                    AppTile(info, name)
+                }
+                .filter { it.name.contains(query, true) || it.info.packageName.contains(query, true) }
+                .sortedBy { it.name.lowercase() }
+        } catch (_: Exception) {
+            appList.addView(label("App list unavailable on this device.", 13, muted, false))
+            return
+        }
+        if (apps.isEmpty()) {
+            appList.addView(label("No apps found.", 13, muted, false).apply { setPadding(0, dp(12), 0, dp(12)) })
+            return
+        }
+        apps.chunked(4).forEach { group ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.TOP
+            }
+            group.forEach { app ->
+                val tile = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    setPadding(dp(4), dp(9), dp(4), dp(14))
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        packageManager.getLaunchIntentForPackage(app.info.packageName)?.let { startActivity(it) }
+                    }
+                }
+                val icon = ImageView(this).apply {
+                    runCatching { setImageDrawable(packageManager.getApplicationIcon(app.info)) }
+                    scaleType = ImageView.ScaleType.FIT_CENTER
+                }
+                tile.addView(icon, LinearLayout.LayoutParams(dp(48), dp(48)))
+                tile.addView(label(app.name, 10, text, false).apply {
+                    gravity = Gravity.CENTER
+                    maxLines = 2
+                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    setPadding(0, dp(6), 0, 0)
+                })
+                row.addView(tile, LinearLayout.LayoutParams(0, dp(88), 1f))
+            }
+            repeat(4 - group.size) { row.addView(View(this), LinearLayout.LayoutParams(0, dp(88), 1f)) }
+            appList.addView(row)
+        }
+    }
+
+    private fun showControlCenter() {
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(22), dp(30), dp(22), dp(24))
+            setBackgroundColor(background)
+        }
+        root.addView(action("Back to Home") { showHome() })
+        root.addView(label("Control Center", 27, text, true).apply {
+            setPadding(0, dp(25), 0, dp(8))
+        })
+        root.addView(label("Android-managed quick settings shortcuts", 13, muted, false))
+        root.addView(action("Wi-Fi settings") {
+            startActivity(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS))
+        }.apply { setPadding(dp(14), dp(15), dp(14), dp(15)) }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(20) })
+        root.addView(action("Bluetooth settings") {
+            startActivity(Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS))
+        }.apply { setPadding(dp(14), dp(15), dp(14), dp(15)) }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(10) })
+        root.addView(action("System settings") {
+            startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
+        }.apply { setPadding(dp(14), dp(15), dp(14), dp(15)) }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(10) })
+        root.addView(label("Nitro OS does not bypass Android security or directly toggle restricted system controls.", 12, muted, false).apply {
+            setPadding(0, dp(22), 0, 0)
+        })
+        setContentView(root)
+    }
+
+    private fun action(title: String, onTap: () -> Unit) = TextView(this).apply {
+        text = title
+        textSize = 13f
+        setTextColor(text)
+        gravity = Gravity.CENTER
+        background = rounded(panel, dp(12))
+        isClickable = true
+        isFocusable = true
+        setOnClickListener { onTap() }
+    }
+
+    private fun label(value: String, size: Int, color: Int, bold: Boolean) = TextView(this).apply {
+        text = value
+        textSize = size.toFloat()
+        setTextColor(color)
+        typeface = if (bold) Typeface.create("sans-serif-medium", Typeface.BOLD) else Typeface.create("sans-serif", Typeface.NORMAL)
+    }
+
+    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
+        setColor(color)
+        cornerRadius = radius.toFloat()
+    }
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+
+    private data class AppTile(val info: ApplicationInfo, val name: String)
+
+    companion object {
+        private const val PackageManagerFlags = 0
+    }
+}

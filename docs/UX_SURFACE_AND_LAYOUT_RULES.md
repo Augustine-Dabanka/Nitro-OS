@@ -1,36 +1,39 @@
 # Nitro UX Surface and Layout Rules
 
-## Direction
-Nitro should feel like a calm, premium Android device companion: compact, purposeful, legible, and native to the device. The dashboard is the product hub, not a marketing landing page.
+## Approved visual direction: Option 2 — Editorial Light
+Nitro Home uses a warm ivory canvas, near-black typography, soft cream panels, fine neutral borders, and restrained rounded corners. The interface should feel deliberately art-directed and native to Android: calm, useful, and carefully spaced. Do not substitute the earlier dark/glass direction.
 
-## Restrained glass surfaces
-- Use a dark, flat page canvas and slightly translucent charcoal cards.
-- Keep a thin cool-neutral border and subtle elevation; avoid bright outlines.
-- Glass is a surface treatment, not a reason to add blur everywhere.
-- Do not add gradients, neon glow, glass-on-glass nesting, or noisy decoration.
-- Reserve the blue accent for primary actions, focus, and meaningful state.
-- Use green only for positive/review status; never imply an app is safe to uninstall just because it is highlighted.
+## Visual language
+- Page: warm ivory / parchment, not pure white.
+- Surfaces: slightly lighter cream; secondary panels use a subtle warm-neutral tint.
+- Typography: near-black for hierarchy; muted warm grey for supporting text.
+- Accent: restrained blue only for meaningful interactive emphasis; no gradients, neon, glow, or decorative color blocks.
+- Icons: prefer actual installed application icons for app shortcuts. Avoid emoji and generic decorative glyphs.
+- Dock: compact, balanced, visually distinct from the app grid; every dock item must launch a real Android activity or explain why none is available.
 
-## Layout and readability
-- Maintain consistent 22dp page gutters and 12dp card spacing on compact screens.
-- Keep headings, supporting text, and actions aligned to the same left edge.
-- Make cards content-first and vertically compact; avoid oversized empty hero sections.
-- Allow long app labels and package names to wrap without clipping.
-- Search and action controls must remain reachable on small phones and tablets.
-- Prefer clear button labels over decorative arrows or icon-only controls.
-- Keep scroll behavior predictable and avoid fixed-height content that clips on large font settings.
+## Layout and interaction
+- Use a clear hierarchy: brand row, greeting, concise device summary, search, grouped apps, persistent dock.
+- Group installed apps into Essentials, Media, Tools, and More apps. Categories are organizational hints, not claims about app function.
+- Maintain consistent 20dp compact-phone gutters, aligned edges, and even spacing.
+- Adapt grid columns to available width; support phones, tablets, and large font settings without clipping.
+- Every visible control must have a real action. No decorative buttons, fake toggles, or inert dock labels.
+- App launch tiles must use Android's actual launch intents.
+- Phone, Messages, Browser, and Camera dock shortcuts must resolve to installed Android activities before launch; provide a clear unavailable message when no handler exists.
+- Hidden apps are hidden only inside Nitro Home. Never imply that this removes apps from Android Settings or other launchers.
 
-## Accessibility and performance
-- Support system font scaling and touch targets around 48dp where practical.
-- Keep body copy contrast strong against dark surfaces.
-- Avoid real-time blur and expensive compositing on low-memory devices; use alpha surfaces and fine borders as the default glass treatment.
-- Respect system navigation, status bars, and Android back behavior.
-- Do not claim OS-level privacy, app removal, speed gains, or runtime support unless the implementation actually provides it.
+## Accessibility, safety, and platform boundaries
+- Keep touch targets practical, provide content descriptions, and preserve system status/navigation bars.
+- Respect Android package visibility and system permission boundaries.
+- Do not claim Nitro can silently uninstall protected apps, improve performance automatically, replace Android, or run another mobile OS.
+- Android remains responsible for launching activities and handling unavailable intents.
 
-## TFTW UI checks
-1. Build the APK in CI after each UI change.
-2. Inspect the screen at narrow phone width and tablet width.
-3. Check large font scaling, long labels, button wrapping, and scrolling.
-4. Confirm every visible action opens the intended Android screen or Nitro feature.
-5. Verify app hiding remains launcher-only and reversible.
-6. Keep glass styling subtle enough that content and hierarchy remain dominant.
+## Reference review
+The supplied videos were reviewed for product-design principles: deliberate hierarchy, real-world visual references, strong typography, disciplined spacing, and polished interaction details. Do not copy a creator's brand or screen; translate the principles into Nitro's own visual identity.
+
+## TFTW release checks
+1. Build the APK in CI after every launcher change.
+2. Inspect narrow phone, standard phone, and tablet widths.
+3. Test large font scaling, long app names, search, scrolling, and back navigation.
+4. Tap every dock shortcut and verify a real Android handler opens or a useful unavailable message appears.
+5. Verify app launch, hide, restore, and search behavior.
+6. Install and test the generated APK on a real device before calling the release complete.

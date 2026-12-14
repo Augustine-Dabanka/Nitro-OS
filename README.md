@@ -6,21 +6,32 @@ An open-source Android prototype for exploring multiple Android-inspired interfa
 - Native Kotlin Android app shell
 - Environment hub and profile previews
 - Stock Android, One UI-inspired, XOS-inspired and HiOS-inspired profiles
+- iOS-inspired Android environment profile (original UI study, not Apple iOS)
+- Installed-app inventory and safe Android uninstall / App Info handoff
 - Clean neutral interface with consistent spacing and no gradients or emoji decoration
 - GitHub Actions workflow for a debug APK build
 
+## iOS and iDroid research
+Nitro OS has a dedicated architecture and delivery strategy based on public research into the iDroid project:
+- [iOS guest runtime strategy](docs/IOS_GUEST_RUNTIME_STRATEGY.md)
+- [iDroid public repository](https://github.com/tiann/iDroid)
+- [iDroid architecture reference](https://github.com/tiann/iDroid/blob/main/docs/architecture.md)
+
+The iOS-inspired profile is a native Android experience. Genuine iOS guest execution is a separate experimental compatibility-runtime project and is not currently implemented.
+
 ## Important scope
-This is an interface prototype, not a guest OS virtual machine. It does not boot Samsung One UI, TECNO HiOS, Infinix XOS, or proprietary firmware. Genuine guest OS execution is a separate future engineering effort requiring compatible images, runtime support, licensing review, device capability checks and hardware testing.
+This is an interface prototype, not a guest OS virtual machine. It does not boot Samsung One UI, TECNO HiOS, Infinix XOS, proprietary firmware, or Apple iOS. Genuine guest execution requires a supported runtime, user-controlled firmware setup where legally permitted, device capability checks, licensing review and extensive hardware testing.
 
 ## Build
-Open this folder in Android Studio, install Android SDK 35 and JDK 17, sync Gradle, then run on a device or emulator. The GitHub Actions workflow builds a debug APK and uploads it as an artifact.
+Open this folder in Android Studio, install Android SDK 35 and JDK 17, sync Gradle, then run on a device or emulator. GitHub Actions builds a debug APK and uploads it as an artifact when the workflow succeeds.
 
 ## Roadmap
 1. Verify build and test on Android devices
-2. Add modular, interactive interface profiles
+2. Add modular, interactive interface profiles including the iOS-inspired environment
 3. Add persistent profile preferences and device capability detection
 4. Research and prototype supported guest Android execution
-5. Publish tested APK releases and contribution guidelines
+5. Develop an isolated, independently implemented iOS compatibility-runtime feasibility prototype
+6. Publish tested APK releases and contribution guidelines
 
 ## License
 Apache-2.0. See LICENSE.

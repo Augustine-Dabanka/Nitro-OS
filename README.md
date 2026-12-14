@@ -6,7 +6,7 @@ An open-source Android prototype for exploring multiple Android-inspired interfa
 - Native Kotlin Android app shell
 - Environment hub and profile previews
 - Stock Android, One UI-inspired, XOS-inspired and HiOS-inspired profiles
-- iOS-inspired Android environment profile (original UI study, not Apple iOS)
+- Interactive iOS-inspired Android environment with installed-app search, app grid, app launching, dock-style layout and Control Center-style Settings shortcuts (not Apple iOS)
 - Installed-app inventory and safe Android uninstall / App Info handoff
 - Clean neutral interface with consistent spacing and no gradients or emoji decoration
 - GitHub Actions workflow for a debug APK build
@@ -17,7 +17,7 @@ Nitro OS has a dedicated architecture and delivery strategy based on public rese
 - [iDroid public repository](https://github.com/tiann/iDroid)
 - [iDroid architecture reference](https://github.com/tiann/iDroid/blob/main/docs/architecture.md)
 
-The iOS-inspired profile is a native Android experience. Genuine iOS guest execution is a separate experimental compatibility-runtime project and is not currently implemented.
+The iOS-inspired profile is a native Android experience. It is interactive and launches installed Android apps, but does not replace Android's system UI or run IPA/iOS apps. Genuine iOS guest execution is a separate experimental compatibility-runtime project and is not currently implemented.
 
 ## Important scope
 This is an interface prototype, not a guest OS virtual machine. It does not boot Samsung One UI, TECNO HiOS, Infinix XOS, proprietary firmware, or Apple iOS. Genuine guest execution requires a supported runtime, user-controlled firmware setup where legally permitted, device capability checks, licensing review and extensive hardware testing.

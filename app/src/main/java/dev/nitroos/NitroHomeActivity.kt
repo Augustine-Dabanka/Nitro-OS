@@ -110,7 +110,7 @@ class NitroHomeActivity : Activity() {
             background = rounded(surface, dp(15))
             setPadding(dp(14), 0, dp(12), 0)
         }
-        searchWrap.addView(label("⌕", 23, muted, false))
+        searchWrap.addView(ImageView(this).apply { setImageResource(android.R.drawable.ic_menu_search); setColorFilter(muted); contentDescription = "Search" }, LinearLayout.LayoutParams(dp(21), dp(21)))
         searchField = EditText(this).apply {
             hint = "Search apps"
             setHintTextColor(muted)
@@ -183,7 +183,8 @@ class NitroHomeActivity : Activity() {
     private fun renderFavorites() {
         if (!::favoriteRow.isInitialized) return
         favoriteRow.removeAllViews()
-        val pinned = pinnedPackages().mapNotNull { pkg -> apps.firstOrNull { it.info.packageName == pkg } }.take(8)
+        val pinned = pinnedPackages().mapNotNull { pkg -> apps.firstOrNull { it.info.packageName == pkg } }
+            .filterNot { preferences.getBoolean(hiddenKey(it.info.packageName), false) }.take(8)
         if (pinned.isEmpty()) {
             favoriteRow.addView(label("Pin apps with a long press to keep them here.", 12, muted, false)
                 .apply { gravity = Gravity.CENTER_VERTICAL; setPadding(0, dp(8), 0, 0) })

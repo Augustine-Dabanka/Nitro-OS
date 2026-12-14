@@ -8,6 +8,7 @@ An open-source Android prototype for exploring multiple Android-inspired interfa
 - Stock Android, One UI-inspired, XOS-inspired and HiOS-inspired profiles
 - Interactive iOS-inspired Android environment with installed-app search, app grid, app launching, dock-style layout and Control Center-style Settings shortcuts (not Apple iOS)
 - Installed-app inventory and safe Android uninstall / App Info handoff
+- Read-only Device Insight panel for Android version, device manufacturer/model, CPU ABI, RAM, app-storage volume and display metrics
 - Clean neutral interface with consistent spacing and no gradients or emoji decoration
 - GitHub Actions workflow for debug APK builds, including scheduled Friday and Saturday builds
 

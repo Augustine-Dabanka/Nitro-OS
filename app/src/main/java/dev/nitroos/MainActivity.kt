@@ -147,6 +147,10 @@ class MainActivity : Activity() {
     }
 
     private fun showProfile(profile: EnvironmentProfile) {
+        if (profile.id == "ios-inspired") {
+            startActivity(Intent(this, IosExperienceActivity::class.java))
+            return
+        }
         val root = rootColumn()
         root.addView(actionButton("←  Back to environments") { showHub() }, LinearLayout.LayoutParams(-1, dp(48)))
         root.addView(label(profile.name, 27, primary, true).apply { setPadding(0, dp(24), 0, dp(8)) })

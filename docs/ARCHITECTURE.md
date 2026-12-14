@@ -3,7 +3,16 @@
 ## Current prototype
 - `EnvironmentCatalog`: profile definitions
 - `EnvironmentProfile`: profile metadata
-- `MainActivity`: native hub, interface previews, and Bloatware Cleaner workflow concept
+- `MainActivity`: native hub, interface previews, and installed-app inventory / cleanup handoff
+
+## Implemented Cleaner behavior
+- Uses Android package visibility permission to list installed applications.
+- Shows app label, package ID, app icon, and whether Android classifies it as a system or user-installed app.
+- Search filters the visible inventory by app name or package ID.
+- App settings opens Android's system App info screen.
+- Uninstall opens Android's package installer confirmation for user-installed apps.
+- System apps are not offered a direct uninstall button; users can inspect Android's supported controls in App info.
+- The inventory is a list, not a claim that every vendor/system app is bloatware. The app does not bulk-remove, root, or silently disable packages.
 
 ## Planned modules
 - `host/`: navigation, lifecycle and resource policies
@@ -13,17 +22,14 @@
 - `profiles/hios-inspired/`: interface study
 - `runtime/`: device capability discovery and runtime abstraction
 - `guest/`: future virtualization / guest execution integrations
-- `cleaner/`: installed-app inventory, risk classification, user-approved uninstall/disable handoff, and recovery log
+- `cleaner/`: inventory, evidence-based recommendations, user-approved uninstall/disable handoff, and recovery log
 - `storage/`: profile preferences and snapshots
 
-## Bloatware Cleaner safety design
-1. Inventory apps only after implementing Android package-visibility permissions and testing across API levels.
-2. Distinguish user-installed apps, optional vendor apps, disable-able packages, and protected/core components. Do not label an app as bloatware based only on its vendor or package name.
-3. Explain why each app is flagged and disclose possible effects before recommending action.
-4. For ordinary apps, use Android's supported uninstall flow. For system packages, direct users to supported app settings or device-owner capabilities where applicable; ordinary apps cannot silently remove protected preinstalled packages.
-5. Any future ADB/root mode must be opt-in, require explicit package-level confirmation, protect essential services, and provide restore/re-enable guidance. Never run a blind bulk-removal list.
+## Android limitations and privacy
+- `QUERY_ALL_PACKAGES` is sensitive package visibility. Keep its use strictly tied to the Cleaner app-inventory feature and review distribution-store policy before publishing.
+- Android controls package uninstall and system-app disable behavior. Nitro OS cannot silently remove protected packages as a normal app.
+- Any future ADB/root mode must be opt-in, require explicit package-level confirmation, protect essential services, and provide restore/re-enable guidance. Never run a blind bulk-removal list.
 
 ## Status
-The current cleaner screen is a UI and workflow concept only. It does not scan installed packages, uninstall, disable, or use root/ADB. These operations require separate implementation, permissions, device/API testing, and safety review.
-
+The Cleaner now performs a real installed-app inventory and launches Android's supported App info / uninstall confirmation flows. It does not yet determine which apps are genuinely unnecessary, disable system apps itself, or use root/ADB.
 An interface profile is not an operating system. Guest OS execution is separate engineering work and must only be marked available after a real supported runtime has been implemented and tested.

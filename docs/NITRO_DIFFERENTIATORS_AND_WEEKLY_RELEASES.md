@@ -121,3 +121,86 @@ Use these labels consistently:
 - Unsupported
 
 Never use “complete”, “stable”, “iOS compatible” or “production ready” without evidence.
+
+## iDroid-inspired compatibility runtime requirements
+
+This is a research checklist, not a claim that Nitro implements iOS execution. The current Nitro app remains a native Android environment shell. A genuine iOS user-space compatibility effort must be a separate, isolated native project.
+
+### Host Android app and setup flow
+- Capability preflight: ARM64 ABI, Android/Linux kernel capability, memory/storage budget, process limits and graphics feature checks
+- Clear compatibility report with pass / fail / unknown and explanation
+- Setup state machine: prerequisites, user-supplied or legally obtained firmware source, preparation, validation, boot, stop and recovery
+- Firmware remains in app-private storage; never bundle Apple firmware, keys, proprietary frameworks or extracted system assets
+- Pause/cancel/resume for long setup tasks, low-storage warnings and cleanup of temporary files
+- No root, no bootloader unlock, no silent system changes and no promise that Android can remove OS process restrictions
+
+### Native runtime modules to research and prototype
+- ARM64 guest execution and ABI checks
+- Mach-O executable and dynamic-library loader feasibility
+- Guest address-space and memory mapping model
+- Guest process/thread lifecycle
+- BSD syscall compatibility dispatch
+- Mach traps, Mach ports/rights/messages/port sets and MIG kernel-object request handling
+- Shared guest state for process tables, IPC, memory entries and IOSurface-like resources
+- Thread-local state, signal handling and guest/host context transitions
+- kqueue/kevent, work queues, semaphores and timers
+- dyld shared-cache and commpage compatibility research
+- ARM instruction feature detection and any lawful, independently developed compatibility fallback
+- IOKit registry and user-client abstraction
+- Code-signing behavior research without bypassing Apple security for protected apps or services
+
+### Host service bridges
+- Display and framebuffer / surface lifecycle
+- Touch, keyboard, volume and gesture event translation
+- Android sensor access, only when user permission and OS rules allow
+- Audio output and volume integration
+- Battery state reporting using public Android APIs
+- Network sockets and DNS bridge with explicit network policy
+- Storage bridge with a guest-private directory and no broad access to user files
+- GPU backend feasibility, Vulkan capability checks, CPU renderer fallback
+- Haptics bridge only where supported and permitted
+- Camera integration only with explicit permission and a documented guest API
+
+### Compatibility, security and quality gates
+- Host unit tests for every native module
+- Guest test binaries before attempting system firmware boot
+- Syscall, IPC, memory, loader and graphics conformance tests
+- Fuzzing and malformed-input tests for firmware and guest executables
+- Runtime crash isolation, watchdog, clean stop and recovery
+- Resource caps, storage quotas, networking controls and process isolation review
+- Compatibility matrix by Android version, CPU, kernel, RAM, GPU and device
+- Benchmark CPU renderer and GPU paths; document battery and thermal impact
+- Legal review of all upstream code, source tables, firmware workflow, app-install path and trademarks
+- No App Store DRM circumvention, private Apple-service impersonation, activation bypass or unsupported claims
+
+### iDroid-inspired host experience features
+- Guided device compatibility check with transparent result
+- Boot progress with actual measured stages, not fake percentages
+- Guest status dashboard: stopped / preparing / booting / running / failed
+- Guest display rotation and scaling controls
+- Host/guest input mapping and accessibility controls
+- Audio and haptics controls
+- Resource usage and log viewer
+- Export diagnostics only after user review/consent
+- Backup/restore of Nitro settings and guest data, with storage warnings
+- One-tap clean shutdown and recoverable crash state
+- Feature capability flags and honest “not supported on this device” states
+
+### Non-goals until a legally reviewed, tested runtime exists
+- Claiming full iOS, iPhone or App Store compatibility
+- Bundling Apple firmware or proprietary frameworks
+- Unlocking or bypassing encrypted App Store IPAs
+- Rooting the host phone or changing its system partition
+- Hiding runtime activity from Android security controls
+- Advertising GPU acceleration or hardware support before device tests confirm it
+
+### Completion criteria for the runtime track
+1. Architecture and legal review approved.
+2. Host preflight works and accurately rejects unsupported hardware.
+3. Native modules build reproducibly with documented toolchains.
+4. Host unit tests and guest test harness pass.
+5. Display/input/audio/network/storage bridges have independently verified behavior.
+6. A user-provided, legally usable test guest boots in a controlled environment.
+7. Compatibility is demonstrated on specific listed devices and builds.
+8. Crash, isolation, privacy, battery and thermal behavior are reviewed.
+9. Release notes list exactly what works and what does not.

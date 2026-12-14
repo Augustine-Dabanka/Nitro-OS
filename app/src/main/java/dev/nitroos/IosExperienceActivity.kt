@@ -28,7 +28,7 @@ import android.text.TextUtils
  */
 class IosExperienceActivity : Activity() {
     private val backgroundColor = Color.rgb(20, 22, 28)
-    private val panelColor = Color.rgb(37, 40, 48)
+    private val panelColor = Color.argb(232, 30, 35, 44)
     private val foregroundColor = Color.rgb(245, 246, 250)
     private val mutedColor = Color.rgb(177, 183, 194)
     private var query = ""
@@ -95,7 +95,8 @@ class IosExperienceActivity : Activity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(10), dp(8), dp(10))
-            background = rounded(panelColor, dp(18))
+            background = rounded(Color.argb(224, 30, 35, 44), dp(18))
+            elevation = dp(3).toFloat()
         }
         listOf("Phone", "Messages", "Browser", "Camera").forEach { name ->
             dock.addView(label(name, 11, foregroundColor, true).apply {
@@ -245,6 +246,7 @@ class IosExperienceActivity : Activity() {
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
         setColor(color)
         cornerRadius = radius.toFloat()
+        setStroke(dp(1), Color.argb(90, 145, 160, 180))
     }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()

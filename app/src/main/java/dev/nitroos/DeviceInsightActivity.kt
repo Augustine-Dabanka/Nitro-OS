@@ -14,12 +14,12 @@ import android.widget.TextView
 import java.text.DecimalFormat
 
 class DeviceInsightActivity : Activity() {
-    private val page = Color.rgb(17, 19, 24)
-    private val panel = Color.rgb(26, 29, 36)
-    private val primary = Color.rgb(238, 240, 245)
-    private val secondary = Color.rgb(164, 171, 184)
-    private val accent = Color.rgb(169, 184, 208)
-    private val border = Color.rgb(54, 59, 69)
+    private val page = Color.rgb(247, 242, 234)
+    private val panel = Color.rgb(235, 226, 214)
+    private val primary = Color.rgb(27, 27, 29)
+    private val secondary = Color.rgb(100, 94, 86)
+    private val accent = Color.rgb(49, 112, 163)
+    private val border = Color.rgb(218, 207, 193)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -90,7 +90,7 @@ class DeviceInsightActivity : Activity() {
         textSize = 13f
         isAllCaps = false
         setTextColor(primary)
-        background = rounded(Color.rgb(33, 37, 45), dp(8))
+        background = rounded(Color.rgb(226, 216, 202), dp(8))
         setOnClickListener { action() }
     }
 

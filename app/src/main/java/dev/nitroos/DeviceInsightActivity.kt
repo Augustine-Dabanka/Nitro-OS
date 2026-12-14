@@ -32,12 +32,12 @@ class DeviceInsightActivity : Activity() {
         root.addView(label("Device Insight", 28, primary, true).apply { setPadding(0, dp(24), 0, dp(8)) })
         root.addView(label("Read-only hardware and Android capability summary. Nitro does not collect or upload this information.", 14, secondary, false))
         root.addView(label("SYSTEM", 11, secondary, true).apply { setPadding(0, dp(24), 0, dp(12)) })
-        card(root, "Android version", "\${Build.VERSION.RELEASE}  (API \${Build.VERSION.SDK_INT})")
+        card(root, "Android version", "${Build.VERSION.RELEASE}  (API ${Build.VERSION.SDK_INT})")
         card(root, "Device manufacturer", Build.MANUFACTURER.ifBlank { "Not reported" })
         card(root, "Device model", Build.MODEL.ifBlank { "Not reported" })
         card(root, "CPU architecture", Build.SUPPORTED_ABIS.joinToString(" · ").ifBlank { "Not reported" })
         card(root, "App package", packageName)
-        card(root, "Nitro build", "\${BuildConfig.VERSION_NAME} (\${BuildConfig.VERSION_CODE})")
+        card(root, "Nitro build", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
         root.addView(label("MEMORY", 11, secondary, true).apply { setPadding(0, dp(24), 0, dp(12)) })
         val memory = ActivityManager.MemoryInfo()
         (getSystemService(ACTIVITY_SERVICE) as ActivityManager).getMemoryInfo(memory)
@@ -54,8 +54,8 @@ class DeviceInsightActivity : Activity() {
         }
         root.addView(label("DISPLAY", 11, secondary, true).apply { setPadding(0, dp(24), 0, dp(12)) })
         val metrics = resources.displayMetrics
-        card(root, "Pixel dimensions", "\${metrics.widthPixels} × \${metrics.heightPixels}")
-        val densityLabel = DecimalFormat("0.0").format(metrics.density) + " dp scale"\n        card(root, "Density", densityLabel)
+        card(root, "Pixel dimensions", "${metrics.widthPixels} × ${metrics.heightPixels}")
+        val densityLabel = DecimalFormat("0.0").format(metrics.density) + " dp scale"        card(root, "Density", densityLabel)
         root.addView(label("LIMITATIONS", 11, accent, true).apply { setPadding(0, dp(24), 0, dp(12)) })
         root.addView(label("Android may hide or virtualize chipset, GPU, thermal, battery-health and other hardware details. This page reports public system values only; it does not benchmark performance or guarantee compatibility with the future Nitro guest runtime.", 12, secondary, false))
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
@@ -81,7 +81,7 @@ class DeviceInsightActivity : Activity() {
             value /= 1024
             unit++
         }
-        return "\${DecimalFormat("0.0").format(value)} \${units[unit]}"
+        return "${DecimalFormat("0.0").format(value)} ${units[unit]}"
     }
 
     private fun button(textValue: String, action: () -> Unit) = android.widget.Button(this).apply {

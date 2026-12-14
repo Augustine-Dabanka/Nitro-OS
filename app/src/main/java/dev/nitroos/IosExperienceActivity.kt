@@ -98,11 +98,30 @@ class IosExperienceActivity : Activity() {
             background = rounded(Color.rgb(235, 226, 214), dp(18))
             elevation = dp(3).toFloat()
         }
-        listOf("Phone", "Messages", "Browser", "Camera").forEach { name ->
-            dock.addView(label(name, 11, foregroundColor, true).apply {
+        // Real launch shortcuts: invoke Android intents rather than drawing inert labels.
+        listOf(
+            DockShortcut("Phone", "☎", Intent(Intent.ACTION_DIAL)),
+            DockShortcut("Messages", "▤", Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:"))),
+            DockShortcut("Browser", "◎", Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com"))),
+            DockShortcut("Camera", "◉", Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE))
+        ).forEach { shortcut ->
+            val cell = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding(dp(5), dp(9), dp(5), dp(9))
-            }, LinearLayout.LayoutParams(0, -2, 1f))
+                setPadding(dp(5), dp(7), dp(5), dp(7))
+                isClickable = true
+                isFocusable = true
+                background = rounded(Color.rgb(250, 247, 242), dp(13))
+                setOnClickListener { launchDockShortcut(shortcut) }
+            }
+            cell.addView(label(shortcut.glyph, 24, foregroundColor, true).apply { gravity = Gravity.CENTER })
+            cell.addView(label(shortcut.name, 10, mutedColor, true).apply {
+                gravity = Gravity.CENTER
+                setPadding(0, dp(3), 0, 0)
+            })
+            dock.addView(cell, LinearLayout.LayoutParams(0, dp(62), 1f).apply {
+                leftMargin = dp(3); rightMargin = dp(3)
+            })
         }
         root.addView(dock, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
         root.addView(label("Nitro OS • Android launcher experience", 10, mutedColor, false).apply {
@@ -110,6 +129,21 @@ class IosExperienceActivity : Activity() {
             setPadding(0, dp(12), 0, 0)
         })
         setContentView(root)
+    }
+
+    private data class DockShortcut(val name: String, val glyph: String, val intent: Intent)
+
+    private fun launchDockShortcut(shortcut: DockShortcut) {
+        try {
+            val intent = shortcut.intent
+            if (intent.resolveActivity(packageManager) != null) {
+                startActivity(intent)
+            } else {
+                android.widget.Toast.makeText(this, "No " + shortcut.name.lowercase() + " app is available. Install or enable one in Android.", android.widget.Toast.LENGTH_LONG).show()
+            }
+        } catch (_: Exception) {
+            android.widget.Toast.makeText(this, "Android could not open " + shortcut.name + ".", android.widget.Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun appGridColumns(): Int {

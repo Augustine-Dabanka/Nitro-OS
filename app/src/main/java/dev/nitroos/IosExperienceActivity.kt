@@ -51,7 +51,7 @@ class IosExperienceActivity : Activity() {
         root.addView(label("Good day", 26, foregroundColor, true).apply {
             setPadding(0, dp(24), 0, dp(4))
         })
-        root.addView(label("iOS-inspired Android experience", 13, muted, false))
+        root.addView(label("iOS-inspired Android experience", 13, mutedColor, false))
         val search = EditText(this).apply {
             hint = "Search apps"
             setHintTextColor(mutedColor)
@@ -59,7 +59,7 @@ class IosExperienceActivity : Activity() {
             textSize = 14f
             setSingleLine(true)
             setPadding(dp(15), dp(12), dp(15), dp(12))
-            background = rounded(panelColor, dp(14))
+            backgroundColor = rounded(panelColor, dp(14))
             setText(query)
         }
         root.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply {
@@ -72,29 +72,29 @@ class IosExperienceActivity : Activity() {
             addView(appList)
         }
         root.addView(scroller, LinearLayout.LayoutParams(-1, 0, 1f))
-        search.addTextChangedListener(object : android.text.TextWatcher {
+        search.addTextChangedListener(object : android.foregroundColor.TextWatcher {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 query = s?.toString().orEmpty()
                 renderApps()
             }
-            override fun afterTextChanged(s: android.text.Editable?) {}
+            override fun afterTextChanged(s: android.foregroundColor.Editable?) {}
         })
         renderApps()
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER
             setPadding(dp(8), dp(10), dp(8), dp(10))
-            background = rounded(panel, dp(18))
+            backgroundColor = rounded(panelColor, dp(18))
         }
         listOf("Phone", "Messages", "Browser", "Camera").forEach { name ->
-            dock.addView(label(name, 11, text, true).apply {
+            dock.addView(label(name, 11, foregroundColor, true).apply {
                 gravity = Gravity.CENTER
                 setPadding(dp(5), dp(9), dp(5), dp(9))
             }, LinearLayout.LayoutParams(0, -2, 1f))
         }
         root.addView(dock, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(14) })
-        root.addView(label("Android apps • original Nitro OS design • not Apple iOS", 10, muted, false).apply {
+        root.addView(label("Android apps • original Nitro OS design • not Apple iOS", 10, mutedColor, false).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(12), 0, 0)
         })
@@ -113,11 +113,11 @@ class IosExperienceActivity : Activity() {
                 .filter { it.name.contains(query, true) || it.info.packageName.contains(query, true) }
                 .sortedBy { it.name.lowercase() }
         } catch (_: Exception) {
-            appList.addView(label("App list unavailable on this device.", 13, muted, false))
+            appList.addView(label("App list unavailable on this device.", 13, mutedColor, false))
             return
         }
         if (apps.isEmpty()) {
-            appList.addView(label("No apps found.", 13, muted, false).apply { setPadding(0, dp(12), 0, dp(12)) })
+            appList.addView(label("No apps found.", 13, mutedColor, false).apply { setPadding(0, dp(12), 0, dp(12)) })
             return
         }
         apps.chunked(4).forEach { group ->
@@ -141,10 +141,10 @@ class IosExperienceActivity : Activity() {
                     scaleType = ImageView.ScaleType.FIT_CENTER
                 }
                 tile.addView(icon, LinearLayout.LayoutParams(dp(48), dp(48)))
-                tile.addView(label(app.name, 10, text, false).apply {
+                tile.addView(label(app.name, 10, foregroundColor, false).apply {
                     gravity = Gravity.CENTER
                     maxLines = 2
-                    ellipsize = android.text.TextUtils.TruncateAt.END
+                    ellipsize = android.foregroundColor.TextUtils.TruncateAt.END
                     setPadding(0, dp(6), 0, 0)
                 })
                 row.addView(tile, LinearLayout.LayoutParams(0, dp(88), 1f))
@@ -158,13 +158,13 @@ class IosExperienceActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(22), dp(30), dp(22), dp(24))
-            setBackgroundColor(background)
+            setBackgroundColor(backgroundColor)
         }
         root.addView(action("Back to Home") { showHome() })
-        root.addView(label("Control Center", 27, text, true).apply {
+        root.addView(label("Control Center", 27, foregroundColor, true).apply {
             setPadding(0, dp(25), 0, dp(8))
         })
-        root.addView(label("Android-managed quick settings shortcuts", 13, muted, false))
+        root.addView(label("Android-managed quick settings shortcuts", 13, mutedColor, false))
         root.addView(action("Wi-Fi settings") {
             startActivity(Intent(android.provider.Settings.ACTION_WIFI_SETTINGS))
         }.apply { setPadding(dp(14), dp(15), dp(14), dp(15)) }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(20) })
@@ -174,25 +174,25 @@ class IosExperienceActivity : Activity() {
         root.addView(action("System settings") {
             startActivity(Intent(android.provider.Settings.ACTION_SETTINGS))
         }.apply { setPadding(dp(14), dp(15), dp(14), dp(15)) }, LinearLayout.LayoutParams(-1, dp(54)).apply { topMargin = dp(10) })
-        root.addView(label("Nitro OS does not bypass Android security or directly toggle restricted system controls.", 12, muted, false).apply {
+        root.addView(label("Nitro OS does not bypass Android security or directly toggle restricted system controls.", 12, mutedColor, false).apply {
             setPadding(0, dp(22), 0, 0)
         })
         setContentView(root)
     }
 
     private fun action(title: String, onTap: () -> Unit) = TextView(this).apply {
-        text = title
+        foregroundColor = title
         textSize = 13f
-        setTextColor(this@IosExperienceActivity.text)
+        setTextColor(this@IosExperienceActivity.foregroundColor)
         gravity = Gravity.CENTER
-        background = rounded(panel, dp(12))
+        backgroundColor = rounded(panelColor, dp(12))
         isClickable = true
         isFocusable = true
         setOnClickListener { onTap() }
     }
 
     private fun label(value: String, size: Int, color: Int, bold: Boolean) = TextView(this).apply {
-        text = value
+        foregroundColor = value
         textSize = size.toFloat()
         setTextColor(color)
         typeface = if (bold) Typeface.create("sans-serif-medium", Typeface.BOLD) else Typeface.create("sans-serif", Typeface.NORMAL)

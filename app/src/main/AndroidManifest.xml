@@ -4,7 +4,7 @@
     <application android:allowBackup="false" android:icon="@drawable/nitro_launcher_icon" android:roundIcon="@drawable/nitro_launcher_icon" android:label="Nitro OS" android:theme="@style/AppTheme" android:usesCleartextTraffic="false">
         <activity android:name=".RuntimeResearchActivity" android:exported="false" />
         <activity android:name=".DeviceInsightActivity" android:exported="false" />
-        <activity android:name=".IosExperienceActivity" android:exported="true">
+        <activity android:name=".NitroHomeActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />

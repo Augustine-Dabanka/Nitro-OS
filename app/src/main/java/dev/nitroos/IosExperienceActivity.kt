@@ -22,10 +22,10 @@ import android.content.pm.PackageManager
  * Android system UI or claim to be Apple's iOS.
  */
 class IosExperienceActivity : Activity() {
-    private val background = Color.rgb(20, 22, 28)
-    private val panel = Color.rgb(37, 40, 48)
-    private val text = Color.rgb(245, 246, 250)
-    private val muted = Color.rgb(177, 183, 194)
+    private val backgroundColor = Color.rgb(20, 22, 28)
+    private val panelColor = Color.rgb(37, 40, 48)
+    private val foregroundColor = Color.rgb(245, 246, 250)
+    private val mutedColor = Color.rgb(177, 183, 194)
     private var query = ""
     private lateinit var appList: LinearLayout
 
@@ -38,28 +38,28 @@ class IosExperienceActivity : Activity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(28), dp(20), dp(20))
-            setBackgroundColor(background)
+            setBackgroundColor(backgroundColor)
         }
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        top.addView(label("NITRO", 12, muted, true), LinearLayout.LayoutParams(0, -2, 1f))
+        top.addView(label("NITRO", 12, mutedColor, true), LinearLayout.LayoutParams(0, -2, 1f))
         top.addView(action("Control Center") { showControlCenter() })
         root.addView(top)
 
-        root.addView(label("Good day", 26, text, true).apply {
+        root.addView(label("Good day", 26, foregroundColor, true).apply {
             setPadding(0, dp(24), 0, dp(4))
         })
         root.addView(label("iOS-inspired Android experience", 13, muted, false))
         val search = EditText(this).apply {
             hint = "Search apps"
-            setHintTextColor(muted)
-            setTextColor(this@IosExperienceActivity.text)
+            setHintTextColor(mutedColor)
+            setTextColor(this@IosExperienceActivity.foregroundColor)
             textSize = 14f
             setSingleLine(true)
             setPadding(dp(15), dp(12), dp(15), dp(12))
-            background = rounded(panel, dp(14))
+            background = rounded(panelColor, dp(14))
             setText(query)
         }
         root.addView(search, LinearLayout.LayoutParams(-1, dp(48)).apply {

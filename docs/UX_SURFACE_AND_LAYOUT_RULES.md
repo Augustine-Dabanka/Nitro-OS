@@ -12,10 +12,10 @@ Nitro Home uses a warm ivory canvas, near-black typography, soft cream panels, f
 - Dock: compact, balanced, visually distinct from the app grid; every dock item must launch a real Android activity or explain why none is available.
 
 ## Layout and interaction
-- Use a clear hierarchy: brand row, greeting, concise device summary, search, grouped apps, persistent dock.
-- Group installed apps into Essentials, Media, Tools, and More apps. Categories are organizational hints, not claims about app function.
-- Maintain consistent 20dp compact-phone gutters, aligned edges, and even spacing.
-- Adapt grid columns to available width; support phones, tablets, and large font settings without clipping.
+- Use a clear hierarchy: brand row, live local clock/date, app search, pinned favourites, category filters, app library and persistent dock.
+- Group installed apps into All, Communication, Media, Tools, Games and Other. Categories are heuristic organizational hints, not claims about app function.
+- Maintain consistent 20–22dp compact-phone gutters, aligned edges, and even spacing. Keep frequent actions reachable and avoid wasting the first screenful on decoration.
+- Allow the user to choose 3–6 grid columns, with a sensible width-based default; support phones, tablets and large font settings without clipping.
 - Every visible control must have a real action. No decorative buttons, fake toggles, or inert dock labels.
 - App launch tiles must use Android's actual launch intents.
 - Phone, Messages, Browser, and Camera dock shortcuts must resolve to installed Android activities before launch; provide a clear unavailable message when no handler exists.

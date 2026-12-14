@@ -6,6 +6,7 @@ plugins {
 android {
     namespace = "dev.nitroos"
     compileSdk = 35
+    buildFeatures { buildConfig = true }
 
     defaultConfig {
         applicationId = "dev.nitroos"

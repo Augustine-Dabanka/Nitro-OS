@@ -207,8 +207,19 @@ class MainActivity : Activity() {
     }
     private fun bottomParams() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
     private fun actionButton(textValue: String, filled: Boolean, action: () -> Unit) = Button(this).apply {
-        text = textValue; textSize = 13f; isAllCaps = false; setTextColor(primary)
-        background = rounded(if (filled) Color.rgb(38, 77, 112) else raised, dp(11)); setPadding(dp(12), dp(2), dp(12), dp(2)); setOnClickListener { action() }
+        text = textValue
+        textSize = 14f
+        isAllCaps = false
+        // Filled actions use high-contrast ivory text; the previous dark-on-blue
+        // label treatment was difficult to read and looked like a disabled control.
+        setTextColor(if (filled) Color.WHITE else primary)
+        background = rounded(if (filled) Color.rgb(38, 77, 112) else raised, dp(11))
+        setPadding(dp(14), dp(3), dp(14), dp(3))
+        minHeight = dp(48)
+        minWidth = 0
+        stateListAnimator = null
+        elevation = 0f
+        setOnClickListener { action() }
     }
     private fun label(value: String, size: Int, color: Int, bold: Boolean) = TextView(this).apply {
         text = value; textSize = size.toFloat(); setTextColor(color)

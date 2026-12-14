@@ -65,6 +65,12 @@ class MainActivity : Activity() {
         insight.addView(label("Android version, CPU ABI, RAM, app-storage volume and display metrics. Values stay on-device.", 14, secondary, false).apply { setPadding(0, dp(7), 0, dp(14)) })
         insight.addView(actionButton("Open Device Insight") { startActivity(Intent(this, DeviceInsightActivity::class.java)) })
         root.addView(insight)
+        root.addView(label("RUNTIME RESEARCH", 11, secondary, true).apply { setPadding(0, dp(24), 0, dp(12)) })
+        val runtime = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(17), dp(16), dp(17), dp(16)); background = rounded(panel, dp(12)) }
+        runtime.addView(label("Native capability probe", 19, primary, true))
+        runtime.addView(label("A first C++17 / Android NDK milestone. Reports host ABI and verifies native module loading; it does not run iOS apps.", 14, secondary, false).apply { setPadding(0, dp(7), 0, dp(14)) })
+        runtime.addView(actionButton("Open runtime research") { startActivity(Intent(this, RuntimeResearchActivity::class.java)) })
+        root.addView(runtime)
         root.addView(label("PROJECT STATUS", 11, secondary, true).apply { setPadding(0, dp(24), 0, dp(12)) })
         val status = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(15), dp(16), dp(15)); background = rounded(panel, dp(10)) }
         status.addView(label("Interface prototype", 15, primary, true))

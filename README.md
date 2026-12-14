@@ -1,6 +1,6 @@
 # Nitro OS
 
-An open-source Android prototype for exploring multiple Android-inspired interface environments.
+An open-source native Android prototype for exploring multiple Android-inspired interface environments.\n\n## Technology stack\n- App language: Kotlin (native Android)\n- UI: Android native views and resources; XML is used where appropriate\n- Build system: Gradle with Kotlin DSL (`.gradle.kts`)\n- Android target tooling: Android SDK 35, JDK 17\n- Automation: GitHub Actions builds a debug APK\n- This is not a TypeScript/CSS web application; GitHub's language badge may not reflect the Android app implementation.\n\n## TFTW engineering rule\nEvery feature follows Test → Fail → Fix → Test again until it works. A commit is not proof of a working build. We only mark a build successful after CI reports success; device behavior still requires real-device testing.
 
 ## Current milestone
 - Native Kotlin Android app shell

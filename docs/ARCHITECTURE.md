@@ -4,6 +4,7 @@
 - `EnvironmentCatalog`: profile definitions
 - `EnvironmentProfile`: profile metadata
 - `MainActivity`: native hub, interface previews, and installed-app inventory / cleanup handoff
+- `IosExperienceActivity`: original iOS-inspired Android launcher module with app search, four-column installed-app grid, direct Android app launch intents, a dock-style footer, and a Control Center-style page linking to Android Wi-Fi, Bluetooth and general Settings
 
 ## Implemented Cleaner behavior
 - Uses Android package visibility permission to list installed applications.
@@ -20,6 +21,7 @@
 - `profiles/oneui-inspired/`: interface study
 - `profiles/xos-inspired/`: interface study
 - `profiles/hios-inspired/`: interface study
+- `profiles/ios-inspired/`: Android-hosted iPhone-style launcher experience (not Apple iOS)
 - `runtime/`: device capability discovery and runtime abstraction
 - `guest/`: future virtualization / guest execution integrations
 - `cleaner/`: inventory, evidence-based recommendations, user-approved uninstall/disable handoff, and recovery log
@@ -32,4 +34,6 @@
 
 ## Status
 The Cleaner now performs a real installed-app inventory and launches Android's supported App info / uninstall confirmation flows. It does not yet determine which apps are genuinely unnecessary, disable system apps itself, or use root/ADB.
+The iOS-inspired profile is an interactive Android-hosted launcher experience: it filters and launches installed Android apps and provides shortcuts into Android Settings. It does not replace Android's launcher, notification shade, lock screen, security model, or system services. It is not Apple iOS and does not run IPA apps.
+
 An interface profile is not an operating system. Guest OS execution is separate engineering work and must only be marked available after a real supported runtime has been implemented and tested.

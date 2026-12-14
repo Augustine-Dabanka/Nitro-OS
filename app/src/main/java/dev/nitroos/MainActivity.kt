@@ -197,7 +197,14 @@ class MainActivity : Activity() {
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
 
-    private fun card() = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(17), dp(16), dp(17), dp(16)); background = rounded(panel, dp(16)) }
+    private fun card() = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(dp(17), dp(16), dp(17), dp(16))
+        // Restrained glass-like surface: slight translucency, a fine edge and low elevation.
+        // Keep the page background flat; avoid blur APIs and gradients that hurt device performance.
+        background = rounded(Color.argb(242, 23, 28, 37), dp(16))
+        elevation = dp(2).toFloat()
+    }
     private fun bottomParams() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
     private fun actionButton(textValue: String, filled: Boolean, action: () -> Unit) = Button(this).apply {
         text = textValue; textSize = 13f; isAllCaps = false; setTextColor(primary)

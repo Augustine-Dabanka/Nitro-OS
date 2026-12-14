@@ -95,7 +95,7 @@ class IosExperienceActivity : Activity() {
         body.addView(metrics, spaced())
 
         val search = EditText(this).apply {
-            hint = "Search apps"; setHintTextColor(muted); setTextColor(ink); textSize = 14f; singleLine = true
+            hint = "Search apps"; setHintTextColor(muted); setTextColor(ink); textSize = 14f; isSingleLine = true
             setPadding(dp(15), 0, dp(15), 0); background = rounded(surface, dp(14)); setText(query)
         }
         body.addView(search, LinearLayout.LayoutParams(-1, dp(50)).apply { topMargin = dp(2); bottomMargin = dp(13) })

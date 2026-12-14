@@ -151,6 +151,13 @@ class NitroHomeActivity : Activity() {
             LinearLayout.LayoutParams(0, -2, 1f))
         countLabel = label("", 11, muted, false)
         libraryHeading.addView(countLabel)
+        libraryHeading.addView(textAction(if (showingHidden) "Done" else "Hidden", "Toggle hidden apps") {
+            showingHidden = !showingHidden
+            selectedCategory = "All"
+            searchField.setText("")
+            renderCategories()
+            renderApps()
+        })
         body.addView(libraryHeading)
         body.addView(label("Browse by category or search by app name.", 12, muted, false)
             .apply { setPadding(0, dp(3), 0, dp(10)) })

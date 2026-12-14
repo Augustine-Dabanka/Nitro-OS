@@ -52,13 +52,49 @@ class MainActivity : Activity() {
             card.addView(footer)
             root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) })
         }
-        root.addView(label("PROJECT STATUS", 11, secondary, true).apply { setPadding(0, dp(20), 0, dp(12)) })
+        root.addView(label("DEVICE TOOLS", 11, secondary, true).apply { setPadding(0, dp(24), 0, dp(12)) })
+        val cleaner = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(17), dp(16), dp(17), dp(16)); background = rounded(panel, dp(12)) }
+        cleaner.addView(label("Bloatware Cleaner", 19, primary, true))
+        cleaner.addView(label("Review unnecessary apps and find safe ways to remove or disable them.", 14, secondary, false).apply { setPadding(0, dp(7), 0, dp(14)) })
+        cleaner.addView(Button(this).apply {
+            text = "Open cleaner"; textSize = 13f; isAllCaps = false; setTextColor(primary)
+            background = rounded(raised, dp(8)); setOnClickListener { showCleaner() }
+        })
+        root.addView(cleaner)
+        root.addView(label("PROJECT STATUS", 11, secondary, true).apply { setPadding(0, dp(24), 0, dp(12)) })
         val status = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(16), dp(15), dp(16), dp(15)); background = rounded(panel, dp(10)) }
         status.addView(label("Interface prototype", 15, primary, true))
         status.addView(label("Available in this build", 12, secondary, false).apply { setPadding(0, dp(4), 0, dp(14)) })
         status.addView(label("Guest OS execution", 15, primary, true))
         status.addView(label("Not implemented — runtime research and device testing required", 12, secondary, false).apply { setPadding(0, dp(4), 0, 0) })
         root.addView(status)
+        setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
+    }
+
+    private fun showCleaner() {
+        val root = rootColumn()
+        root.addView(Button(this).apply {
+            text = "Back to environments"; textSize = 13f; isAllCaps = false; gravity = Gravity.START or Gravity.CENTER_VERTICAL
+            setTextColor(secondary); background = rounded(panel, dp(8)); setOnClickListener { showHub() }
+        }, LinearLayout.LayoutParams(-1, dp(48)))
+        root.addView(label("Bloatware Cleaner", 27, primary, true).apply { setPadding(0, dp(24), 0, dp(8)) })
+        root.addView(label("A safe app-review tool for reclaiming storage and reducing unwanted background activity.", 15, secondary, false))
+        root.addView(label("CLEANUP WORKFLOW", 11, secondary, true).apply { setPadding(0, dp(28), 0, dp(12)) })
+        val steps = listOf(
+            "1. Scan installed apps — planned feature; package visibility permission and device testing required.",
+            "2. Classify apps — user-installed, optional vendor apps, disable-able system apps, and protected essentials.",
+            "3. Review recommendations — show app name, package, reason flagged, and risks before any action.",
+            "4. Clean with user approval — uninstall apps or open Android settings to disable supported packages.",
+            "5. Keep a recovery log — record actions and offer re-enable guidance when Android permits."
+        )
+        steps.forEach { step ->
+            val card = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(15), dp(14), dp(15), dp(14)); background = rounded(panel, dp(10)) }
+            card.addView(label(step, 14, primary, false))
+            root.addView(card, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(9) })
+        }
+        root.addView(label("IMPORTANT SAFETY LIMIT", 11, accent, true).apply { setPadding(0, dp(22), 0, dp(10)) })
+        root.addView(label("Android blocks ordinary apps from silently removing many preinstalled system packages. Nitro OS must never auto-delete unknown packages or core services. Root/ADB cleanup, if added later, will be an opt-in advanced workflow with explicit confirmation and restore guidance.", 14, secondary, false))
+        root.addView(label("CURRENT STATUS: UI AND WORKFLOW CONCEPT ONLY. No device scan, uninstall, disable, or root/ADB action is implemented yet.", 12, accent, true).apply { setPadding(0, dp(20), 0, 0) })
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
 

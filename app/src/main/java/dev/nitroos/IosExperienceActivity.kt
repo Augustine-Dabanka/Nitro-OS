@@ -104,7 +104,7 @@ class IosExperienceActivity : Activity() {
         setContentView(root)
     }
 
-    private fun renderApps() {
+    private fun appGridColumns(): Int {\n        // Adapt to the current Android window width, not the device brand.\n        val widthDp = resources.configuration.screenWidthDp\n        return when {\n            widthDp < 360 -> 3\n            widthDp < 600 -> 4\n            widthDp < 840 -> 5\n            else -> 6\n        }\n    }\n\n    private fun renderApps() {
         appList.removeAllViews()
         val apps = try {
             packageManager.getInstalledApplications(PackageManagerFlags)
@@ -123,7 +123,7 @@ class IosExperienceActivity : Activity() {
             appList.addView(label("No apps found.", 13, mutedColor, false).apply { setPadding(0, dp(12), 0, dp(12)) })
             return
         }
-        apps.chunked(4).forEach { group ->
+        val columns = appGridColumns()\n        apps.chunked(columns).forEach { group ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.TOP
@@ -152,7 +152,7 @@ class IosExperienceActivity : Activity() {
                 })
                 row.addView(tile, LinearLayout.LayoutParams(0, dp(88), 1f))
             }
-            repeat(4 - group.size) { row.addView(View(this), LinearLayout.LayoutParams(0, dp(88), 1f)) }
+            repeat(columns - group.size) { row.addView(View(this), LinearLayout.LayoutParams(0, dp(88), 1f)) }
             appList.addView(row)
         }
     }

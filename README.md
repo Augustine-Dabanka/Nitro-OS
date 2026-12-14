@@ -9,7 +9,13 @@ An open-source Android prototype for exploring multiple Android-inspired interfa
 - Interactive iOS-inspired Android environment with installed-app search, app grid, app launching, dock-style layout and Control Center-style Settings shortcuts (not Apple iOS)
 - Installed-app inventory and safe Android uninstall / App Info handoff
 - Clean neutral interface with consistent spacing and no gradients or emoji decoration
-- GitHub Actions workflow for a debug APK build
+- GitHub Actions workflow for debug APK builds, including scheduled Friday and Saturday builds
+
+## Nitro differentiators and update cadence
+- [Nitro differentiators, feature roadmap and weekly build/release policy](docs/NITRO_DIFFERENTIATORS_AND_WEEKLY_RELEASES.md)
+- Scheduled CI runs Friday and Saturday at 18:00 UTC / Ghana time and uploads a debug APK artifact for 14 days
+- Scheduled artifacts are development builds, not automatically verified public releases
+- Stable releases require successful CI plus device testing and honest release notes
 
 ## iOS and iDroid research
 Nitro OS has a dedicated architecture and delivery strategy based on public research into the iDroid project:

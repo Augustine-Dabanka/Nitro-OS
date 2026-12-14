@@ -21,14 +21,14 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 class MainActivity : Activity() {
-    private val page = Color.rgb(13, 16, 22)
-    private val panel = Color.rgb(23, 28, 37)
-    private val raised = Color.rgb(31, 38, 49)
-    private val primary = Color.rgb(244, 247, 252)
-    private val secondary = Color.rgb(158, 170, 188)
-    private val accent = Color.rgb(125, 190, 255)
-    private val green = Color.rgb(116, 211, 166)
-    private val border = Color.rgb(47, 57, 71)
+    private val page = Color.rgb(247, 242, 234)
+    private val panel = Color.rgb(235, 226, 214)
+    private val raised = Color.rgb(226, 216, 202)
+    private val primary = Color.rgb(27, 27, 29)
+    private val secondary = Color.rgb(100, 94, 86)
+    private val accent = Color.rgb(49, 112, 163)
+    private val green = Color.rgb(48, 124, 88)
+    private val border = Color.rgb(218, 207, 193)
     private var searchText = ""
 
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); showHub() }
@@ -202,7 +202,7 @@ class MainActivity : Activity() {
         setPadding(dp(17), dp(16), dp(17), dp(16))
         // Restrained glass-like surface: slight translucency, a fine edge and low elevation.
         // Keep the page background flat; avoid blur APIs and gradients that hurt device performance.
-        background = rounded(Color.argb(242, 23, 28, 37), dp(16))
+        background = rounded(Color.rgb(235, 226, 214), dp(16))
         elevation = dp(2).toFloat()
     }
     private fun bottomParams() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }

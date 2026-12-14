@@ -1,7 +1,6 @@
 package dev.nitroos
 
 import android.app.Activity
-import dev.nitroos.BuildConfig
 import android.app.ActivityManager
 import android.os.Build
 import android.os.Bundle

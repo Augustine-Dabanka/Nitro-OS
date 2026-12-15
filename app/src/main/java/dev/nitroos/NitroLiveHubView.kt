@@ -47,6 +47,9 @@ class NitroLiveHubView(context: Context) : LinearLayout(context) {
     private val playPauseButton: TextView
     private val previousButton: TextView
     private val nextButton: TextView
+    private lateinit var activityToggleButton: TextView
+    private lateinit var activityCardsContainer: LinearLayout
+    private val activityObserver: () -> Unit = { handler.post { if (attached) refreshActivityCards() } }
 
     private var expanded = false
     private var attached = false
@@ -223,6 +226,23 @@ class NitroLiveHubView(context: Context) : LinearLayout(context) {
             "Media access is optional. Android groups third-party media-session access with notification-listener access. Nitro uses media-session details and playback controls only; it does not read notification text or message contents."
         ).apply { setPadding(0, dp(8), 0, 0) })
 
+        val activityDivider = View(context).apply { setBackgroundColor(withAlpha(outline, 190)) }
+        expandedPanel.addView(activityDivider, LayoutParams(LayoutParams.MATCH_PARENT, dp(1)).apply {
+            topMargin = dp(10)
+            bottomMargin = dp(11)
+        })
+        expandedPanel.addView(sectionTitle("Ongoing activities"))
+        activityToggleButton = actionChip("Enable activity cards") { onActivityCardsAction() }
+        expandedPanel.addView(activityToggleButton, LayoutParams(LayoutParams.MATCH_PARENT, dp(36)))
+        expandedPanel.addView(helperText(
+            "Optional, on-device activity cards for supported ongoing notifications. Nitro reads only the app name and activity category — never notification titles, previews, message text or images."
+        ).apply { setPadding(0, dp(7), 0, dp(7)) })
+        activityCardsContainer = LinearLayout(context).apply { orientation = VERTICAL }
+        expandedPanel.addView(activityCardsContainer)
+
+        addView(expandedPanel) Android groups third-party media-session access with notification-listener access. Nitro uses media-session details and playback controls only; it does not read notification text or message contents."
+        ).apply { setPadding(0, dp(8), 0, 0) })
+
         addView(expandedPanel)
 
         setOnClickListener {
@@ -233,6 +253,7 @@ class NitroLiveHubView(context: Context) : LinearLayout(context) {
         }
         refreshTimerState()
         refreshMediaUi()
+        refreshActivityCards()
     }
 
     /** Refresh this surface after returning from Android's notification access settings. */
@@ -243,10 +264,12 @@ class NitroLiveHubView(context: Context) : LinearLayout(context) {
         }
         if (!hasNotificationListenerAccess()) {
             stopSessionUpdates()
+            NitroOngoingActivityStore.clear()
             mediaStatus.text = "Android access is not enabled."
             mediaTitle.text = "Media is disconnected"
             mediaSubtitle.text = "Connect only if you want media controls in Nitro."
             refreshMediaUi()
+            refreshActivityCards()
             return
         }
         if (!prefs.getBoolean(KEY_MEDIA_ENABLED, false)) {
@@ -276,6 +299,7 @@ class NitroLiveHubView(context: Context) : LinearLayout(context) {
             mediaSubtitle.text = "You can continue using the timer without media access."
         }
         refreshMediaUi()
+        refreshActivityCards()
     }
 
     private fun onMediaConnectionAction() {
@@ -294,6 +318,70 @@ class NitroLiveHubView(context: Context) : LinearLayout(context) {
         prefs.edit().putBoolean(KEY_MEDIA_ENABLED, !enabled).apply()
         if (enabled) stopSessionUpdates()
         refreshMedia()
+    }
+
+    private fun onActivityCardsAction() {
+        if (!hasNotificationListenerAccess()) {
+            AlertDialog.Builder(context)
+                .setTitle("Enable ongoing activity cards")
+                .setMessage(
+                    "Android requires notification-listener access. Nitro will use only the app name and the notification's activity category for supported ongoing activities. It will not read titles, previews, message text, images or notification actions. Activity data stays in memory and is cleared when the activity ends or you switch this feature off."
+                )
+                .setNegativeButton("Not now", null)
+                .setPositiveButton("Open Android settings") { _, _ -> openNotificationAccessSettings() }
+                .show()
+            return
+        }
+        val enabled = prefs.getBoolean(KEY_ACTIVITY_CARDS_ENABLED, false)
+        prefs.edit().putBoolean(KEY_ACTIVITY_CARDS_ENABLED, !enabled).apply()
+        if (enabled) NitroOngoingActivityStore.clear()
+        NitroMediaSessionListener.requestRefresh(context)
+        refreshActivityCards()
+    }
+
+    private fun refreshActivityCards() {
+        if (!::activityToggleButton.isInitialized || !::activityCardsContainer.isInitialized) return
+        val enabled = prefs.getBoolean(KEY_ACTIVITY_CARDS_ENABLED, false) && hasNotificationListenerAccess()
+        activityToggleButton.text = if (enabled) "Pause activity cards" else "Enable activity cards"
+        activityCardsContainer.removeAllViews()
+        if (!enabled) {
+            NitroOngoingActivityStore.clear()
+            activityCardsContainer.addView(helperText("Activity cards are off. Your media controls and timer work independently."))
+            return
+        }
+        val cards = NitroOngoingActivityStore.snapshot().take(6)
+        if (cards.isEmpty()) {
+            activityCardsContainer.addView(helperText("No supported ongoing activities right now. Cards appear when a supported app starts an activity."))
+            return
+        }
+        cards.forEach { card ->
+            val row = LinearLayout(context).apply {
+                orientation = HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                background = GradientDrawable().apply {
+                    cornerRadius = dp(12).toFloat()
+                    setColor(withAlpha(surface, 225))
+                    setStroke(dp(1), withAlpha(outline, 170))
+                }
+                setPadding(dp(11), dp(9), dp(11), dp(9))
+            }
+            row.addView(TextView(context).apply {
+                text = card.appName
+                textSize = 12f
+                setTextColor(ink)
+                typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
+                maxLines = 1
+            }, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(TextView(context).apply {
+                text = card.categoryLabel
+                textSize = 10f
+                setTextColor(muted)
+                gravity = Gravity.END
+            })
+            activityCardsContainer.addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(6)
+            })
+        }
     }
 
     private fun openNotificationAccessSettings() {
@@ -471,13 +559,19 @@ class NitroLiveHubView(context: Context) : LinearLayout(context) {
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         attached = true
+        NitroOngoingActivityStore.addObserver(activityObserver)
         refreshTimerState()
         refreshMedia()
+        if (prefs.getBoolean(KEY_ACTIVITY_CARDS_ENABLED, false)) {
+            NitroMediaSessionListener.requestRefresh(context)
+        }
+        refreshActivityCards()
         scheduleTicker()
     }
 
     override fun onDetachedFromWindow() {
         attached = false
+        NitroOngoingActivityStore.removeObserver(activityObserver)
         handler.removeCallbacks(ticker)
         stopSessionUpdates()
         super.onDetachedFromWindow()
@@ -536,5 +630,6 @@ class NitroLiveHubView(context: Context) : LinearLayout(context) {
     companion object {
         private const val KEY_EXPIRY = "timer_expiry_epoch_ms"
         private const val KEY_MEDIA_ENABLED = "media_integration_enabled"
+        private const val KEY_ACTIVITY_CARDS_ENABLED = "ongoing_activity_cards_enabled"
     }
 }

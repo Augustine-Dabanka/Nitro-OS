@@ -320,10 +320,10 @@ class NitroHomeActivity : Activity() {
                         setPadding(0, dp(5), 0, 0)
                     }, LinearLayout.LayoutParams(-1, dp(34)))
                 }
-                val tileHeight = if (showLabels) 91 else 72
+                val tileHeight = if (showLabels) iconSize + 50 else iconSize + 18
                 row.addView(tile, LinearLayout.LayoutParams(0, dp(tileHeight), 1f))
             }
-            val rowHeight = if (preferences.getBoolean("show_app_labels", true)) 91 else 72
+            val rowHeight = if (preferences.getBoolean("show_app_labels", true)) appIconSize() + 50 else appIconSize() + 18
             repeat(columns - chunk.size) { row.addView(View(this), LinearLayout.LayoutParams(0, dp(rowHeight), 1f)) }
             appGrid.addView(row)
         }

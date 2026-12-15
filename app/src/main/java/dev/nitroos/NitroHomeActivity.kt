@@ -15,6 +15,8 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.MediaStore
 import android.provider.Settings
 import android.text.Editable
@@ -33,6 +35,7 @@ import java.text.DateFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executors
 
 /** Native Android launcher. Android remains responsible for system UI and app execution. */
 class NitroHomeActivity : Activity() {
@@ -51,6 +54,9 @@ class NitroHomeActivity : Activity() {
     private lateinit var searchField: EditText
     private lateinit var countLabel: TextView
     private var apps: List<AppTile> = emptyList()
+    private var appsLoading = false
+    private val appLoadExecutor = Executors.newSingleThreadExecutor()
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var query = ""
     private var selectedCategory = "All"
     private var showingHidden = false
@@ -81,16 +87,39 @@ class NitroHomeActivity : Activity() {
         }
     }
 
+    /**
+     * Package enumeration can be expensive on devices with large app libraries.
+     * Keep PackageManager work off the main thread so home interactions stay responsive.
+     */
     private fun refreshApps() {
-        apps = runCatching {
-            packageManager.getInstalledApplications(0)
-                .filter { it.packageName != packageName && packageManager.getLaunchIntentForPackage(it.packageName) != null }
-                .map { info ->
-                    AppTile(info, runCatching { packageManager.getApplicationLabel(info).toString() }
-                        .getOrDefault(info.packageName))
-                }
-                .sortedBy { it.name.lowercase(Locale.getDefault()) }
-        }.getOrDefault(emptyList())
+        if (appsLoading) return
+        appsLoading = true
+        if (::appGrid.isInitialized) renderApps()
+
+        appLoadExecutor.execute {
+            val discovered = runCatching {
+                packageManager.getInstalledApplications(0)
+                    .filter { it.packageName != packageName && packageManager.getLaunchIntentForPackage(it.packageName) != null }
+                    .map { info ->
+                        AppTile(info, runCatching { packageManager.getApplicationLabel(info).toString() }
+                            .getOrDefault(info.packageName))
+                    }
+                    .sortedBy { it.name.lowercase(Locale.getDefault()) }
+            }.getOrDefault(emptyList())
+
+            mainHandler.post {
+                if (isFinishing || isDestroyed) return@post
+                apps = discovered
+                appsLoading = false
+                renderFavorites()
+                renderApps()
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        appLoadExecutor.shutdownNow()
+        super.onDestroy()
     }
 
     private fun buildHome() {
@@ -244,6 +273,12 @@ class NitroHomeActivity : Activity() {
     private fun renderApps() {
         if (!::appGrid.isInitialized) return
         appGrid.removeAllViews()
+        if (appsLoading) {
+            countLabel.text = "Loading"
+            appGrid.addView(label("Preparing your app library…", 13, muted, false)
+                .apply { setPadding(0, dp(22), 0, dp(28)) })
+            return
+        }
         val filtered = apps.filter { app ->
             val hidden = preferences.getBoolean(hiddenKey(app.info.packageName), false)
             val matchesVisibility = hidden == showingHidden
@@ -259,7 +294,8 @@ class NitroHomeActivity : Activity() {
             ).apply { setPadding(0, dp(22), 0, dp(28)) })
             return
         }
-        val columns = preferences.getInt("grid_columns", defaultColumns()).coerceIn(3, 6)
+        val savedColumns = preferences.getInt("grid_columns", 0)
+        val columns = if (savedColumns in 3..6) savedColumns else defaultColumns()
         filtered.chunked(columns).forEach { chunk ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
             chunk.forEach { app ->
@@ -340,7 +376,7 @@ class NitroHomeActivity : Activity() {
         val shortcuts = listOf(
             DockShortcut("Phone", Intent(Intent.ACTION_DIAL)),
             DockShortcut("Messages", Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:"))),
-            DockShortcut("Browser", Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com"))),
+            DockShortcut("Browser", Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com"))),
             DockShortcut("Camera", Intent(MediaStore.ACTION_IMAGE_CAPTURE))
         )
         shortcuts.forEach { shortcut ->
@@ -397,11 +433,12 @@ class NitroHomeActivity : Activity() {
     }
 
     private fun chooseGridDensity() {
-        val values = arrayOf("3 columns", "4 columns", "5 columns", "6 columns")
-        val current = preferences.getInt("grid_columns", defaultColumns()).coerceIn(3, 6)
+        val values = arrayOf("Automatic", "3 columns", "4 columns", "5 columns", "6 columns")
+        val savedColumns = preferences.getInt("grid_columns", 0)
+        val selected = if (savedColumns in 3..6) savedColumns - 2 else 0
         AlertDialog.Builder(this).setTitle("App grid density")
-            .setSingleChoiceItems(values, current - 3) { dialog, which ->
-                preferences.edit().putInt("grid_columns", which + 3).apply()
+            .setSingleChoiceItems(values, selected) { dialog, which ->
+                preferences.edit().putInt("grid_columns", if (which == 0) 0 else which + 2).apply()
                 dialog.dismiss(); renderApps()
             }.setNegativeButton("Cancel", null).show()
     }

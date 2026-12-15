@@ -147,6 +147,10 @@ class NitroHomeActivity : Activity() {
         body.addView(label(DateFormat.getDateInstance(DateFormat.FULL, Locale.getDefault()).format(Date()), 13, muted, false)
             .apply { setPadding(0, dp(1), 0, dp(15)) })
 
+        body.addView(NitroLiveHubView(this), LinearLayout.LayoutParams(-1, -2).apply {
+            bottomMargin = dp(16)
+        })
+
         val searchWrap = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL

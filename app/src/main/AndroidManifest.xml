@@ -19,7 +19,7 @@
         </activity>
         <service
             android:name=".NitroMediaSessionListener"
-            android:label="Nitro media session access"
+            android:label="Nitro notification access for media and activity cards"
             android:exported="false"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>

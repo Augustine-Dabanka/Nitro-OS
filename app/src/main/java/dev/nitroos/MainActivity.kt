@@ -43,7 +43,7 @@ class MainActivity : Activity() {
         val root = rootColumn()
         root.addView(label("NITRO  /  DEVICE COMPANION", 11, accent, true))
         root.addView(label("Make your device\nwork smarter.", 31, primary, true).apply { setPadding(0, dp(14), 0, dp(8)) })
-        root.addView(label("Device insights, app management and experimental environments in one place.", 14, secondary, false))
+        root.addView(label("Device insight, app management and Nitro Home — your native Android launcher.", 14, secondary, false))
         root.addView(label("YOUR DEVICE", 11, secondary, true).apply { setPadding(0, dp(26), 0, dp(12)) })
         val insight = card()
         insight.addView(label("Device Insight", 19, primary, true))
@@ -59,33 +59,20 @@ class MainActivity : Activity() {
         launcher.addView(label("Nitro Home", 19, primary, true))
         launcher.addView(label("Use Nitro as your Android home screen. Get an app grid, search, and a hide/unhide manager. Android keeps control of the default-home choice.", 13, secondary, false).apply { setPadding(0, dp(7), 0, dp(15)) })
         launcher.addView(actionButton("Choose default Home app  →", true) { requestHomeRole() })
-        launcher.addView(actionButton("Open Nitro launcher", false) { startActivity(Intent(this, IosExperienceActivity::class.java)) })
+        launcher.addView(actionButton("Open Nitro launcher", false) { startActivity(Intent(this, NitroHomeActivity::class.java)) })
         root.addView(launcher, bottomParams())
         val privateSpace = card()
         privateSpace.addView(label("Android Private Space", 17, primary, true))
         privateSpace.addView(label("For stronger app privacy, use Android built-in Private Space (supported Android 15+ devices). Nitro cannot hide apps from system Settings or create a private profile itself.", 12, secondary, false).apply { setPadding(0, dp(7), 0, dp(12)) })
         privateSpace.addView(actionButton("Open Android Settings  →", false) { startActivity(Intent(Settings.ACTION_SETTINGS)) })
         root.addView(privateSpace, bottomParams())
-        root.addView(label("EXPLORE", 11, secondary, true).apply { setPadding(0, dp(22), 0, dp(12)) })
-        EnvironmentCatalog.profiles.forEach { profile ->
-            val tile = card()
-            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-            val copy = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-            copy.addView(label(profile.name, 17, primary, true))
-            copy.addView(label(profile.description, 12, secondary, false).apply { setPadding(0, dp(5), 0, 0) })
-            row.addView(copy, LinearLayout.LayoutParams(0, -2, 1f))
-            row.addView(actionButton("Open", false) { showProfile(profile) })
-            tile.addView(row)
-            tile.addView(label(profile.category.uppercase(), 10, accent, true).apply { setPadding(0, dp(12), 0, 0) })
-            root.addView(tile, bottomParams())
-        }
         root.addView(label("RUNTIME LAB", 11, secondary, true).apply { setPadding(0, dp(22), 0, dp(12)) })
         val runtime = card()
-        runtime.addView(label("Native compatibility research", 18, primary, true))
-        runtime.addView(label("Early C++ / NDK host probe. Guest iOS execution is not implemented.", 13, secondary, false).apply { setPadding(0, dp(7), 0, dp(14)) })
+        runtime.addView(label("iDroid compatibility research", 18, primary, true))
+        runtime.addView(label("Architecture study and native capability probes based on iDroid. No guest runtime is bundled or claimed yet.", 13, secondary, false).apply { setPadding(0, dp(7), 0, dp(14)) })
         runtime.addView(actionButton("Open Runtime Lab  →", false) { startActivity(Intent(this, RuntimeResearchActivity::class.java)) })
         root.addView(runtime, bottomParams())
-        root.addView(label("Nitro OS is an Android app prototype, not a replacement OS or iOS runtime.", 11, secondary, false).apply { gravity = Gravity.CENTER; setPadding(0, dp(20), 0, 0) })
+        root.addView(label("Nitro Home is a native Android launcher. iDroid compatibility work remains a separate experimental research track.", 11, secondary, false).apply { gravity = Gravity.CENTER; setPadding(0, dp(20), 0, 0) })
         setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
     }
 
@@ -176,27 +163,6 @@ class MainActivity : Activity() {
     private fun openAppSettings(pkg: String) { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$pkg"))) }
     private fun requestUninstall(pkg: String) { startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$pkg"))) }
 
-    private fun showProfile(profile: EnvironmentProfile) {
-        if (profile.id == "ios-inspired") { startActivity(Intent(this, IosExperienceActivity::class.java)); return }
-        val root = rootColumn()
-        root.addView(actionButton("←  Dashboard", false) { showHub() }, LinearLayout.LayoutParams(-1, dp(44)))
-        root.addView(label(profile.name, 27, primary, true).apply { setPadding(0, dp(24), 0, dp(8)) })
-        root.addView(label(profile.description, 15, secondary, false))
-        val preview = card().apply { gravity = Gravity.CENTER; setPadding(dp(20), dp(34), dp(20), dp(34)) }
-        preview.addView(label("NITRO OS", 11, secondary, true))
-        preview.addView(label("Your environment", 24, primary, true).apply { setPadding(0, dp(13), 0, dp(25)) })
-        val row = LinearLayout(this).apply { gravity = Gravity.CENTER }
-        listOf("Phone", "Files", "Apps", "Settings").forEach { name ->
-            val tile = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(5), dp(13), dp(5), dp(13)); background = rounded(raised, dp(12)) }
-            tile.addView(label(name.take(1), 20, primary, true)); tile.addView(label(name, 10, secondary, false).apply { setPadding(0, dp(6), 0, 0) })
-            row.addView(tile, LinearLayout.LayoutParams(0, dp(74), 1f).apply { setMargins(dp(4), 0, dp(4), 0) })
-        }
-        preview.addView(row); preview.addView(label("Interface concept only", 11, secondary, false).apply { setPadding(0, dp(22), 0, 0) })
-        root.addView(preview, bottomParams())
-        root.addView(label("This original interface study does not contain or boot manufacturer firmware.", 13, secondary, false))
-        setContentView(ScrollView(this).apply { isFillViewport = true; addView(root) })
-    }
-
     private fun card() = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
         setPadding(dp(17), dp(16), dp(17), dp(16))
@@ -207,8 +173,19 @@ class MainActivity : Activity() {
     }
     private fun bottomParams() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
     private fun actionButton(textValue: String, filled: Boolean, action: () -> Unit) = Button(this).apply {
-        text = textValue; textSize = 13f; isAllCaps = false; setTextColor(primary)
-        background = rounded(if (filled) Color.rgb(38, 77, 112) else raised, dp(11)); setPadding(dp(12), dp(2), dp(12), dp(2)); setOnClickListener { action() }
+        text = textValue
+        textSize = 14f
+        isAllCaps = false
+        // Filled actions use high-contrast ivory text; the previous dark-on-blue
+        // label treatment was difficult to read and looked like a disabled control.
+        setTextColor(if (filled) Color.WHITE else primary)
+        background = rounded(if (filled) Color.rgb(38, 77, 112) else raised, dp(11))
+        setPadding(dp(14), dp(3), dp(14), dp(3))
+        minHeight = dp(48)
+        minWidth = 0
+        stateListAnimator = null
+        elevation = 0f
+        setOnClickListener { action() }
     }
     private fun label(value: String, size: Int, color: Int, bold: Boolean) = TextView(this).apply {
         text = value; textSize = size.toFloat(); setTextColor(color)

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="nitro_space_1">4dp</dimen>
+    <dimen name="nitro_space_2">8dp</dimen>
+    <dimen name="nitro_space_3">12dp</dimen>
+    <dimen name="nitro_space_4">16dp</dimen>
+    <dimen name="nitro_space_5">20dp</dimen>
+    <dimen name="nitro_space_6">24dp</dimen>
+    <dimen name="nitro_space_8">32dp</dimen>
+    <dimen name="nitro_radius_control">12dp</dimen>
+    <dimen name="nitro_radius_surface">18dp</dimen>
+    <dimen name="nitro_radius_panel">24dp</dimen>
+    <dimen name="nitro_touch_target_min">48dp</dimen>
+</resources>

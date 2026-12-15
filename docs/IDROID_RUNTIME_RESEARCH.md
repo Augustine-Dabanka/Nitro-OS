@@ -1,7 +1,7 @@
-# iOS Experience and Guest Runtime Strategy
+# iDroid Runtime Research Strategy
 
 ## Goal
-Nitro OS offers an iOS-inspired Android experience now and treats a genuine iOS guest runtime as a separate, experimental research project. Do not label a launcher, mock screen, or interface study as iOS itself.
+Nitro OS is focused on a native Android launcher. The iDroid compatibility effort is a separate, experimental research project. Do not turn runtime research into a fake launcher skin or claim guest execution before it is demonstrated.
 
 ## Reference study: tiann/iDroid
 Public project: https://github.com/tiann/iDroid
@@ -29,11 +29,11 @@ This is not a normal launcher project. It is an operating-system compatibility i
 
 ## Nitro OS delivery phases
 
-### Phase 1 — iOS-inspired host experience (current starter)
-- Native Android environment profile.
-- Original layout concepts: app grid, dock, search, quick-settings-style panel, lock-screen-style preview and interaction preferences.
-- Use Android APIs for app launch, notifications, permissions, media and settings. Keep the Android system in control.
-- Label each feature as implemented, limited by Android permissions, or visual-only.
+### Phase 1 — Nitro Home stability (current priority)
+- Native Android launcher with a complete app library and user-customizable home surface.
+- Original launcher design: home pages, favourites, categorized app library, search, widgets, folders and customization.
+- Use Android public APIs for app discovery, launch, widgets, settings and permissions. Keep Android system security and lifecycle in control.
+- Label each feature as implemented, limited by Android permissions, experimental or planned.
 
 ### Phase 2 — Modular host services
 - Separate UI profiles from system integration.

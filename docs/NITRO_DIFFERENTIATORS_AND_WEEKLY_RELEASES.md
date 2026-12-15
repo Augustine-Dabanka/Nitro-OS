@@ -26,7 +26,8 @@ The product roadmap describes intended scope. It does not imply that all listed 
 - Opt-in third-party media-session discovery and playback controls using Android MediaSessionManager
 - Explicit notification-listener permission explanation and settings handoff
 - Media metadata and transport controls only; no notification-body or message-content reading
-- Next: notification-based ongoing activity cards, calls, navigation, downloads, charging and timer/alarm integrations
+- Optional ongoing activity cards for supported notification categories; app name and category only, in-memory, disabled by default
+- Next: call-state, navigation, downloads, charging and timer/alarm integrations
 - Cross-app overlay remains a separate permission, policy, lifecycle, battery and OEM-compatibility review; it is not implied by the in-launcher feature
 
 ### 3. Nitro Glass Control Centre

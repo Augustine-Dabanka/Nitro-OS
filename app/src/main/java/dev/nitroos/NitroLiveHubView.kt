@@ -81,12 +81,6 @@ class NitroLiveHubView(context: Context) : LinearLayout(context) {
             renderCurrentMedia()
         }
 
-        override fun onSessionDestroyed(controller: MediaController) {
-            if (currentController?.sessionToken == controller.sessionToken) {
-                detachController()
-                refreshMedia()
-            }
-        }
     }
 
     init {

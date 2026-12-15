@@ -1,55 +1,59 @@
 # Nitro OS
 
-An open-source native Android launcher and device companion, built with Kotlin and Android platform APIs.
+**Nitro OS is an official native Android launcher and device-experience product under active development.** It is built in Kotlin on Android platform APIs and is maintained as a long-lived product—not a disposable demo or mockup.
 
-## Technology stack
+The official product includes Nitro Home, Nitro Live Hub, Nitro Glass Control Centre, Nitro App Library, Nitro Personalisation Studio, Nitro Intelligence, Nitro Device Insights, and Nitro Automation. These surfaces are being delivered in verified stages; the list is the product scope, not a claim that every feature is already available.
+
+## Product status
+
+- **Nitro Home:** native launcher foundation implemented; app discovery, search, categories, favourites, hide/restore, dock, wallpaper-aware backplate, and basic icon/label/grid personalisation are in the repository.
+- **Nitro Live Hub:** expandable in-launcher activity surface and persistent countdown timer implemented. Opt-in third-party media-session integration is being built with Android's notification-listener permission flow.
+- **Nitro Device Insights:** initial read-only device diagnostics are implemented.
+- **Other product surfaces:** planned or in progress. See the [official product standards](docs/NITRO_OFFICIAL_PRODUCT_STANDARDS.md) and [roadmap](docs/NITRO_DIFFERENTIATORS_AND_WEEKLY_RELEASES.md).
+
+Feature status is tracked using Planned, In progress, Implemented, CI verified, Device verified, and Stable release. A GitHub Actions debug APK is a CI artifact, not automatically a stable public release.
+
+## Engineering
+
 - App language: Kotlin (native Android)
-- UI: Android native views and resources; XML is used where appropriate
-- Build system: Gradle with Kotlin DSL (`.gradle.kts`)
-- Android target tooling: Android SDK 35, JDK 17
-- Automation: GitHub Actions builds a debug APK
-- This is not a TypeScript/CSS web application; GitHub's language badge may not reflect the Android app implementation.
+- UI: Android native views and resources
+- Build system: Gradle with Kotlin DSL
+- Android target tooling: SDK 35, JDK 17
+- CI: GitHub Actions builds and uploads a debug APK
+- Minimum Android version: API 26 (Android 8.0)
+- Target SDK: 35
+
+Nitro Home is an Android launcher, not a replacement kernel or virtual machine. Android remains responsible for system UI, package installation, and security boundaries. Nitro does not claim to boot iOS or provide general iOS app compatibility.
 
 ## TFTW engineering rule
-Every feature follows Test → Fail → Fix → Test again until it works. A commit is not proof of a working build. We only mark a build successful after CI reports success; device behavior still requires real-device testing.
 
-## Current milestone
-- Native Kotlin Android app shell
-- Nitro Home native Android launcher
-- Installed-app discovery, search, categorized app library and dock shortcuts
-- Launcher-only hide/restore and device companion tools
-- Installed-app inventory and safe Android uninstall / App Info handoff
-- Read-only Device Insight panel for Android version, device manufacturer/model, CPU ABI, RAM, app-storage volume and display metrics
-- Clean neutral interface with consistent spacing and no gradients or emoji decoration
-- GitHub Actions workflow for debug APK builds, including scheduled Friday and Saturday builds
+**Test → Fail → Fix → Test again until it works.** A commit is not proof of a working build. CI success proves compilation and the checks run by that workflow; it does not replace emulator or physical-device verification.
 
-## Nitro differentiators and update cadence
-- [Nitro differentiators, feature roadmap and weekly build/release policy](docs/NITRO_DIFFERENTIATORS_AND_WEEKLY_RELEASES.md)
-- Scheduled CI runs Friday and Saturday at 18:00 UTC / Ghana time and uploads a debug APK artifact for 14 days
-- Scheduled artifacts are development builds, not automatically verified public releases
-- Stable releases require successful CI plus device testing and honest release notes
+## Documentation
+
+- [Official product standards and release gate](docs/NITRO_OFFICIAL_PRODUCT_STANDARDS.md)
+- [Product roadmap, differentiators and build cadence](docs/NITRO_DIFFERENTIATORS_AND_WEEKLY_RELEASES.md)
+- [Foundation design system](docs/NITRO_FOUNDATION_DESIGN_SYSTEM.md)
+- [Engineering skill and quality rules](docs/NITRO_ENGINEERING_SKILL.md)
+- [iDroid runtime research strategy](docs/IDROID_RUNTIME_RESEARCH.md)
+
+## CI and releases
+
+GitHub Actions runs for pushes, pull requests, and scheduled builds. Debug APK artifacts are retained for 14 days. Scheduled builds are not public stable releases.
+
+A stable release requires a successful release-commit build, a downloadable APK, install/launch verification, permission-path testing, reviewed crash output, accurate release notes, and a tagged release. See the [release gate](docs/NITRO_OFFICIAL_PRODUCT_STANDARDS.md#release-gate).
 
 ## iDroid research
-Nitro OS has a dedicated architecture and delivery strategy based on public research into the iDroid project:
-- [iDroid runtime research strategy](docs/IDROID_RUNTIME_RESEARCH.md)
+
+iDroid compatibility research remains a separate, isolated long-term track. The current Nitro app is not a runnable iOS guest runtime. Any future compatibility work requires architecture and legal review, a supported device matrix, and independently verified runtime tests.
+
 - [iDroid public repository](https://github.com/tiann/iDroid)
 - [iDroid architecture reference](https://github.com/tiann/iDroid/blob/main/docs/architecture.md)
 
-Nitro Home is an Android launcher, not an operating-system replacement. iDroid compatibility research is a separate experimental track and is not currently integrated as a runnable guest runtime.
+## Build locally
 
-## Important scope
-This is a native Android application, not a replacement kernel or virtual machine. It does not boot manufacturer firmware or claim to run iOS. Any future iDroid-based integration requires a reviewed architecture, license and firmware workflow, device capability checks, and extensive hardware testing.
-
-## Build
-Open this folder in Android Studio, install Android SDK 35 and JDK 17, sync Gradle, then run on a device or emulator. GitHub Actions builds a debug APK and uploads it as an artifact when the workflow succeeds.
-
-## Roadmap
-1. Verify build and test on Android devices
-2. Build a polished app library with categories, favourites, gestures, widgets and customization
-3. Add persistent launcher preferences and backup/restore
-4. Improve device insight, privacy and app management
-5. Research iDroid compatibility independently from launcher stability
-6. Publish tested APK releases and contribution guidelines
+Open the repository in Android Studio, install Android SDK 35 and JDK 17, sync Gradle, then run the app on a compatible device or emulator. GitHub Actions builds a debug APK and uploads it when the workflow succeeds.
 
 ## License
-Apache-2.0. See LICENSE.
+
+Apache-2.0. See [LICENSE](LICENSE).

@@ -1,91 +1,97 @@
-# Nitro OS Differentiators and Weekly Build Cadence
+# Nitro OS Official Product Roadmap and Release Cadence
 
-## Purpose
+## Product status
 
-Nitro OS should deliver a polished, useful Android launcher now, while keeping iDroid compatibility research as a separate long-term track.
+Nitro OS is the official product under active development. The primary Android application is not treated as a throwaway prototype. Every product surface is expected to meet the official standards in [NITRO_OFFICIAL_PRODUCT_STANDARDS.md](NITRO_OFFICIAL_PRODUCT_STANDARDS.md).
 
-The features below are Nitro product differentiators. They are not claims that iDroid lacks these capabilities in every form; iDroid primarily focuses on low-level iDroid guest-runtime compatibility, while Nitro can focus on host-device experience, usability, diagnostics, profile management and safe updates.
+The product roadmap describes intended scope. It does not imply that all listed capabilities are already implemented or available.
 
-## Product features to build
+## Product surfaces and delivery status
 
-### 1. Nitro Focus Deck
-Task-oriented profiles such as Work, Study, Gaming, Travel and Minimal:
-- User-selected apps, shortcuts and widget slots per profile
-- Fast profile switching
-- Optional user-controlled notification and display preferences
-- No hidden changes to Android system settings
+### 1. Nitro Home
+**Status: Implemented foundation; ongoing product development.**
 
-### 2. Nitro Profile Memory
-- Persist each environment's wallpaper, layout, icon presentation and favorites
-- Restore profile state when switching environments
-- Provide reset-to-default and export/import settings
-- Store settings locally by default
+- Native Android home launcher and app discovery
+- App search and smart category grouping
+- Pinned favourites, hide/restore, dock shortcuts
+- Responsive app grid, icon-size and label controls
+- Wallpaper-aware backplate and light/dark semantic resources
+- Next: persistent layout editing, folders, widget hosting, gestures, and expanded theme controls
 
-### 3. Nitro App Bridge
-- Search installed launchable apps across profiles
-- Launch apps using Android's supported intents
-- Recent and favorite app shortcuts
-- Show unavailable apps and explain why they cannot launch
-- Never promise that Android apps or iOS apps run inside a compatibility guest unless actually supported
+### 2. Nitro Live Hub
+**Status: In progress.**
 
-### 4. Nitro Device Insight
-A read-only device capability panel:
-- Android version and API level
-- CPU architecture / ABI
-- RAM and storage availability using public Android APIs
-- Display size and density
-- Supported feature flags and runtime prerequisites
-- Build version and diagnostics status
+- Expandable in-launcher activity surface
+- Persistent countdown timer with 1, 5, 10 and 25-minute presets
+- Opt-in third-party media-session discovery and playback controls using Android MediaSessionManager
+- Explicit notification-listener permission explanation and settings handoff
+- Media metadata and transport controls only; no notification-body or message-content reading
+- Next: notification-based ongoing activity cards, calls, navigation, downloads, charging and timer/alarm integrations
+- Cross-app overlay remains a separate permission, policy, lifecycle, battery and OEM-compatibility review; it is not implied by the in-launcher feature
 
-Avoid inaccurate battery-health, thermal, GPU or chipset claims where Android does not expose reliable public data.
+### 3. Nitro Glass Control Centre
+**Status: Planned.**
 
-### 5. Nitro Privacy Compass
-- Explain app permission categories in plain language
-- Link to Android's supported permission and app-info settings
-- Provide a local checklist for reviewing sensitive permissions
-- Do not collect app usage, messages, location or personal files
-- No permission bypass or silent revocation
+- Nitro-owned quick-control surface
+- Links and controls backed by supported Android APIs
+- Clear distinction between direct controls and shortcuts into Android Settings
+- Theme-aware, accessible and performance-aware glass materials
 
-### 6. Nitro Safe Cleanup
-- Identify user-installed apps and system apps distinctly
-- Search and filter app inventory
-- Explain storage-cleanup limitations
-- Launch Android App Info or uninstall confirmation for user apps
-- Never silently delete system apps, bulk-uninstall, root, or claim to clear other apps' private caches without permission
+### 4. Nitro App Library
+**Status: Implemented foundation; ongoing product development.**
 
-### 7. Nitro Feature Lab
-- Clearly mark experimental features
-- Per-feature enable/disable controls
-- Display prerequisites and known limitations
-- Keep experimental runtime isolated from the main launcher
-- Capture local diagnostics only with user consent
-- Allow the user to reset experimental settings
+- Installed-app discovery, search and categories
+- Favourites and hide/restore
+- Next: folders, custom sorting, richer category rules and library layout options
 
-### 8. Nitro Update Channels
-- Stable: tested builds only
-- Preview: early features, clearly marked as potentially unstable
-- Build details: version, commit, build time and test status
-- User-initiated APK installation through Android's normal package installer
-- No silent install, no bypass of Android package security
+### 5. Nitro Personalisation Studio
+**Status: Partially implemented.**
 
-### 9. Runtime Research Dashboard
-For the future native compatibility project:
-- Module status: planned, prototype, tested, unsupported
-- Device/ABI compatibility matrix
-- Runtime logs and crash diagnostics
-- Guest image/firmware setup status only after legal review
-- Never show fake progress or claim guest boot/app compatibility before tests prove it
+- Grid density, icon size and app-label preferences
+- Light/dark semantic resource foundations
+- Next: theme editor, icon packs where supported, wallpapers, gestures, motion controls, profile presets and backup/restore
 
-## Implementation order
+### 6. Nitro Intelligence
+**Status: Planned.**
 
-1. Keep the Android app buildable and get a verified APK.
-2. Add profile persistence and Focus Deck.
-3. Add Device Insight and Privacy Compass using public Android APIs.
-4. Improve App Bridge and Safe Cleanup.
-5. Add Feature Lab and diagnostics.
-6. Add update channels and release notes.
-7. Build native runtime feasibility separately, with test harnesses before Android integration.
-8. Attempt genuine iDroid guest-runtime compatibility only after architecture, licensing, isolation and device tests are ready.
+- Optional user-invoked assistance and contextual actions
+- Privacy-first design and explicit user control
+- No hidden collection of messages, notification content, location or personal files
+
+### 7. Nitro Device Insights
+**Status: Initial read-only implementation.**
+
+- Android version, manufacturer/model, CPU ABI, RAM, storage and display metrics where public APIs expose them
+- Next: capability checks, build diagnostics, battery/thermal reporting only where reliable APIs exist, and clear unavailable states
+
+### 8. Nitro Automation
+**Status: Planned.**
+
+- User-created routines and triggers
+- Explicit permissions and visible execution history
+- Android background execution and battery restrictions respected
+- No silent system-setting changes or permission bypass
+
+## Official implementation and release workflow
+
+- Work from current `main` using focused feature branches.
+- Inspect existing code and documentation before making changes.
+- Keep pull requests cohesive and reviewable.
+- Run Android CI after each coherent implementation stage.
+- Fix failures before requesting merge.
+- Do not force-push or merge without repository-owner approval.
+- After merge, verify the main-branch build and update feature status.
+
+## Status vocabulary
+
+- **Planned** — not implemented.
+- **In progress** — implementation is underway.
+- **Implemented** — code exists; CI may still be pending.
+- **CI verified** — relevant GitHub Actions build passed.
+- **Device verified** — tested on a named device and Android version.
+- **Stable release** — shipped in a tagged release after the official release gate.
+
+A passing CI build does not establish real-device behavior. A debug APK artifact is not a stable public release.
 
 ## Weekly build schedule
 
@@ -94,33 +100,26 @@ GitHub Actions is configured to run the Android CI build every Friday and Saturd
 - Build the debug APK
 - Upload the APK as a GitHub Actions artifact
 - Keep each artifact for 14 days
-- Also run on pushes to main/work branches, pull requests to main, and manual workflow dispatch
+- Also run on pushes to main/work/feature branches and pull requests to main
 
-A scheduled CI build is a build/test artifact, not automatically a public stable release. Nitro OS should publish a named release only after build success and device testing. Scheduled runs can be delayed or skipped by GitHub scheduling limits, so check the Actions page.
+Scheduled builds can be delayed or skipped by GitHub scheduling limits. Check the Actions page for the actual run status.
 
-## Release gate
+## Stable release gate
 
-A build is eligible for a public release only after:
-- CI build succeeds
-- App launches on a real Android device or emulator
-- Environment navigation and app launching are tested
-- Permission behavior is reviewed
-- Crash and log output is checked
-- README and release notes accurately describe implemented features
-- APK artifact is downloaded and verified
+A stable public release requires:
+1. CI build succeeds on the release commit.
+2. APK artifact is present and downloadable.
+3. Installation and first launch are verified on a physical device or emulator.
+4. Primary launcher flows and lifecycle behavior are tested.
+5. Permission grants, denials, revocation and recovery are tested.
+6. No known release-blocking crashes or regressions remain.
+7. Version code/name, changelog, README and release notes match the delivered build.
+8. APK package identity and signing configuration are reviewed.
+9. Release is tagged and published with supported-device and known-limitation notes.
 
-## Honest status labels
+## TFTW quality rule
 
-Use these labels consistently:
-- Planned
-- In progress
-- Builds
-- Tested on emulator
-- Tested on named device
-- Experimental
-- Unsupported
-
-Never use “complete”, “stable”, “iOS compatible” or “production ready” without evidence.
+**Test, Fail, Fix, Test Until It Works.** A successful compile is necessary, not sufficient. Each feature must be tested at the appropriate level and documented honestly.
 
 ## iDroid-inspired compatibility runtime requirements
 

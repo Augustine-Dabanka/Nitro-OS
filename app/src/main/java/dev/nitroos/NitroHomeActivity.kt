@@ -311,14 +311,20 @@ class NitroHomeActivity : Activity() {
                     }
                     setOnLongClickListener { showAppActions(app); true }
                 }
-                tile.addView(appIcon(app, 47))
-                tile.addView(label(app.name, 11, ink, false).apply {
-                    gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
-                    setPadding(0, dp(5), 0, 0)
-                }, LinearLayout.LayoutParams(-1, dp(34)))
-                row.addView(tile, LinearLayout.LayoutParams(0, dp(91), 1f))
+                val iconSize = appIconSize()
+                tile.addView(appIcon(app, iconSize))
+                val showLabels = preferences.getBoolean("show_app_labels", true)
+                if (showLabels) {
+                    tile.addView(label(app.name, 11, ink, false).apply {
+                        gravity = Gravity.CENTER; maxLines = 2; ellipsize = TextUtils.TruncateAt.END
+                        setPadding(0, dp(5), 0, 0)
+                    }, LinearLayout.LayoutParams(-1, dp(34)))
+                }
+                val tileHeight = if (showLabels) 91 else 72
+                row.addView(tile, LinearLayout.LayoutParams(0, dp(tileHeight), 1f))
             }
-            repeat(columns - chunk.size) { row.addView(View(this), LinearLayout.LayoutParams(0, dp(91), 1f)) }
+            val rowHeight = if (preferences.getBoolean("show_app_labels", true)) 91 else 72
+            repeat(columns - chunk.size) { row.addView(View(this), LinearLayout.LayoutParams(0, dp(rowHeight), 1f)) }
             appGrid.addView(row)
         }
     }
@@ -418,7 +424,7 @@ class NitroHomeActivity : Activity() {
     }
 
     private fun showSettings() {
-        val choices = arrayOf("Manage hidden apps", "App grid density", "Android Home settings", "System settings")
+        val choices = arrayOf("Manage hidden apps", "App grid density", "App icon size", "App labels", "Android Home settings", "System settings")
         AlertDialog.Builder(this).setTitle("Nitro Home settings").setItems(choices) { _, index ->
             when (index) {
                 0 -> {
@@ -426,8 +432,15 @@ class NitroHomeActivity : Activity() {
                     renderCategories(); renderApps()
                 }
                 1 -> chooseGridDensity()
-                2 -> runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
-                3 -> runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                2 -> chooseIconSize()
+                3 -> {
+                    val showLabels = preferences.getBoolean("show_app_labels", true)
+                    preferences.edit().putBoolean("show_app_labels", !showLabels).apply()
+                    renderApps()
+                    Toast.makeText(this, if (showLabels) "App labels hidden" else "App labels shown", Toast.LENGTH_SHORT).show()
+                }
+                4 -> runCatching { startActivity(Intent(Settings.ACTION_HOME_SETTINGS)) }
+                5 -> runCatching { startActivity(Intent(Settings.ACTION_SETTINGS)) }
             }
         }.show()
     }
@@ -442,6 +455,21 @@ class NitroHomeActivity : Activity() {
                 dialog.dismiss(); renderApps()
             }.setNegativeButton("Cancel", null).show()
     }
+
+    private fun chooseIconSize() {
+        val values = arrayOf("Compact", "Default", "Large")
+        val sizes = intArrayOf(40, 47, 54)
+        val current = preferences.getInt("app_icon_size", 47)
+        val selected = sizes.indexOf(current).coerceAtLeast(0)
+        AlertDialog.Builder(this).setTitle("App icon size")
+            .setSingleChoiceItems(values, selected) { dialog, which ->
+                preferences.edit().putInt("app_icon_size", sizes[which]).apply()
+                dialog.dismiss()
+                renderApps()
+            }.setNegativeButton("Cancel", null).show()
+    }
+
+    private fun appIconSize(): Int = preferences.getInt("app_icon_size", 47).coerceIn(40, 54)
 
     private fun sectionHeading(title: String, note: String) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL

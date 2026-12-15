@@ -47,7 +47,9 @@ Never fake phone, messaging, browser, camera, notification, widget, system-setti
 
 ## 4. Visual design quality
 
-The approved Nitro visual direction is premium, distinctive, calm and professionally art-directed. Avoid generic AI-dashboard layouts, arbitrary cards, decorative glyphs, emoji, excessive gradients, neon, glow, fake glass, inconsistent radii, and oversized empty hero sections.
+The approved Nitro visual direction is premium, distinctive, expressive and professionally art-directed. Nitro has its own identity; it may use carefully selected interaction and material-design patterns observed in Pixel, One UI, Smart Launcher, Niagara and modern iOS interfaces, but must not copy another product's screens, branding, icons or proprietary assets.
+
+**Glassmorphism is an approved signature material when used with restraint.** Use selective frosted/translucent surfaces, controlled blur, fine edge highlights, layered depth and soft elevation. Blur must communicate hierarchy or context, not decorate every container. Avoid generic AI-dashboard layouts, arbitrary cards, decorative glyphs, emoji, excessive gradients, neon, glow, fake glass (opaque flat cards merely labelled glass), inconsistent radii, and oversized empty hero sections. Glass must remain legible over varied wallpapers and content. Provide opaque/high-contrast fallbacks when blur is unsupported or expensive.
 
 Design decisions must address:
 - Alignment and a deliberate grid.
@@ -55,9 +57,11 @@ Design decisions must address:
 - Consistent spacing, touch target sizes and component states.
 - Contrast, focus, accessibility labels and TalkBack behavior.
 - Responsive behavior across compact phones, standard phones, tablets and foldables.
-- Light/dark themes and wallpaper contrast where supported.
+- Light/dark themes, wallpaper-aware contrast and user-adjustable transparency where supported.
+- Glass intensity/blur controls with a low-power or reduced-transparency fallback; never assume hardware blur is available.
 - Loading, empty, error, permission-denied and unavailable states.
-- Motion that is subtle, interruptible, performant and respects reduced-motion/system animation settings.
+- Motion that is smooth, interruptible, configurable, performant and respects reduced-motion/system animation settings.
+- A simple mode and an advanced mode; advanced settings must not make the default experience overwhelming.
 
 Use actual installed app icons and Android-provided assets where appropriate. Do not use emoji as product UI icons. Do not claim a visual change is complete without inspecting the resulting screen or a reliable screenshot/test capture.
 
@@ -89,6 +93,8 @@ Before any iDroid-related implementation:
 10. Label the work as research/experimental until compatibility and functional tests pass on named hardware.
 
 ## 7. Required implementation workflow
+
+Build in explicit, reviewable stages. Each stage must have a design/engineering brief, acceptance criteria, implementation, visual inspection evidence and test results before the next stage begins. Do not rush into a large multi-feature rewrite. Prefer a small number of finished, cohesive components over a large volume of generated code.
 
 For each task:
 1. Read this skill and inspect the exact current branch/commit.

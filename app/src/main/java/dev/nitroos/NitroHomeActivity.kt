@@ -53,6 +53,7 @@ class NitroHomeActivity : Activity() {
     private lateinit var categoryRow: LinearLayout
     private lateinit var searchField: EditText
     private lateinit var countLabel: TextView
+    private var liveHub: NitroLiveHubView? = null
     private var apps: List<AppTile> = emptyList()
     private var appsLoading = false
     private val appLoadExecutor = Executors.newSingleThreadExecutor()
@@ -79,6 +80,7 @@ class NitroHomeActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        liveHub?.refreshMedia()
         if (::appGrid.isInitialized) {
             refreshApps()
             renderFavorites()
@@ -147,7 +149,8 @@ class NitroHomeActivity : Activity() {
         body.addView(label(DateFormat.getDateInstance(DateFormat.FULL, Locale.getDefault()).format(Date()), 13, muted, false)
             .apply { setPadding(0, dp(1), 0, dp(15)) })
 
-        body.addView(NitroLiveHubView(this), LinearLayout.LayoutParams(-1, -2).apply {
+        liveHub = NitroLiveHubView(this)
+        body.addView(liveHub, LinearLayout.LayoutParams(-1, -2).apply {
             bottomMargin = dp(16)
         })
 

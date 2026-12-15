@@ -5,6 +5,7 @@ import android.app.AlertDialog
 import android.app.WallpaperManager
 import android.content.Intent
 import android.content.SharedPreferences
+import android.content.res.Configuration
 import android.content.pm.ApplicationInfo
 import android.graphics.Color
 import android.graphics.Typeface
@@ -60,8 +61,12 @@ class NitroHomeActivity : Activity() {
         preferences = getSharedPreferences("nitro_home_preferences", MODE_PRIVATE)
         window.statusBarColor = page
         window.navigationBarColor = page
+        val nightMode = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
         @Suppress("DEPRECATION")
-        run { window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR }
+        run {
+            window.decorView.systemUiVisibility = if (nightMode) 0 else
+                (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)
+        }
         refreshApps()
         buildHome()
     }

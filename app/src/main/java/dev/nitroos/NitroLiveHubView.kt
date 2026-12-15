@@ -240,9 +240,6 @@ class NitroLiveHubView(context: Context) : LinearLayout(context) {
         activityCardsContainer = LinearLayout(context).apply { orientation = VERTICAL }
         expandedPanel.addView(activityCardsContainer)
 
-        addView(expandedPanel) Android groups third-party media-session access with notification-listener access. Nitro uses media-session details and playback controls only; it does not read notification text or message contents."
-        ).apply { setPadding(0, dp(8), 0, 0) })
-
         addView(expandedPanel)
 
         setOnClickListener {

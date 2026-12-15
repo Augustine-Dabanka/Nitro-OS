@@ -2,12 +2,16 @@ package dev.nitroos
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.WallpaperManager
 import android.content.Intent
 import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.graphics.Color
 import android.graphics.Typeface
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.MediaStore
@@ -31,12 +35,13 @@ import java.util.Locale
 
 /** Native Android launcher. Android remains responsible for system UI and app execution. */
 class NitroHomeActivity : Activity() {
-    private val page = Color.rgb(247, 245, 240)
-    private val surface = Color.rgb(255, 255, 252)
-    private val ink = Color.rgb(28, 30, 32)
-    private val muted = Color.rgb(105, 108, 108)
-    private val accent = Color.rgb(45, 92, 120)
-    private val line = Color.rgb(224, 220, 210)
+    private val page: Int get() = getColor(R.color.nitro_canvas)
+    private val surface: Int get() = getColor(R.color.nitro_surface)
+    private val ink: Int get() = getColor(R.color.nitro_text_primary)
+    private val muted: Int get() = getColor(R.color.nitro_text_secondary)
+    private val accent: Int get() = getColor(R.color.nitro_accent)
+    private val line: Int get() = getColor(R.color.nitro_outline_subtle)
+    private val glassTint: Int get() = getColor(R.color.nitro_glass_tint)
 
     private lateinit var preferences: SharedPreferences
     private lateinit var appGrid: LinearLayout
@@ -84,10 +89,14 @@ class NitroHomeActivity : Activity() {
     }
 
     private fun buildHome() {
-        val root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setBackgroundColor(page) }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = wallpaperBackplate()
+        }
         val scroll = ScrollView(this).apply {
             isFillViewport = true
             clipToPadding = false
+            setBackgroundColor(Color.TRANSPARENT)
             setPadding(dp(21), dp(16), dp(21), dp(12))
         }
         val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
@@ -107,7 +116,7 @@ class NitroHomeActivity : Activity() {
         val searchWrap = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = rounded(surface, dp(15))
+            background = glassSurface(dp(17))
             setPadding(dp(14), 0, dp(12), 0)
         }
         searchWrap.addView(ImageView(this).apply { setImageResource(android.R.drawable.ic_menu_search); setColorFilter(muted); contentDescription = "Search" }, LinearLayout.LayoutParams(dp(21), dp(21)))
@@ -320,7 +329,8 @@ class NitroHomeActivity : Activity() {
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
             setPadding(dp(8), dp(7), dp(8), dp(7))
-            background = rounded(surface, dp(20))
+            background = glassSurface(dp(22))
+            elevation = dp(5).toFloat()
         }
         val shortcuts = listOf(
             DockShortcut("Phone", Intent(Intent.ACTION_DIAL)),
@@ -425,9 +435,31 @@ class NitroHomeActivity : Activity() {
         else -> 6
     }
 
+    /**
+     * Wallpaper-backed canvas with a theme-aware scrim. The scrim preserves
+     * text contrast while allowing a controlled amount of the user's wallpaper
+     * to remain visible through Nitro's translucent surfaces.
+     */
+    private fun wallpaperBackplate(): Drawable {
+        val fallback = ColorDrawable(page)
+        val wallpaper = runCatching { WallpaperManager.getInstance(this).drawable }.getOrNull() ?: fallback
+        val scrim = ColorDrawable(withAlpha(page, 184))
+        return LayerDrawable(arrayOf(wallpaper, scrim))
+    }
+
+    /** A translucent material, intentionally lightweight on API 26+ devices. */
+    private fun glassSurface(radius: Int) = GradientDrawable().apply {
+        setColor(withAlpha(glassTint, 224))
+        cornerRadius = radius.toFloat()
+        setStroke(dp(1), withAlpha(line, 210))
+    }
+
     private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
         setColor(color); cornerRadius = radius.toFloat(); setStroke(dp(1), line)
     }
+
+    private fun withAlpha(color: Int, alpha: Int) =
+        Color.argb(alpha.coerceIn(0, 255), Color.red(color), Color.green(color), Color.blue(color))
 
     private fun label(value: String, size: Int, color: Int, bold: Boolean) = TextView(this).apply {
         text = value; textSize = size.toFloat(); setTextColor(color)

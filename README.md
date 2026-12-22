@@ -39,9 +39,13 @@ Nitro Home is an Android launcher, not a replacement kernel or virtual machine. 
 
 ## CI and releases
 
-GitHub Actions runs for pushes, pull requests, and scheduled builds. Debug APK artifacts are retained for 14 days. Scheduled builds are not public stable releases.
+GitHub Actions runs CI builds for pushes and pull requests. Debug APK artifacts are for testing only and are not public stable releases.
 
-A stable release requires a successful release-commit build, a downloadable APK, install/launch verification, permission-path testing, reviewed crash output, accurate release notes, and a tagged release. See the [release gate](docs/NITRO_OFFICIAL_PRODUCT_STANDARDS.md#release-gate).
+The official public APK release workflow is `.github/workflows/release-apk.yml`. It runs for version tags (`v*`) and can also be started manually for an existing tag. It runs unit tests, builds a signed release APK, creates a SHA-256 checksum, and attaches both files to a GitHub Release. Anyone can download published release assets from the repository's Releases page.
+
+Before the first public release, configure these repository Actions secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. The Base64 value must represent the release keystore. Keep the keystore and passwords out of Git history. Back up the keystore securely: future app updates must use the same signing identity.
+
+A successful CI build is not by itself proof of device compatibility. Before publishing a stable release, verify installation, first launch, primary launcher flows, permission paths, and crash behavior on a supported emulator or physical device. See the [release gate](docs/NITRO_OFFICIAL_PRODUCT_STANDARDS.md#release-gate).
 
 ## iDroid research
 

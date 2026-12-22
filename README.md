@@ -1,62 +1,85 @@
 # Nitro OS
 
-**Nitro OS is an official native Android launcher and device-experience product under active development.** It is built in Kotlin on Android platform APIs and is maintained as a long-lived product—not a disposable demo or mockup.
+**Nitro OS is an alternate device-environment platform.** It gives people a coherent, deeply designed way to experience a different digital environment on the device they already own, without wiping or replacing the host operating system.
 
-The official product includes Nitro Home, Nitro Live Hub, Nitro Glass Control Centre, Nitro App Library, Nitro Personalisation Studio, Nitro Intelligence, Nitro Device Insights, and Nitro Automation. These surfaces are being delivered in verified stages; the list is the product scope, not a claim that every feature is already available.
+Nitro is not intended to be a conventional launcher, icon pack, theme, or cosmetic reskin. Its product ambition is a system-like environment with its own visual language, navigation model, home surface, lock experience, notifications, quick controls, app organisation, personalisation, and device-aware behaviours.
 
-## Product status
+## Product definition
 
-- **Nitro Home:** native launcher foundation implemented; app discovery, search, categories, favourites, hide/restore, dock, wallpaper-aware backplate, and basic icon/label/grid personalisation are in the repository.
-- **Nitro Live Hub:** expandable in-launcher activity surface and persistent countdown timer implemented. Opt-in third-party media-session integration is being built with Android's notification-listener permission flow.
-- **Nitro Device Insights:** initial read-only device diagnostics are implemented.
-- **Other product surfaces:** planned or in progress. See the [official product standards](docs/NITRO_OFFICIAL_PRODUCT_STANDARDS.md) and [roadmap](docs/NITRO_DIFFERENTIATORS_AND_WEEKLY_RELEASES.md).
+A user should be able to enter Nitro and feel that they have moved into a different operating environment — not merely opened another app grid. The environment should feel complete, responsive, consistent, and intentional across phone and tablet form factors.
 
-Feature status is tracked using Planned, In progress, Implemented, CI verified, Device verified, and Stable release. A GitHub Actions debug APK is a CI artifact, not automatically a stable public release.
+The host operating system remains installed and in control of the device's protected services. Nitro runs as an experience layer on top of that host. This distinction is fundamental:
 
-## Engineering
+- **Product identity:** an alternate operating environment / OS experience layer.
+- **Initial technical host:** Android devices.
+- **Not the product:** an Android launcher marketed as a new OS.
+- **Not currently claimed:** a replacement firmware, custom ROM, kernel, hypervisor, virtual machine, or native iOS runtime.
 
-- App language: Kotlin (native Android)
-- UI: Android native views and resources
-- Build system: Gradle with Kotlin DSL
-- Android target tooling: SDK 35, JDK 17
-- CI: GitHub Actions builds and uploads a debug APK
-- Minimum Android version: API 26 (Android 8.0)
-- Target SDK: 35
+Nitro can only control or replace system-level surfaces where the host platform exposes supported APIs, permissions, roles, or device-owner/system privileges. Where the host prevents an operation, Nitro must provide an honest alternative rather than simulate a working control.
 
-Nitro Home is an Android launcher, not a replacement kernel or virtual machine. Android remains responsible for system UI, package installation, and security boundaries. Nitro does not claim to boot iOS or provide general iOS app compatibility.
+## Experience principles
 
-## TFTW engineering rule
+1. **A complete environment, not a launcher screen.** Design the system as connected surfaces and flows, not a collection of isolated mock screens.
+2. **One coherent Nitro identity.** Study useful interaction principles from One UI, ColorOS and iOS, but do not copy their screens, icons, assets, typography or branding.
+3. **Context before decoration.** Every surface has a clear purpose, hierarchy, state model and navigation relationship.
+4. **Motion with meaning.** Transitions should communicate spatial relationships and state changes; 3D depth is used selectively, not as a performance-heavy gimmick.
+5. **Adaptive by design.** Phone, tablet, foldable, portrait, landscape, large text and accessibility settings are first-class constraints.
+6. **Honest capability boundaries.** Every control must be implemented, explicitly unavailable, or clearly marked as a concept. No fake toggles.
+7. **TFTW.** Test → Fail → Fix → Test again. A successful compile is not proof of a complete experience.
 
-**Test → Fail → Fix → Test again until it works.** A commit is not proof of a working build. CI success proves compilation and the checks run by that workflow; it does not replace emulator or physical-device verification.
+## Core experience surfaces
 
-## Documentation
+The following is the intended product scope, not a claim that these surfaces are implemented:
 
-- [Official product standards and release gate](docs/NITRO_OFFICIAL_PRODUCT_STANDARDS.md)
-- [Product roadmap, differentiators and build cadence](docs/NITRO_DIFFERENTIATORS_AND_WEEKLY_RELEASES.md)
-- [Foundation design system](docs/NITRO_FOUNDATION_DESIGN_SYSTEM.md)
-- [Engineering skill and quality rules](docs/NITRO_ENGINEERING_SKILL.md)
-- [iDroid runtime research strategy](docs/IDROID_RUNTIME_RESEARCH.md)
+- **Environment Home:** a spatial, glanceable starting point and navigation hub.
+- **Lock / Entry Experience:** a Nitro-branded entry surface, subject to host lock-screen restrictions.
+- **Notification Centre:** notification grouping, prioritisation, history and actions where host APIs permit.
+- **Control Centre:** device controls, brightness, volume, connectivity shortcuts and contextual controls where supported.
+- **App Space:** app discovery, organisation, search, favourites and task entry.
+- **Personalisation Studio:** layout, appearance, motion, depth, widgets and interaction preferences.
+- **Device Context:** device status, supported capabilities, performance-aware presentation and diagnostics.
+- **Environment Switching:** a clear way to enter and leave Nitro without pretending the host OS has been replaced.
 
-## CI and releases
+## Current implementation status
 
-GitHub Actions runs CI builds for pushes and pull requests. Debug APK artifacts are for testing only and are not public stable releases.
+The repository currently contains an older Android application prototype, including a launcher-style home activity, a device companion dashboard, app inventory/cleanup handoff, and experimental interface modules. **That implementation does not yet represent the product defined above.**
 
-The official public APK release workflow is `.github/workflows/release-apk.yml`. It runs for version tags (`v*`) and can also be started manually for an existing tag. It runs unit tests, builds a signed release APK, creates a SHA-256 checksum, and attaches both files to a GitHub Release. Anyone can download published release assets from the repository's Releases page.
+The current source is being treated as a legacy technical base to audit and selectively reuse. It must not be described as a finished Nitro environment. The next work is product architecture, reference-led design, interaction specification, and a deliberate rebuild of the experience layer.
 
-Before the first public release, configure these repository Actions secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD`. The Base64 value must represent the release keystore. Keep the keystore and passwords out of Git history. Back up the keystore securely: future app updates must use the same signing identity.
+Use the status labels below consistently:
+- Planned
+- Design in progress
+- Designed
+- In implementation
+- Implemented
+- CI verified
+- Device verified (name the exact device and host OS version)
+- Stable
 
-A successful CI build is not by itself proof of device compatibility. Before publishing a stable release, verify installation, first launch, primary launcher flows, permission paths, and crash behavior on a supported emulator or physical device. See the [release gate](docs/NITRO_OFFICIAL_PRODUCT_STANDARDS.md#release-gate).
+## Platform and engineering reality
 
-## iDroid research
+- Initial host platform: Android.
+- Existing codebase: Kotlin, native Android APIs, Gradle Kotlin DSL.
+- Current prototype baseline: minSdk 26, target SDK 35; this is a property of the legacy codebase, not a final product compatibility promise.
+- A normal application cannot silently replace Android's protected lock screen, system notification shade, system settings, package installer, security model, or kernel.
+- Deeper integration may require platform-signed/system privileges, device-owner provisioning, OEM partnerships, or a separately engineered firmware build. Each route requires feasibility and security review.
+- Nitro does not claim to boot Apple iOS, run IPA applications, or replace the host OS.
 
-iDroid compatibility research remains a separate, isolated long-term track. The current Nitro app is not a runnable iOS guest runtime. Any future compatibility work requires architecture and legal review, a supported device matrix, and independently verified runtime tests.
+## Design workflow
 
-- [iDroid public repository](https://github.com/tiann/iDroid)
-- [iDroid architecture reference](https://github.com/tiann/iDroid/blob/main/docs/architecture.md)
+1. Audit the actual repository and classify code as reusable, refactorable, or legacy.
+2. Confirm the target device matrix and host-platform capability boundaries.
+3. Review the user's supplied screenshots and videos as primary design references.
+4. Define the Nitro visual system, spatial model, surfaces, states and motion rules.
+5. Create low-fidelity flows and high-fidelity Figma screens before rebuilding UI code.
+6. Validate phone and tablet layouts, including interaction and accessibility states.
+7. Implement one complete vertical slice at a time and verify it on devices.
 
-## Build locally
+## Quality and release
 
-Open the repository in Android Studio, install Android SDK 35 and JDK 17, sync Gradle, then run the app on a compatible device or emulator. GitHub Actions builds a debug APK and uploads it when the workflow succeeds.
+A GitHub Actions build proves only the checks that ran. It does not prove that Nitro behaves like a coherent environment or that system-level integrations work. Device verification and documented capability tests are required before any feature is called stable.
+
+The repository's release pipeline is separate from product readiness. Do not publish an APK as a stable Nitro OS release until the new product direction has been implemented and verified.
 
 ## License
 

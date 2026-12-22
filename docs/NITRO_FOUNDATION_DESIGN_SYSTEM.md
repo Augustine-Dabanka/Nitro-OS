@@ -1,98 +1,109 @@
-# Nitro Foundation — Design System Brief
+# Nitro OS — Experience Design System
 
-Status: Stage 1 / design-system definition  
-Product: Nitro OS (native Android launcher and companion)  
-Implementation baseline: Kotlin, Android Views, Gradle Kotlin DSL, minSdk 26, targetSdk 35  
-Parent direction: Nitro's own identity; references are pattern inspiration, not templates.
+**Status:** Reset required; this document defines design principles, not an approved final visual theme.  
+**Product:** Nitro OS alternate device environment  
+**Design source of truth:** User-provided screenshots/videos and the approved Figma file, once the Figma connection is available.
 
-## 1. Design intent
+## 1. Design objective
 
-Nitro should feel composed, tactile, confident and recognisably its own. The interface combines the information clarity of Pixel, reachability and personalisation discipline from One UI, fast discovery patterns from Smart Launcher and Niagara, and selective translucent material/continuous motion inspired by modern iOS interfaces.
+Nitro must feel like a complete, authored digital environment — not a launcher skin, a dashboard made of cards, or a collection of copied operating-system screens.
 
-Do not reproduce another launcher's screen or use its logos, icons, artwork, typography assets or proprietary implementation.
+The experience should be immediately distinctive, spatially coherent and polished enough to withstand a competition jury's close inspection. It must be designed as a connected system: entry, home, notifications, controls, app space, settings, personalisation, transitions and adaptive layouts all share the same rules.
 
-## 2. Material system
+The user supplied visual references spanning iOS-style lock and notification experiences, Control Centre-like controls, Samsung One UI quick settings and tablet layouts. Treat those materials as primary design research. Extract interaction principles and visual qualities; do not reproduce proprietary screens, icons, assets or branding.
 
-### Base surfaces
-- Canvas: wallpaper-aware, with a controlled neutral scrim when needed for readability.
-- Primary surface: opaque, high-contrast material for essential content.
-- Elevated surface: slightly lifted tonal layer with a fine border and restrained shadow.
-- Glass surface: translucent tint + subtle edge highlight + blur only where supported and useful.
-- Critical controls and text must never depend on blur alone for contrast.
+## 2. Design research synthesis
 
-### Glass rules
-1. Use glass for meaningful layers: search, Live Hub, dock/control surfaces, contextual panels and selected overlays.
-2. Do not put blur behind every app icon, label, list row or content block.
-3. Avoid neon outlines, exaggerated glow, random gradients and excessive reflections.
-4. Support low-transparency and opaque fallbacks.
-5. Blur/transparency must be adjustable and should adapt to low-power conditions.
-6. Test over both light and dark wallpapers and high-detail backgrounds.
+Use references as ingredients, not templates:
 
-### Android implementation constraints
-- Keep minSdk 26 compatibility.
-- Use API-gated blur/render effects only after checking platform support.
-- Treat background/window blur as optional enhancement, not a required rendering path.
-- Avoid continuous expensive blur or large animated translucent regions.
-- If an effect is unavailable, render a designed tonal surface with a border and elevation; do not leave the UI invisible or broken.
+- **One UI:** reachability, hierarchy, clear grouping and adaptive large-screen composition.
+- **ColorOS:** expressive control surfaces, layered information and deliberate material treatment.
+- **iOS:** refined typography, lock-screen composition, continuous motion and strong spatial transitions.
 
-## 3. Colour and theme tokens
+Nitro's own identity must unify the useful principles. Do not assign one vendor's complete screen to one module and another vendor's screen to another module. That produces a stitched-together imitation rather than a coherent product.
 
-The first implementation should define semantic tokens rather than scatter literal colours through Activities.
+## 3. Visual system — decisions still open
 
-| Token | Purpose | Initial direction |
-|---|---|---|
-| canvas | Main background | Wallpaper-aware neutral |
-| surface | Opaque content surface | Neutral tonal layer |
-| surfaceElevated | Raised panels | Slightly brighter/darker than surface |
-| glassTint | Translucent material tint | Theme-derived, low saturation |
-| outlineSubtle | Hairline borders | Low-contrast but visible |
-| textPrimary | Main content | High contrast |
-| textSecondary | Supporting content | Accessible muted contrast |
-| accent | Nitro identity/action | Restrained cool electric blue |
-| accentSecondary | Supporting accent | Limited use; not a rainbow palette |
-| success/warning/error | Status feedback | Semantic, never decorative |
+Do not silently carry forward the legacy crimson/charcoal palette, electric-blue accent, or earlier glass treatment as approved final identity. Those are historical explorations only.
 
-Exact hex values should be centralised in Android resources and validated in both themes before being treated as final brand values.
+The following need to be resolved with the user's references and Figma review:
 
-## 4. Typography and layout
+- Core palette and semantic colour roles.
+- Typography family and type scale.
+- Shape language, corner radii and edge treatment.
+- Surface/material hierarchy.
+- Icon family and illustration language.
+- Depth scale, camera perspective and 3D asset style.
+- Motion curves, durations and spatial transition rules.
+- Wallpaper, ambient and context-responsive behaviour.
 
-- Use a deliberate type scale with clear display, section, body, label and metadata roles.
-- Prefer native system typography initially; do not add font assets without a licensing and rendering review.
-- Use an 8dp base spacing rhythm with 4dp sub-steps where necessary.
-- Establish consistent component radii and elevations; do not assign arbitrary values per screen.
-- Respect system insets and gesture/navigation areas.
-- Maintain minimum 48dp interactive targets.
-- Support font scaling, TalkBack labels, focus order and landscape layouts.
-- Design compact-width behavior first, then expand for tablets/foldables.
+A design token must have a defined role and usage rule. Avoid arbitrary one-off values.
 
-## 5. Motion principles
+## 4. Spatial and 3D direction
 
-- Motion should explain state changes and preserve spatial continuity.
-- Prefer short, interruptible transitions; avoid decorative perpetual movement.
-- Respect system animator settings and provide a reduced-motion path.
-- Avoid frame-heavy blur animation and large simultaneous transitions.
-- Performance must be measured on entry-level hardware before enabling premium effects by default.
+Use depth when it improves understanding or emotional impact:
 
-## 6. User control
+- Distinct environment layers that feel spatially related.
+- Perspective in hero moments and transitions, not on every screen.
+- Layered panels with a consistent z-order and shadow/material logic.
+- Subtle parallax that never compromises reading or control.
+- 3D objects only where they have a product role: identity, navigation, device context or a meaningful transition.
 
-Nitro exposes two levels:
-- Simple mode: the essential choices, safe defaults and clear descriptions.
-- Advanced mode: detailed layout, transparency, blur intensity, icon/grid, dock, gesture and motion controls as each feature becomes real.
+The interface must remain fast on mid-range hardware. Provide reduced-motion, low-power and non-3D fallbacks. Avoid gratuitous floating objects, neon glow, random gradients and decorative glass.
 
-Do not show a setting until it has an implemented effect, persistence behavior and a test.
+## 5. Core surface inventory
 
-## 7. Stage 1 acceptance checklist
+Design each surface as a complete flow with states, not as a static screenshot:
 
-- [ ] Semantic colour and dimension resources are defined centrally.
-- [ ] Light and dark theme resources resolve without hardcoded screen colours.
-- [ ] A reusable surface treatment exists for opaque, elevated and glass variants.
-- [ ] Glass enhancement degrades safely on unsupported/low-performance devices.
-- [ ] Typography and spacing roles are documented and consistently applied.
-- [ ] System bars/insets and large-font behavior are checked.
-- [ ] No decorative-only settings or non-functional controls are introduced.
-- [ ] A before/after visual capture exists for the actual launcher on a device/emulator.
-- [ ] Gradle build and relevant tests pass on the exact commit.
+1. Environment entry / transition.
+2. Home environment.
+3. Lock or entry experience (respecting host secure-lock restrictions).
+4. Notification Centre.
+5. Quick Control Centre.
+6. App Space and search.
+7. Personalisation Studio.
+8. Device context and settings.
+9. Environment switch / exit to host.
+10. Permission and capability explanations.
 
-## 8. Stage boundary
+For every surface define: purpose, hierarchy, gestures, navigation, component states, accessibility labels, host integration, empty/error/denied states and responsive behaviour.
 
-Stage 1 is only the design-system foundation. Do not begin Live Hub, automation, notification access, overlays or a broad launcher rewrite as part of this stage. Stage 2 will apply the system to Nitro Home after the foundation is validated.
+## 6. Interaction and motion
+
+- Motion must explain spatial relationships or state changes.
+- Gestures require discoverable alternatives and must not conflict with host navigation.
+- Every interactive element has a real action, pressed/focused/disabled state and feedback.
+- Transitions must be interruptible and respect system animation preferences.
+- Reduced-motion mode must preserve the same information and task completion.
+- Never design a fake system toggle. Show unavailable/permission-required states accurately.
+
+## 7. Responsive and accessible design
+
+- Phone, tablet, foldable, portrait, landscape and split-screen are first-class.
+- Use adaptive composition rather than scaling a phone screenshot.
+- Respect display cutouts, system insets, keyboard, safe areas and navigation modes.
+- Support large font scaling, screen readers, focus order, sufficient contrast and practical touch targets.
+- Provide low-power and reduced-motion modes.
+- Test on a 4 GB-class device as well as a modern reference device; do not assume flagship GPU performance.
+
+## 8. Figma deliverables
+
+The design handoff should contain:
+
+- Product map and user journeys.
+- Foundations page: tokens, type, colour, spacing, shape, depth and motion.
+- Component library with variants and states.
+- Phone and tablet frames.
+- Core surface flows and transition maps.
+- Interaction prototype for the key environment journey.
+- Responsive and accessibility annotations.
+- 3D asset references, export specs and fallback assets.
+- Developer handoff notes, including host-platform constraints.
+
+Figma is the design source of truth. Code should implement reviewed designs, not invent a different visual direction during development.
+
+## 9. Review standard
+
+Reject a screen if it is merely attractive but does not explain its purpose, state, navigation or relationship to the rest of Nitro. Reject generic card dashboards, arbitrary glass panels, decorative 3D, fake metrics, inert controls and copied vendor screens.
+
+Approval requires a consistent system across multiple surfaces and form factors — not one impressive hero screen.

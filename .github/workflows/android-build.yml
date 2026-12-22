@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [ main, "work/**", "feat/**" ]
+    branches: [ main, "work/**", "feat/**", "build/**" ]
   pull_request:
     branches: [ main ]
   schedule:
@@ -38,6 +38,6 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: nitro-os-debug-apk-${{ github.run_number }}
+          name: android-debug-apk-${{ github.run_number }}
           path: app/build/outputs/apk/debug/app-debug.apk
           retention-days: 14

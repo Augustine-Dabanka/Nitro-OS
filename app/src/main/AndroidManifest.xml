@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
-    <application android:allowBackup="false" android:icon="@drawable/nitro_launcher_icon" android:roundIcon="@drawable/nitro_launcher_icon" android:label="Nitro OS" android:theme="@style/AppTheme" android:usesCleartextTraffic="false">
+    <application
+        android:allowBackup="false"
+        android:icon="@drawable/nitro_launcher_icon"
+        android:roundIcon="@drawable/nitro_launcher_icon"
+        android:label="Nitro OS"
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="false">
         <activity android:name=".RuntimeResearchActivity" android:exported="false" />
         <activity android:name=".DeviceInsightActivity" android:exported="false" />
-        <activity android:name=".NitroHomeActivity" android:exported="true">
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.HOME" />
-                <category android:name="android.intent.category.DEFAULT" />
-            </intent-filter>
-        </activity>
+        <activity android:name=".NitroHomeActivity" android:exported="false" />
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -50,7 +50,7 @@ class NitroHomeActivity : Activity() {
     private lateinit var preferences: SharedPreferences
     private lateinit var appGrid: LinearLayout
     private lateinit var favoriteRow: LinearLayout
-    private lateinit var categoryRow: LinearLayout
+    private var appScroll: ScrollView? = null
     private lateinit var searchField: EditText
     private lateinit var countLabel: TextView
     private var liveHub: NitroLiveHubView? = null
@@ -59,9 +59,7 @@ class NitroHomeActivity : Activity() {
     private val appLoadExecutor = Executors.newSingleThreadExecutor()
     private val mainHandler = Handler(Looper.getMainLooper())
     private var query = ""
-    private var selectedCategory = "All"
     private var showingHidden = false
-    private val categories = listOf("All", "Communication", "Media", "Tools", "Games", "Other")
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -175,8 +173,6 @@ class NitroHomeActivity : Activity() {
         searchWrap.addView(searchField, LinearLayout.LayoutParams(0, dp(52), 1f))
         searchWrap.addView(textAction("Clear", "Clear search") {
             searchField.setText("")
-            selectedCategory = "All"
-            renderCategories()
             renderApps()
         })
         body.addView(searchWrap, LinearLayout.LayoutParams(-1, dp(54)).apply { bottomMargin = dp(21) })
@@ -184,7 +180,6 @@ class NitroHomeActivity : Activity() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 query = s?.toString().orEmpty()
-                renderCategories()
                 renderApps()
             }
             override fun afterTextChanged(s: Editable?) {}
@@ -197,7 +192,7 @@ class NitroHomeActivity : Activity() {
         body.addView(favoritesScroll, LinearLayout.LayoutParams(-1, dp(104)).apply { bottomMargin = dp(17) })
 
         val libraryHeading = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        libraryHeading.addView(label(if (showingHidden) "Hidden apps" else "App library", 20, ink, true),
+        libraryHeading.addView(label(if (showingHidden) "Hidden apps" else "All apps", 20, ink, true),
             LinearLayout.LayoutParams(0, -2, 1f))
         countLabel = label("", 11, muted, false)
         libraryHeading.addView(countLabel)
@@ -209,20 +204,19 @@ class NitroHomeActivity : Activity() {
             renderApps()
         })
         body.addView(libraryHeading)
-        body.addView(label("Browse by category or search by app name.", 12, muted, false)
+        body.addView(label("Your installed apps, in alphabetical order.", 12, muted, false)
             .apply { setPadding(0, dp(3), 0, dp(10)) })
 
-        val categoryScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false; clipToPadding = false }
-        categoryRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        categoryScroll.addView(categoryRow)
-        body.addView(categoryScroll, LinearLayout.LayoutParams(-1, dp(42)).apply { bottomMargin = dp(10) })
-
         appGrid = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        body.addView(appGrid)
+        val libraryContent = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
+        libraryContent.addView(appGrid, LinearLayout.LayoutParams(0, -2, 1f))
+        libraryContent.addView(buildAlphabetRail(), LinearLayout.LayoutParams(dp(18), -1))
+        body.addView(libraryContent)
         scroll.addView(body)
+        appScroll = scroll
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(buildDock(), LinearLayout.LayoutParams(-1, -2).apply {
-            leftMargin = dp(18); rightMargin = dp(18); topMargin = dp(4); bottomMargin = dp(10)
+            leftMargin = dp(22); rightMargin = dp(22); topMargin = dp(4); bottomMargin = dp(8)
         })
         setContentView(root)
         renderFavorites()
@@ -257,24 +251,41 @@ class NitroHomeActivity : Activity() {
         }
     }
 
-    private fun renderCategories() {
-        if (!::categoryRow.isInitialized) return
-        categoryRow.removeAllViews()
-        val visibleCategories = if (query.isBlank() && !showingHidden) categories else listOf("All")
-        visibleCategories.forEach { category ->
-            val selected = category == selectedCategory
-            val chip = TextView(this).apply {
-                text = category; textSize = 12f
-                typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(if (selected) getColor(R.color.nitro_accent_on) else ink)
-                gravity = Gravity.CENTER
-                setPadding(dp(14), 0, dp(14), 0)
-                background = rounded(if (selected) accent else surface, dp(18))
-                isClickable = true; isFocusable = true
-                setOnClickListener { selectedCategory = category; renderCategories(); renderApps() }
-            }
-            categoryRow.addView(chip, LinearLayout.LayoutParams(-2, dp(34)).apply { rightMargin = dp(7) })
+    private fun buildAlphabetRail(): LinearLayout {
+        val rail = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(2), 0, dp(2))
+            contentDescription = "Alphabetical app index"
         }
+        ("ABCDEFGHIJKLMNOPQRSTUVWXYZ#").forEach { letter ->
+            val item = TextView(this).apply {
+                text = letter.toString()
+                textSize = 9f
+                gravity = Gravity.CENTER
+                setTextColor(muted)
+                isClickable = true
+                isFocusable = true
+                contentDescription = "Jump to $letter"
+                setOnClickListener { jumpToLetter(letter) }
+            }
+            rail.addView(item, LinearLayout.LayoutParams(-1, 0, 1f))
+        }
+        return rail
+    }
+
+    private fun jumpToLetter(letter: Char) {
+        if (query.isNotBlank() || showingHidden) return
+        val targetRow = (0 until appGrid.childCount).firstOrNull { rowIndex ->
+            val row = appGrid.getChildAt(rowIndex) as? LinearLayout ?: return@firstOrNull false
+            (0 until row.childCount).any { tileIndex ->
+                val name = row.getChildAt(tileIndex).contentDescription?.toString().orEmpty()
+                if (letter == '#') name.firstOrNull()?.isDigit() == true
+                else name.firstOrNull()?.uppercaseChar() == letter
+            }
+        } ?: return
+        val row = appGrid.getChildAt(targetRow)
+        appScroll?.post { appScroll?.smoothScrollTo(0, appGrid.top + row.top) }
     }
 
     private fun renderApps() {
@@ -290,8 +301,7 @@ class NitroHomeActivity : Activity() {
             val hidden = preferences.getBoolean(hiddenKey(app.info.packageName), false)
             val matchesVisibility = hidden == showingHidden
             val matchesQuery = query.isBlank() || app.name.contains(query, true) || app.info.packageName.contains(query, true)
-            val matchesCategory = selectedCategory == "All" || categoryOf(app) == selectedCategory
-            matchesVisibility && matchesQuery && matchesCategory
+            matchesVisibility && matchesQuery
         }
         countLabel.text = if (showingHidden) "${filtered.size} hidden" else "${filtered.size} apps"
         if (filtered.isEmpty()) {
@@ -309,6 +319,7 @@ class NitroHomeActivity : Activity() {
                 val tile = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                     isClickable = true; isFocusable = true
+                    contentDescription = app.name
                     setPadding(dp(3), dp(7), dp(3), dp(9))
                     setOnClickListener {
                         if (showingHidden) {
@@ -333,22 +344,6 @@ class NitroHomeActivity : Activity() {
             val rowHeight = if (preferences.getBoolean("show_app_labels", true)) appIconSize() + 50 else appIconSize() + 18
             repeat(columns - chunk.size) { row.addView(View(this), LinearLayout.LayoutParams(0, dp(rowHeight), 1f)) }
             appGrid.addView(row)
-        }
-    }
-
-    private fun categoryOf(app: AppTile): String {
-        val text = (app.name + " " + app.info.packageName).lowercase(Locale.getDefault())
-        return when {
-            app.info.category == ApplicationInfo.CATEGORY_GAME -> "Games"
-            app.info.category == ApplicationInfo.CATEGORY_AUDIO ||
-                app.info.category == ApplicationInfo.CATEGORY_VIDEO ||
-                app.info.category == ApplicationInfo.CATEGORY_IMAGE ||
-                listOf("youtube", "music", "spotify", "netflix", "gallery", "photos", "camera", "video").any { text.contains(it) } -> "Media"
-            listOf("phone", "dialer", "message", "sms", "mail", "email", "whatsapp", "telegram",
-                "messenger", "contact", "discord", "meet", "zoom").any { text.contains(it) } -> "Communication"
-            listOf("settings", "file", "calculator", "calendar", "clock", "browser", "chrome",
-                "firefox", "maps", "drive", "notes", "recorder", "store").any { text.contains(it) } -> "Tools"
-            else -> "Other"
         }
     }
 
@@ -382,9 +377,9 @@ class NitroHomeActivity : Activity() {
     private fun buildDock(): LinearLayout {
         val dock = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            setPadding(dp(8), dp(7), dp(8), dp(7))
-            background = glassSurface(dp(22))
-            elevation = dp(5).toFloat()
+            setPadding(dp(4), dp(5), dp(4), dp(5))
+            background = null
+            elevation = 0f
         }
         val shortcuts = listOf(
             DockShortcut("Phone", Intent(Intent.ACTION_DIAL)),
@@ -407,9 +402,8 @@ class NitroHomeActivity : Activity() {
                 if (drawable == null) setImageResource(android.R.drawable.sym_def_app_icon)
                 contentDescription = shortcut.name
             }
-            cell.addView(icon, LinearLayout.LayoutParams(dp(35), dp(35)))
-            cell.addView(label(shortcut.name, 10, ink, true).apply { gravity = Gravity.CENTER; setPadding(0, dp(3), 0, 0) })
-            dock.addView(cell, LinearLayout.LayoutParams(0, dp(55), 1f))
+            cell.addView(icon, LinearLayout.LayoutParams(dp(48), dp(48)))
+            dock.addView(cell, LinearLayout.LayoutParams(0, dp(56), 1f))
         }
         return dock
     }

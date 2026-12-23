@@ -198,7 +198,6 @@ class NitroHomeActivity : Activity() {
         libraryHeading.addView(textAction(if (showingHidden) "Done" else "Hidden", "Toggle hidden apps") {
             showingHidden = !showingHidden
             searchField.setText("")
-            renderCategories()
             renderApps()
         })
         body.addView(libraryHeading)
@@ -218,7 +217,6 @@ class NitroHomeActivity : Activity() {
         })
         setContentView(root)
         renderFavorites()
-        renderCategories()
         renderApps()
     }
 

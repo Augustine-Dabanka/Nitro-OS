@@ -313,7 +313,7 @@ class NitroHomeActivity : Activity() {
             return
         }
         val savedColumns = preferences.getInt("grid_columns", 0)
-        val columns = if (savedColumns in 3..6) savedColumns else defaultColumns()
+        val columns = if (savedColumns in 3..8) savedColumns else defaultColumns()
         filtered.chunked(columns).forEach { chunk ->
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.TOP }
             chunk.forEach { app ->
@@ -448,9 +448,9 @@ class NitroHomeActivity : Activity() {
     }
 
     private fun chooseGridDensity() {
-        val values = arrayOf("Automatic", "3 columns", "4 columns", "5 columns", "6 columns")
+        val values = arrayOf("Automatic", "3 columns", "4 columns", "5 columns", "6 columns", "7 columns", "8 columns")
         val savedColumns = preferences.getInt("grid_columns", 0)
-        val selected = if (savedColumns in 3..6) savedColumns - 2 else 0
+        val selected = if (savedColumns in 3..8) savedColumns - 2 else 0
         AlertDialog.Builder(this).setTitle("App grid density")
             .setSingleChoiceItems(values, selected) { dialog, which ->
                 preferences.edit().putInt("grid_columns", if (which == 0) 0 else which + 2).apply()

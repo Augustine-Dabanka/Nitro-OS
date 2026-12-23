@@ -5,12 +5,11 @@ const apps = [
   { id: "overview", name: "Overview", icon: "◫", desc: "Your workspace at a glance" },
   { id: "files", name: "Files", icon: "▤", desc: "A place for your work" },
   { id: "calendar", name: "Calendar", icon: "▦", desc: "Keep your time in view" },
-  { id: "settings", name: "Settings", icon: "⚙", desc: "Make NITRO yours" }
+  { id: "settings", name: "Settings", icon: "◎", desc: "Make NITRO yours" }
 ];
 let active = "overview";
 let mode: "desktop" | "focus" = "desktop";
 let search = "";
-const icon = (name: string) => name;
 function render() {
   const current = apps.find(x => x.id === active)!;
   app.innerHTML = `
@@ -18,14 +17,14 @@ function render() {
       <aside class="rail">
         <div class="brand"><span class="brand-mark">N</span><span>NITRO</span></div>
         <div class="rail-label">WORKSPACE</div>
-        <nav>${apps.map(x => `<button class="nav-item ${active === x.id ? "selected" : ""}" data-app="${x.id}"><span class="nav-icon">${icon(x.icon)}</span><span>${x.name}</span></button>`).join("")}</nav>
+        <nav>${apps.map(x => `<button class="nav-item ${active === x.id ? "selected" : ""}" data-app="${x.id}"><span class="nav-icon">${x.icon}</span><span>${x.name}</span></button>`).join("")}</nav>
         <div class="rail-bottom"><div class="profile"><div class="avatar">N</div><div><strong>Local profile</strong><small>Not signed in</small></div><span class="more">···</span></div></div>
       </aside>
       <main class="main">
         <header class="topbar">
           <div class="crumb"><span>Workspace</span><i>/</i><strong>${current.name}</strong></div>
           <div class="top-actions">
-            <label class="search"><span>⌕</span><input id="search" placeholder="Search NITRO" value="${search.replaceAll('"',"&quot;")}" /><kbd>⌘ K</kbd></label>
+            <label class="search"><span>⌕</span><input id="search" placeholder="Search NITRO" value="${search.replaceAll('"',"&quot;")}" /><kbd>Ctrl K</kbd></label>
             <button class="icon-button" id="mode" title="Switch workspace mode">${mode === "desktop" ? "⛶" : "▣"}</button>
             <button class="icon-button" id="notifications" title="Notifications">♧</button>
           </div>
@@ -48,7 +47,7 @@ function render() {
   const input = app.querySelector<HTMLInputElement>("#search")!;
   input.addEventListener("input", () => { search = input.value; });
   input.addEventListener("keydown", e => { if (e.key === "Enter" && search.trim()) { const match = apps.find(x => x.name.toLowerCase().includes(search.toLowerCase())); if (match) { active = match.id; render(); } else toast("No matching workspace item."); } });
-  app.querySelectorAll<HTMLButtonElement>("[data-action]").forEach(b => b.addEventListener("click", () => toast(b.dataset.action + " is part of a future integration.")));
+  app.querySelectorAll<HTMLButtonElement>("[data-action]").forEach(b => b.addEventListener("click", () => toast(b.dataset.action + " is planned for a future integration.")));
   updateClock();
 }
 function overview() {
@@ -57,7 +56,7 @@ function overview() {
   <div class="app-grid">${apps.slice(1).map(x => `<button class="app-card" data-app="${x.id}"><span class="app-symbol">${x.icon}</span><strong>${x.name}</strong><small>Open workspace <b>↗</b></small></button>`).join("")}</div>
   <div class="notice"><span class="notice-mark">i</span><div><strong>Early desktop foundation</strong><p>Navigation and workspace switching are interactive. File access, notifications, account sync and system integrations are not connected in this preview.</p></div></div>`;
 }
-function panel(item: {name:string;desc:string}) {
+function panel(item: {name:string;desc:string;icon:string}) {
   return `<div class="empty-panel"><div class="empty-symbol">${item.icon}</div><h2>${item.name} workspace</h2><p>This space is being built. The desktop shell is ready for the next integration stage.</p><button class="secondary" data-action="${item.name} integration">Explore ${item.name.toLowerCase()} <span>↗</span></button></div>`;
 }
 function toast(message: string) {

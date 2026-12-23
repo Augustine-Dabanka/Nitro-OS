@@ -25,6 +25,7 @@ android {
         targetSdk = 35
         versionCode = buildVersionCode
         versionName = buildVersionName
+        testInstrumentationRunner = "android.test.InstrumentationTestRunner"
         externalNativeBuild {
             cmake {
                 cppFlags += "-std=c++17"

@@ -3,11 +3,11 @@
 Status: Stage 1 / design-system definition  
 Product: Nitro OS (native Android launcher and companion)  
 Implementation baseline: Kotlin, Android Views, Gradle Kotlin DSL, minSdk 26, targetSdk 35  
-Parent direction: Nitro's own identity; references are pattern inspiration, not templates.
+Parent direction: ChatGPT is the primary visual reference; One UI, ColorOS, iOS and Smart Launcher provide platform-specific interaction patterns.
 
 ## 1. Design intent
 
-Nitro should feel composed, tactile, confident and recognisably its own. The interface combines the information clarity of Pixel, reachability and personalisation discipline from One UI, fast discovery patterns from Smart Launcher and Niagara, and selective translucent material/continuous motion inspired by modern iOS interfaces.
+Nitro should feel composed, tactile, confident and recognisably its own. The interface follows the established ChatGPT visual language: neutral light/dark surfaces, restrained contrast, clear typography, subtle borders, disciplined spacing and purposeful controls. One UI informs home-screen and app-drawer ergonomics; ColorOS informs Quick Panel organisation; iOS informs lock-screen refinement; Smart Launcher informs app discovery. Reuse proven patterns without copying proprietary assets or branding.
 
 Do not reproduce another launcher's screen or use its logos, icons, artwork, typography assets or proprietary implementation.
 
@@ -48,11 +48,11 @@ The first implementation should define semantic tokens rather than scatter liter
 | outlineSubtle | Hairline borders | Low-contrast but visible |
 | textPrimary | Main content | High contrast |
 | textSecondary | Supporting content | Accessible muted contrast |
-| accent | Nitro identity/action | Restrained cool electric blue |
+| accent | Nitro identity/action | Neutral monochrome action treatment; no fixed brand hue |
 | accentSecondary | Supporting accent | Limited use; not a rainbow palette |
 | success/warning/error | Status feedback | Semantic, never decorative |
 
-Exact hex values should be centralised in Android resources and validated in both themes before being treated as final brand values.
+The current semantic values are a first implementation pass, not final brand values. Keep all colours centralised in Android resources and validate contrast in both themes.
 
 ## 4. Typography and layout
 

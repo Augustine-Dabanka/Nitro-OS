@@ -1,68 +1,98 @@
-# Nitro UX Surface and Layout Rules
+# Nitro OS — UX Surface and Interaction Rules
 
-## Approved visual direction
+## Product framing
 
-Nitro has its own visual identity: expressive, composed, tactile and premium. The design may combine useful patterns from Pixel, One UI, Smart Launcher and Niagara with selective iOS-inspired material and motion principles. These are references for interaction quality, not screens or assets to copy.
+Nitro is an alternate device environment hosted by an existing operating system. It must not be designed or described as a conventional launcher, app-grid replacement, icon pack or theme.
 
-Nitro supports both light and dark themes. The default theme must be chosen and tuned as part of the launcher implementation, not frozen by this document.
+The experience is a connected environment with its own entry, home, notifications, controls, app space, personalisation and exit flows. The host OS remains responsible for protected services and security boundaries.
+
+## Design source and references
+
+The user's supplied screenshots and videos are the primary references. Review the actual source material before making claims about specific details. When those files are not available in the active workspace, request them again.
+
+Reference principles:
+- **One UI:** reachability, hierarchy, clear grouping and large-screen adaptation.
+- **ColorOS:** expressive control surfaces and considered material layering.
+- **iOS:** typography, spatial transitions, lock-screen composition and interaction polish.
+
+These references must be synthesised into one original Nitro design system. Do not assign entire vendor screens to individual Nitro modules or copy proprietary layouts, icons, assets, typography or branding.
 
 ## Visual language
 
-- Canvas: theme-aware and wallpaper-aware, with a tonal scrim when needed for legibility.
-- Surfaces: use a hierarchy of opaque, elevated and translucent glass materials.
-- Glass: selective frosted/translucent layers with restrained blur, fine highlights, controlled borders and subtle depth. Use it where it clarifies hierarchy: search, dock, Live Hub and contextual panels.
-- Do not blur every card, app tile or list row. Avoid neon, excessive glow, arbitrary gradients, glass-on-glass nesting and fake glass.
-- Every glass surface must retain readable contrast over varied wallpaper. Provide opaque and reduced-transparency fallbacks.
-- Accent: restrained Nitro blue for primary actions, focus and meaningful state. Status colours are semantic, not decoration.
-- Icons: use actual installed app icons for app shortcuts and a consistent vector icon family for Nitro controls. Never use emoji as product UI icons.
-- Dock: compact and balanced; every item must launch a real Android activity or explain why no compatible handler exists.
+The final palette, typeface, shape language, icon family, material system and motion tokens remain open until reviewed in Figma. Do not treat the previous crimson/charcoal or electric-blue palettes as approved.
 
-## Layout and interaction
+The design must establish:
+- A clear hierarchy of background, primary surface, elevated surface and overlay.
+- A consistent spatial depth and z-order system.
+- Deliberate typography roles and readable density.
+- A coherent icon and illustration family.
+- A restrained material system with legibility-first fallbacks.
+- A consistent transition language across all surfaces.
 
-- Use a deliberate grid, consistent alignment and an 8dp spacing rhythm with 4dp sub-steps.
-- Typography must establish clear display, section, body, label and metadata roles.
-- Keep frequent actions reachable; support one-handed use and compact phones.
-- Support user-selected grid density, favourites, app library and configurable home layout as each feature is implemented.
-- Support phones, tablets, foldables, landscape and large font settings without clipping.
-- Every visible control must have a real action and a visible state. No decorative buttons, fake toggles or inert dock labels.
-- App launch tiles must use Android's actual launch intents.
-- Phone, Messages, Browser and Camera shortcuts must resolve to installed Android activities before launch; provide a useful unavailable message when no handler exists.
-- Hidden apps are hidden only inside Nitro Home. Never imply that this removes apps from Android Settings or other launchers.
+Avoid generic card dashboards, arbitrary pills, random gradients, excessive blur, neon glow, decorative reflections and visual effects without a product purpose.
 
-## Glass, motion and performance
+## Environment surfaces
 
-- Blur is an enhancement, not a dependency. API-gate platform effects and keep a designed tonal fallback for unsupported devices.
-- Keep large or animated blur regions to a minimum; profile on entry-level hardware before enabling effects by default.
-- Allow transparency and motion intensity to be reduced as the related settings become functional.
-- Respect system animator settings and reduced-motion preferences.
-- Motion must explain state changes, remain interruptible and avoid perpetual decorative animation.
+Design complete flows and states for:
+1. Entry into Nitro and transition from the host environment.
+2. Nitro Home and global navigation.
+3. Lock/entry experience, within host secure-lock limitations.
+4. Notification Centre.
+5. Quick Control Centre.
+6. App Space, search and task entry.
+7. Personalisation Studio.
+8. Device context and environment settings.
+9. Permission/capability education.
+10. Exit and return to the host environment.
 
-## Accessibility, safety and platform boundaries
+Each surface must specify purpose, hierarchy, gestures, navigation, state changes, empty/loading/error/denied/unsupported states, accessibility and host integration.
 
-- Maintain practical touch targets of at least 48dp where appropriate.
-- Provide content descriptions, TalkBack-friendly focus order and sufficient contrast.
-- Preserve Android status/navigation bars and system insets.
-- Respect package visibility and permission boundaries.
-- Do not claim Nitro can silently uninstall protected apps, improve performance automatically, replace Android, or run another mobile OS.
-- Android remains responsible for launching activities and handling unavailable intents.
+## Layout and adaptive behaviour
 
-## Reference review
+- Design phone and tablet compositions independently; do not simply scale phone frames.
+- Support foldables, portrait, landscape, split-screen and different aspect ratios.
+- Respect safe areas, cutouts, system insets, keyboards and host navigation gestures.
+- Keep important actions reachable without sacrificing spatial composition.
+- Support large text, screen readers, keyboard/focus navigation and practical touch targets.
+- Use a responsive layout grid and shared spacing/type tokens.
 
-Use the references as design research:
-- Smart Launcher: smart organisation, app discovery and adaptive layouts.
-- Pixel: glanceable information and coherent visual hierarchy.
-- One UI: reachability and practical personalisation.
-- Niagara: fast, low-friction navigation and search.
-- iOS-inspired patterns: selective frosted material, polished transitions and live-activity presentation.
+## Interaction and motion
 
-Do not copy proprietary screens, icons, branding, artwork or source code.
+- Every visible control must have a real action, a clear state and feedback.
+- Every gesture must have an accessible/discoverable alternative and avoid conflicts with host navigation.
+- Motion must communicate state or spatial relationships; it must be interruptible.
+- Respect reduced-motion and system animation preferences.
+- Provide low-power and static fallbacks for depth, blur and 3D effects.
+- Never show a fake system toggle. Distinguish available, permission-required, restricted and unsupported host capabilities.
 
-## TFTW release checks
+## 3D and depth
 
-1. Build the APK in CI after every launcher change.
-2. Inspect narrow phone, standard phone, tablet and foldable layouts.
-3. Test large font scaling, long app names, search, scrolling and back navigation.
-4. Tap every dock shortcut and verify a real Android handler opens or a useful unavailable message appears.
-5. Verify app launch, hide, restore and search behavior.
-6. Inspect light/dark themes and glass contrast over varied wallpapers.
-7. Install and test the generated APK on a real device before calling the release complete.
+Use 3D selectively to make the environment feel spatial and memorable: entry transitions, meaningful object focus, device context or navigation between layers. Establish camera, lighting, material and depth rules first. Do not add floating 3D objects solely for visual spectacle.
+
+All 3D elements require performance budgets and graceful fallbacks for mid-range devices. Text and core controls must remain stable, readable and accessible.
+
+## Implementation boundary
+
+The UI must be honest about what the host platform permits. Nitro may present its own surfaces and use supported APIs, roles and permissions. It cannot silently replace the host secure lock screen, system shade, package manager, security model or kernel from an ordinary application.
+
+## Review and acceptance
+
+Reject a screen that is attractive but disconnected from the product flow, visually inconsistent, inaccessible, or built around inert controls.
+
+A surface is ready for implementation only when:
+- The user journey is approved.
+- The design is represented in the shared Figma system.
+- All key states and responsive variants are defined.
+- Host capability and permission requirements are documented.
+- Interaction and motion behaviour are specified.
+- Accessibility and performance fallbacks are included.
+
+## TFTW verification
+
+1. Compare implementation screenshots with approved Figma frames.
+2. Test phone, tablet, foldable and landscape layouts.
+3. Test large text, accessibility focus and touch targets.
+4. Test every control's real action and all denied/unsupported states.
+5. Profile transitions, blur and 3D on mid-range hardware.
+6. Verify on a named physical device and record the host OS version.
+7. Fix defects and repeat until the acceptance criteria pass.

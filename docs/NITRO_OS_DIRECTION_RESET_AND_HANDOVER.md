@@ -1,148 +1,132 @@
-# NITRO OS — Product Direction Reset & Account Handover
+# Nitro OS — Product Direction Reset and Handover
 
-**Status:** Planning decision / architecture exploration  
+**Status:** Product direction confirmed; detailed design and technical feasibility remain in progress  
 **Date:** 2026-12-22  
-**Repository:** `Augustine-Dabanka/Nitro-OS`  
-**Default branch at time of writing:** `main`
+**Repository:** `Augustine-Dabanka/Nitro-OS`
 
-> This document records the user's latest product direction. It does not claim that the repository implementation already matches this direction. The existing README and older product documents still describe the previous launcher-focused scope and must be reconciled in a separately reviewed planning/documentation pass before implementation work begins.
+## 1. Confirmed product concept
 
-## 1. Product direction
+The user does not want Nitro to be a conventional launcher or a cosmetic theme. The intended product is an **alternate device environment / OS experience layer** that lets a person experience a different system-like interface on the device they already own, without deleting or replacing the host operating system.
 
-The user wants to reset the previous launcher-only direction and plan NITRO OS as a complete Android-based operating system with privileged management, initially targeting Samsung devices and expanding to other manufacturers later.
+The user should feel that they have entered a different environment with its own:
+- Home and navigation model.
+- Entry/lock-like experience.
+- Notification Centre.
+- Quick Control Centre.
+- App Space and search.
+- Personalisation and settings.
+- Motion, spatial transitions and visual identity.
+- Phone/tablet adaptive behaviour.
 
-This is a substantial product and architecture change. It is **not** a claim that a complete ROM, kernel, recovery image, installer, or device port currently exists.
+This is an experience layer hosted by an existing OS. It is not currently a new kernel, custom ROM, firmware replacement, virtual machine or runnable second operating system.
 
-The exact first Samsung model is not yet confirmed. No device-specific compatibility, bootloader-unlock, kernel, firmware, root, or installation claims may be made until the exact model/variant and region are established and researched.
+## 2. Platform language and boundaries
 
-## 2. Root is optional
+The user asked to remove the old Android-product concept and its launcher framing from repository descriptions and product references. This does **not** mean deleting Android compatibility or pretending Android APIs are absent.
 
-NITRO OS must operate without optional user-installed root.
+The correct separation is:
 
-Core principle:
+- Do not describe Nitro's product identity as "an Android launcher".
+- Keep Android as the initial host-platform implementation and compatibility constraint in engineering documentation.
+- Do not remove Android-specific code, build configuration, SDK dependencies, package metadata or permissions until each is intentionally replaced through an architecture plan.
+- Do not claim Nitro replaces protected host surfaces where ordinary apps cannot.
+- Use "host OS", "host platform", "environment layer" and "host integration" in product-facing language.
+- Where necessary, say "initially hosted on Android" in technical context only.
 
-**Root should expand what NITRO OS can do; it must never determine whether NITRO OS can run.**
+## 3. Product positioning
 
-Potential optional privilege providers:
-- KernelSU
-- Magisk
-- APatch
+**Working one-line definition:**
 
-Support is conditional on device, kernel, firmware and provider compatibility. Do not assume these providers are interchangeable or installable together. Select and validate a supported provider/configuration per device build.
+> Nitro OS is an alternate device environment that transforms how your existing device looks, feels and responds — without wiping the operating system it already runs.
 
-### Standard Mode
-No optional root required. The ordinary OS experience, supported settings/customization, app and notification management, device information, diagnostics, updates and supported health monitoring must remain usable.
+**Product promise:** A coherent, deeply interactive system-like experience, not a launcher reskin.
 
-### Advanced Mode
-Additional privileged operations may be exposed only when the installed provider and device actually support them. Capability detection and permission checks must gate each operation. Never show unsupported controls as functional.
+**Primary user motivation:** "I'm tired of the interface on my device. I want to experience something genuinely different without replacing my current system."
 
-## 3. Proposed architecture to investigate
+Do not promise full control of the host OS. Distinguish:
+- Nitro-owned interface and state.
+- Host features accessible through public APIs and permissions.
+- Restricted features that require OEM/system/device-owner integration.
+- Future research that is not implemented.
 
-These are planning layers, not assertions that they are implemented:
+## 4. Technical feasibility model
 
-1. **Android platform / NITRO OS:** evaluate an AOSP-based foundation and device-specific integration.
-2. **NITRO Core:** trusted system components for supported OS-level services, diagnostics, update coordination and recovery integration.
-3. **NITRO Privilege Manager:** capability detection, policy enforcement and provider adapters.
-4. **NITRO Manager:** user-facing management application for updates, diagnostics, device information and supported advanced operations.
+A normal app cannot freely replace the host's secure lock screen, system notification shade, navigation system, settings, package manager, security model or kernel.
 
-Keep the distinction clear between a custom ROM and a companion app running on stock firmware. A trusted system component in a custom ROM can have platform privileges without optional user-enabled root; an ordinary app on stock firmware remains subject to Android and OEM restrictions.
+For each proposed feature, document:
+- Required host API / role / permission.
+- Supported host versions and OEM differences.
+- Whether the feature can be fully implemented, approximated, handed off to host UI, or is unsupported.
+- Privacy and security implications.
+- Failure and permission-denied behaviour.
 
-## 4. Kernel, platform and security strategy
+Do not fake system controls. Use explicit capability states: available, permission required, unsupported, restricted, error.
 
-- Evaluate AOSP and existing maintained device-specific Android work.
-- Start from a compatible existing device kernel and its reproducible configuration; do not write a new kernel from scratch for the first release.
-- Patch only when a justified requirement exists and the change can be tested.
-- Research device tree, vendor blobs, HAL, firmware, bootloader, AVB, partition layout and recovery for the exact target.
-- Preserve SELinux enforcement and platform security. Do not weaken security as a shortcut.
-- Treat update signing, integrity verification, compatibility checks, safe installation, recovery and rollback as core reliability requirements.
-- A/B updates are only applicable where the device partition scheme supports them.
-- Do not claim a recovery/rollback route exists until it is implemented and tested.
+A future guest operating system or virtualised runtime is a separate project and must not be implied by the experience-layer concept.
 
-## 5. Reliability and verification requirements
+## 5. Design references and user's expectations
 
-Plan for signed and integrity-checked updates, boot-failure handling, safe mode, recovery, diagnostics, useful logs, crash investigation, watchdog/health checks where appropriate, and thermal/memory/power monitoring where supported.
+The user has previously supplied visual references for:
+- iOS-inspired lock screen and large time/date composition.
+- Grouped notifications.
+- Control Centre-style quick settings, brightness/volume and media controls.
+- Phone/call interface.
+- Samsung One UI quick settings and notification shade.
+- Tablet layouts.
 
-Use honest implementation states:
-- Planned
-- In progress
-- Implemented
-- CI verified
-- Device verified (name the exact device and software build)
-- Stable release
+The user also intends to provide further screenshots and videos. Those files must be inspected directly before claiming to have followed them. If a source is not available in the active conversation or connected file store, ask the user to attach it again rather than inventing its contents.
 
-A successful compile does not prove that a ROM boots, that a device is supported, or that a feature is stable. Follow the project's TFTW principle: **Test, Fail, Test Until It Works.**
+Design synthesis:
+- One UI: reachability, grouping, adaptive composition.
+- ColorOS: expressive control surfaces and layered material.
+- iOS: typography, transition quality and spatial polish.
+- Nitro: one original system tying these principles together.
 
-## 6. Current visual direction
+Do not copy complete screens, proprietary icons, logos, artwork or assets. Do not carry forward old crimson/charcoal or electric-blue decisions as final without fresh approval.
 
-The latest approved direction for further exploration is a restrained, elegant interface:
-- Deep black and charcoal foundations.
-- Restrained crimson/red as the NITRO accent.
-- Neutral white and grey typography.
-- No generic purple or blue gradients.
-- No greeting copy such as “Good morning.”
-- No unnecessary home-screen widgets or clutter.
-- Avoid excessive pills, rounded cards and decorative containers.
-- Use shape, spacing and hierarchy deliberately.
-- Red is an accent, not a colour that floods every screen.
+## 6. Visual quality and 3D
 
-Study useful design principles from Samsung One UI, OPPO ColorOS and Apple iOS without copying their proprietary identity. The user intends to provide further iOS and ColorOS references later.
+The user explicitly wants professional-level visual quality and is open to 3D models and perspective. Use 3D selectively for meaningful spatial transitions, identity, device context or navigation. Do not add gratuitous 3D objects to make screenshots look busy.
 
-The user wants original, product-specific visual work in both:
-- High-fidelity, Figma-like screen concepts.
-- Low-fidelity, Balsamiq-like wireframes.
+Required quality controls:
+- coherent perspective, depth and lighting.
+- consistent material and z-order rules.
+- performant fallback for mid-range devices.
+- reduced-motion and low-power alternatives.
+- legible text and accessible contrast at all times.
 
-Concept images are design references only. Never present generated placeholder metrics, device details or screen art as a functioning or tested OS.
+## 7. Repository audit findings (2026-12-22)
 
-## 7. Notifications and Quick Panel
+The inspected `main` branch still contains legacy launcher framing:
+- README identifies the product as a native Android launcher.
+- `NitroHomeActivity.kt` implements a launcher-style app grid, favourites, categories and search.
+- `MainActivity.kt` presents a device companion dashboard with a launcher entry.
+- `docs/ARCHITECTURE.md` describes launcher/profile concepts and explicitly says an interface profile is not an operating system.
+- `docs/NITRO_FOUNDATION_DESIGN_SYSTEM.md` carries legacy launcher language and an electric-blue accent.
+- Existing release workflows produce an APK for the legacy application; that does not mean the new environment product is ready.
 
-The requested default interaction is separate swipeable panels:
-- Swipe left for notifications.
-- Swipe right for Quick Panel.
+The current implementation is not the product the user described. This reset updates the product and architecture documentation first. Source code must be audited and rebuilt in reviewed stages; do not claim the new experience is implemented merely because the documentation has changed.
 
-The exact gesture origin, edge handling and configurability still need design validation.
+## 8. Professional workflow
 
-Quick Panel should support compact and expanded states, with editable/reorderable controls. Candidate controls include Wi-Fi, mobile data, Bluetooth, airplane mode, flashlight, location, auto-rotate, screen recording, dark mode, sound profiles, brightness, volume, media output, device controls, privacy indicators and supported modes/routines.
+1. Lock the product definition and capability boundary.
+2. Review all user-provided screenshots/videos as source material.
+3. Audit current repository files and classify them: reuse, refactor, replace, remove.
+4. Build the product map, user journeys and host capability matrix.
+5. Establish the visual identity and design tokens in Figma.
+6. Create wireframes, high-fidelity screens, component variants and interactive prototypes.
+7. Review phone and tablet layouts and the complete journey.
+8. Define architecture and milestones based on actual platform capabilities.
+9. Implement one complete vertical slice at a time.
+10. Test with CI, screenshot comparison, device testing, performance and accessibility checks.
+11. Maintain a changelog and evidence for every completion claim.
 
-Keep the panel elegant and legible. Avoid making every control a large pill or card. Use clear active states, restrained geometry and deliberate grouping.
+## 9. Tooling honesty
 
-Notifications should support useful grouping, silent notifications, clear-all and history where the platform permits.
+GitHub repository access is available in this workflow. A Figma MCP action was not exposed in the connected tool list during this audit. Do not claim to have opened, edited or received feedback from Figma until an actual Figma action is available and returns a result.
 
-## 8. Design and engineering workflow
+When Figma becomes available, use it as the design source of truth and bring its actual frames, components and feedback back into the implementation plan.
 
-1. Confirm product scope and exact first device.
-2. Research actual device support, kernel, firmware, bootloader and security constraints.
-3. Reconcile the existing repository documentation with this new product direction.
-4. Establish the NITRO design tokens and component system.
-5. Produce wireframes and high-fidelity concepts for the complete requested screen set.
-6. Refine important screens individually and specify all states/interactions.
-7. Define architecture, threat model, permissions and compatibility matrix.
-8. Implement in testable milestones.
-9. Run CI, inspect screenshots, test emulator/physical-device behaviour and fix defects.
-10. Document limitations and release evidence.
+## 10. Current next gate
 
-Do not replace existing code or erase Git history as part of this planning record. Inspect the current repository before any implementation reset. Use a focused branch and reviewable PRs for substantive code changes.
-
-## 9. Claude handover
-
-When planning and implementation specifications are sufficiently complete, prepare a Claude handover package containing:
-- Product requirements and scope.
-- Technical architecture and device compatibility evidence.
-- Approved design system, wireframes, screen references and interactions.
-- Ordered implementation milestones.
-- Acceptance criteria and test plans.
-- Security, recovery, update and release requirements.
-
-Claude is an implementation and polish partner, not a replacement product architect. It must inspect the repository first, preserve approved design decisions, avoid fake functionality, run tests, and report exact changes and results. Do not ask Claude to invent or redesign the product from scratch.
-
-## 10. Unresolved decisions
-
-1. Exact first Samsung model number and regional variant.
-2. Device-specific feasibility, bootloader policy and kernel/ROM base.
-3. Final red/charcoal colour tokens.
-4. Detailed notification and Quick Panel gesture/interaction specification.
-5. Final packaging and installation strategy (ROM, companion manager, recovery/update delivery).
-6. Which features belong in the base OS versus optional advanced privilege integrations.
-
-## 11. Continuation instruction
-
-Continue planning from this document. Do not restart discovery or assume the old launcher-only scope remains the product definition. At the same time, do not claim the codebase has already been converted: the repository's existing README and standards still describe the prior launcher product and require deliberate reconciliation after technical feasibility and scope are reviewed.
+Do not perform a blind mass deletion of source code. The first implementation gate is a reviewed legacy-code inventory plus an approved Figma design system and core flow. Then replace launcher-specific UI with the designed environment shell, retaining only technically valid host integrations.

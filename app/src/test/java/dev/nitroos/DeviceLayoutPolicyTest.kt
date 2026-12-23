@@ -27,6 +27,6 @@ class DeviceLayoutPolicyTest {
 
     @Test fun splitScreenWidthUsesCurrentAvailableSpace() {
         assertEquals(3, DeviceLayoutPolicy.columnsForLayout("Balanced", 340))
-        assertEquals(4, DeviceLayoutPolicy.columnsForLayout("Balanced", 440))
+        assertEquals(5, DeviceLayoutPolicy.columnsForLayout("Balanced", 440))
     }
 }

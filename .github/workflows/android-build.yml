@@ -6,7 +6,7 @@ concurrency:
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, investigation/android-startup-smoke-tests ]
   pull_request:
     branches: [ main ]
   schedule:
@@ -39,6 +39,23 @@ jobs:
         run: gradle testDebugUnitTest
       - name: Build debug APK
         run: gradle assembleDebug
+      - name: Run Android startup smoke tests (API 35 emulator)
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: gradle connectedDebugAndroidTest
+      - name: Upload instrumentation test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-instrumentation-results-${{ github.run_number }}
+          path: app/build/outputs/androidTest-results/connected/
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:

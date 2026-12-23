@@ -52,17 +52,6 @@ object NitroSetupPreferences {
         else -> LAYOUT_BALANCED
     }
 
-    fun columnsForLayout(layout: String?, widthDp: Int): Int {
-        val widthTier = when {
-            widthDp < 360 -> 0
-            widthDp < 600 -> 1
-            widthDp < 840 -> 2
-            else -> 3
-        }
-        return when (normalizeLayout(layout)) {
-            LAYOUT_MINIMAL -> intArrayOf(3, 3, 4, 5)[widthTier]
-            LAYOUT_DENSE -> intArrayOf(4, 5, 6, 6)[widthTier]
-            else -> intArrayOf(3, 4, 5, 6)[widthTier]
-        }
-    }
+    fun columnsForLayout(layout: String?, widthDp: Int): Int =
+        DeviceLayoutPolicy.columnsForLayout(layout, widthDp)
 }

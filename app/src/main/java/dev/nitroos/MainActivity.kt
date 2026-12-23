@@ -40,6 +40,11 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!NitroSetupPreferences.isComplete(this)) {
+            startActivity(Intent(this, NitroOnboardingActivity::class.java))
+            finish()
+            return
+        }
         window.statusBarColor = canvas
         window.navigationBarColor = canvas
         val nightMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES

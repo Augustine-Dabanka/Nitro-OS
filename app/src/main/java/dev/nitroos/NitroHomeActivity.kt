@@ -63,6 +63,11 @@ class NitroHomeActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (!NitroSetupPreferences.isComplete(this)) {
+            startActivity(Intent(this, NitroOnboardingActivity::class.java))
+            finish()
+            return
+        }
         preferences = getSharedPreferences("nitro_home_preferences", MODE_PRIVATE)
         window.statusBarColor = page
         window.navigationBarColor = page
@@ -139,7 +144,7 @@ class NitroHomeActivity : Activity() {
         brandRow.addView(textAction("Settings", "Launcher settings") { showSettings() })
         body.addView(brandRow)
 
-        body.addView(label(SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date()), 48, ink, true).apply {
+        body.addView(label(SimpleDateFormat(if (android.text.format.DateFormat.is24HourFormat(this)) "HH:mm" else "h:mm", Locale.getDefault()).format(Date()), 48, ink, true).apply {
             setPadding(0, dp(19), 0, 0)
             letterSpacing = -0.04f
         })
@@ -484,6 +489,16 @@ class NitroHomeActivity : Activity() {
         runCatching { setImageDrawable(packageManager.getApplicationIcon(app.info)) }
         scaleType = ImageView.ScaleType.FIT_CENTER
         contentDescription = app.name
+        val selectedIconStyle = getSharedPreferences(NitroSetupPreferences.PREFS_NAME, MODE_PRIVATE)
+            .getString(NitroSetupPreferences.KEY_ICON_STYLE, NitroSetupPreferences.ICON_ADAPTIVE)
+        if (selectedIconStyle == NitroSetupPreferences.ICON_CIRCULAR) {
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(surface)
+            }
+            clipToOutline = true
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+        }
         layoutParams = LinearLayout.LayoutParams(dp(size), dp(size))
     }
 
@@ -495,11 +510,10 @@ class NitroHomeActivity : Activity() {
     private fun isPinned(packageName: String) = pinnedPackages().contains(packageName)
     private fun hiddenKey(packageName: String) = "hidden:$packageName"
 
-    private fun defaultColumns() = when {
-        resources.configuration.screenWidthDp < 360 -> 3
-        resources.configuration.screenWidthDp < 600 -> 4
-        resources.configuration.screenWidthDp < 840 -> 5
-        else -> 6
+    private fun defaultColumns(): Int {
+        val selectedLayout = getSharedPreferences(NitroSetupPreferences.PREFS_NAME, MODE_PRIVATE)
+            .getString(NitroSetupPreferences.KEY_LAYOUT, NitroSetupPreferences.LAYOUT_BALANCED)
+        return NitroSetupPreferences.columnsForLayout(selectedLayout, resources.configuration.screenWidthDp)
     }
 
     /**

@@ -9,11 +9,11 @@
 
 ## 1. Product direction
 
-The user wants to reset the previous launcher-only direction and plan NITRO OS as a complete Android-based operating system with privileged management, initially targeting Samsung devices and expanding to other manufacturers later.
+The user has clarified the staged product direction: first deliver a polished native Android launcher and companion app; later expand into a complete Android-based operating system with privileged management. Samsung is the initial compatibility focus, beginning with the Galaxy A16 4G (SM-A165F), subject to exact regional/firmware research.
 
 This is a substantial product and architecture change. It is **not** a claim that a complete ROM, kernel, recovery image, installer, or device port currently exists.
 
-The exact first Samsung model is not yet confirmed. No device-specific compatibility, bootloader-unlock, kernel, firmware, root, or installation claims may be made until the exact model/variant and region are established and researched.
+The selected first device is Samsung Galaxy A16 4G, model SM-A165F. Region, CSC, firmware build and bootloader status still require confirmation before device-specific compatibility or installation claims.
 
 ## 2. Root is optional
 
@@ -72,34 +72,31 @@ Use honest implementation states:
 
 A successful compile does not prove that a ROM boots, that a device is supported, or that a feature is stable. Follow the project's TFTW principle: **Test, Fail, Test Until It Works.**
 
-## 6. Current visual direction
+## 6. Current visual direction (supersedes earlier palette)
 
-The latest approved direction for further exploration is a restrained, elegant interface:
-- Deep black and charcoal foundations.
-- Restrained crimson/red as the NITRO accent.
-- Neutral white and grey typography.
-- No generic purple or blue gradients.
-- No greeting copy such as “Good morning.”
-- No unnecessary home-screen widgets or clutter.
-- Avoid excessive pills, rounded cards and decorative containers.
-- Use shape, spacing and hierarchy deliberately.
-- Red is an accent, not a colour that floods every screen.
+The latest approved visual direction follows the established ChatGPT interface as the primary reference. The previous crimson/red direction is explicitly cancelled.
 
-Study useful design principles from Samsung One UI, OPPO ColorOS and Apple iOS without copying their proprietary identity. The user intends to provide further iOS and ColorOS references later.
+- Neutral black, white, charcoal and grey foundations.
+- Light/dark appearance follows the Android system theme by default.
+- Clean, readable sans-serif typography; no handwritten type.
+- Subtle borders, restrained surfaces and clear information hierarchy.
+- Purposeful controls, consistent spacing and minimal decoration.
+- No arbitrary brand colours, crimson treatment, generic gradients or template dashboards.
 
-The user wants original, product-specific visual work in both:
-- High-fidelity, Figma-like screen concepts.
-- Low-fidelity, Balsamiq-like wireframes.
+Reference hierarchy:
+1. ChatGPT: primary visual language and neutral interface system.
+2. Samsung One UI: home-screen and app-drawer usability, reachability and lock-screen patterns.
+3. OPPO ColorOS: Quick Panel composition and control organisation, restyled with ChatGPT's neutral language.
+4. Apple iOS: lock-screen refinement and transitions.
+5. Smart Launcher 6: app discovery, categories and launcher organisation.
 
-Concept images are design references only. Never present generated placeholder metrics, device details or screen art as a functioning or tested OS.
+Use these as pattern references, not copied brands/assets. Support both light and dark modes and follow the phone's system theme by default.
+
+The first milestone is a complete launcher experience. Concept images are references only; actual implementation screenshots and device tests determine completion.
 
 ## 7. Notifications and Quick Panel
 
-The requested default interaction is separate swipeable panels:
-- Swipe left for notifications.
-- Swipe right for Quick Panel.
-
-The exact gesture origin, edge handling and configurability still need design validation.
+The user wants the notification and Quick Panel gestures to be configurable. Exact default mapping, gesture origin and edge handling must be decided in the launcher interaction design; do not hard-code the previous left/right mapping as final.
 
 Quick Panel should support compact and expanded states, with editable/reorderable controls. Candidate controls include Wi-Fi, mobile data, Bluetooth, airplane mode, flashlight, location, auto-rotate, screen recording, dark mode, sound profiles, brightness, volume, media output, device controls, privacy indicators and supported modes/routines.
 
@@ -136,12 +133,11 @@ Claude is an implementation and polish partner, not a replacement product archit
 
 ## 10. Unresolved decisions
 
-1. Exact first Samsung model number and regional variant.
-2. Device-specific feasibility, bootloader policy and kernel/ROM base.
-3. Final red/charcoal colour tokens.
-4. Detailed notification and Quick Panel gesture/interaction specification.
-5. Final packaging and installation strategy (ROM, companion manager, recovery/update delivery).
-6. Which features belong in the base OS versus optional advanced privilege integrations.
+1. Confirm regional CSC, firmware build and bootloader status for SM-A165F before device-specific work.
+2. Complete launcher experience and its acceptance tests.
+3. Detailed configurable gesture and Quick Panel interaction specification.
+4. Define which Manager functions can be integrated into NITRO's in-app Settings versus Android's protected system Settings.
+5. Later OS/ROM feasibility, bootloader policy, kernel and firmware base.
 
 ## 11. Continuation instruction
 

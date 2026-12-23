@@ -2,11 +2,13 @@ package dev.nitroos
 
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.role.RoleManager
 import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.os.Build
 import android.provider.Settings
 import android.view.Gravity
 import android.view.View
@@ -66,14 +68,14 @@ class MainActivity : Activity() {
         }
         top.addView(text("NITRO", 13, accent, true).apply { letterSpacing = 0.18f },
             LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(text("ENVIRONMENT PREVIEW", 10, muted, true))
+        top.addView(text("COMPANION", 10, muted, true))
         content.addView(top)
 
-        content.addView(text("A different way\nto experience your device.", 31, ink, true).apply {
+        content.addView(text("Your device,\norganised.", 31, ink, true).apply {
             setPadding(0, dp(28), 0, dp(9))
             letterSpacing = -0.035f
         })
-        content.addView(text("Your current system stays in place. Nitro gives you a separate space to explore.", 14, muted, false))
+        content.addView(text("NITRO Home, device insight and supported controls in one place.", 14, muted, false))
 
         val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
         val date = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date())
@@ -94,6 +96,15 @@ class MainActivity : Activity() {
             LinearLayout.LayoutParams(0, dp(132), 1f).apply { leftMargin = dp(7) })
         content.addView(controls, bottom())
 
+        val home = card().apply {
+            addView(text("NITRO HOME", 10, accent, true))
+            addView(text("Make NITRO your home screen.", 18, ink, true).apply { setPadding(0, dp(8), 0, dp(6)) })
+            addView(text("A One UI-inspired home and app library, with search, categories and pinned apps.", 12, muted, false).apply { setPadding(0, 0, 0, dp(12)) })
+            addView(button("Open NITRO Home", true) { safeStart(Intent(this@MainActivity, NitroHomeActivity::class.java)) })
+            addView(button("Set as default Home app", false) { requestHomeRole() })
+        }
+        content.addView(home, bottom())
+
         val personal = actionCard("Personalisation", "Set the tone of your Nitro space. More appearance controls will arrive in a later build.", "Preview options") {
             showPersonalisation()
         }
@@ -107,13 +118,36 @@ class MainActivity : Activity() {
         }
         content.addView(connection, bottom())
 
-        content.addView(text("PREVIEW BUILD  •  INTERACTION FOUNDATION", 10, muted, true).apply {
+        content.addView(text("NITRO COMPANION  •  IN DEVELOPMENT", 10, muted, true).apply {
             gravity = Gravity.CENTER
             setPadding(0, dp(12), 0, dp(12))
         })
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         root.addView(bottomBar(), LinearLayout.LayoutParams(-1, -2))
         setContentView(root)
+    }
+
+    private fun requestHomeRole() {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val roleManager = getSystemService(RoleManager::class.java)
+                if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_HOME)) {
+                    if (roleManager.isRoleHeld(RoleManager.ROLE_HOME)) {
+                        openNitroHome()
+                    } else {
+                        startActivity(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME))
+                    }
+                    return
+                }
+            }
+            safeStart(Intent(Settings.ACTION_HOME_SETTINGS))
+        } catch (_: Exception) {
+            safeStart(Intent(Settings.ACTION_SETTINGS))
+        }
+    }
+
+    private fun openNitroHome() {
+        safeStart(Intent(this, NitroHomeActivity::class.java))
     }
 
     private fun openControls() {

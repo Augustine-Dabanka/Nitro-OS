@@ -4,7 +4,6 @@ import android.app.Activity
 import android.app.AlertDialog
 import android.content.Intent
 import android.content.pm.ApplicationInfo
-import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
@@ -27,21 +26,23 @@ import java.util.Locale
  * default-home launcher. System actions are delegated to the host platform.
  */
 class MainActivity : Activity() {
-    private val canvas = Color.rgb(242, 240, 234)
-    private val surface = Color.rgb(255, 254, 250)
-    private val ink = Color.rgb(28, 31, 35)
-    private val muted = Color.rgb(105, 107, 108)
-    private val accent = Color.rgb(49, 91, 116)
-    private val line = Color.rgb(222, 219, 210)
+    private val canvas get() = getColor(R.color.nitro_canvas)
+    private val surface get() = getColor(R.color.nitro_surface)
+    private val raised get() = getColor(R.color.nitro_surface_elevated)
+    private val ink get() = getColor(R.color.nitro_text_primary)
+    private val muted get() = getColor(R.color.nitro_text_secondary)
+    private val accent get() = getColor(R.color.nitro_accent)
+    private val accentOn get() = getColor(R.color.nitro_accent_on)
+    private val line get() = getColor(R.color.nitro_outline_subtle)
     private lateinit var content: LinearLayout
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.statusBarColor = canvas
         window.navigationBarColor = canvas
+        val nightMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
         @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility =
-            View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.decorView.systemUiVisibility = if (nightMode) 0 else (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)
         renderEnvironment()
     }
 
@@ -263,8 +264,8 @@ class MainActivity : Activity() {
         text = label
         isAllCaps = false
         textSize = 13f
-        setTextColor(if (primary) Color.WHITE else ink)
-        background = shape(if (primary) accent else Color.rgb(235, 232, 224), 13)
+        setTextColor(if (primary) accentOn else ink)
+        background = shape(if (primary) accent else raised, 13)
         minHeight = dp(44)
         stateListAnimator = null
         setOnClickListener { action() }

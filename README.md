@@ -1,8 +1,8 @@
 # Nitro OS
 
-**Nitro OS is an alternate device-environment platform.** It gives people a coherent, deeply designed way to experience a different digital environment on the device they already own, without wiping or replacing the host operating system.
+**NITRO begins as a complete native Android launcher and companion app.** The first milestone is a polished, daily-usable home-screen experience. The longer-term ambition is to expand into a broader device environment and, subject to hardware and platform feasibility, a complete Android-based OS.
 
-Nitro is not intended to be a conventional launcher, icon pack, theme, or cosmetic reskin. Its product ambition is a system-like environment with its own visual language, navigation model, home surface, lock experience, notifications, quick controls, app organisation, personalisation, and device-aware behaviours.
+The first release is intentionally launcher-first: One UI-inspired home and app drawer, system-following light/dark appearance, search, categories, favourites, dock, and configurable launcher gestures. Companion features such as device insight and app review are integrated alongside it. OS-level surfaces are a later phase.
 
 ## Product definition
 
@@ -19,7 +19,7 @@ Nitro can only control or replace system-level surfaces where the host platform 
 
 ## Experience principles
 
-1. **A complete environment, not a launcher screen.** Design the system as connected surfaces and flows, not a collection of isolated mock screens.
+1. **A complete launcher, not a mock screen.** Deliver a coherent, daily-usable launcher and companion experience before expanding the platform scope.
 2. **One coherent Nitro identity.** Study useful interaction principles from One UI, ColorOS and iOS, but do not copy their screens, icons, assets, typography or branding.
 3. **Context before decoration.** Every surface has a clear purpose, hierarchy, state model and navigation relationship.
 4. **Motion with meaning.** Transitions should communicate spatial relationships and state changes; 3D depth is used selectively, not as a performance-heavy gimmick.

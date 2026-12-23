@@ -266,7 +266,7 @@ class NitroHomeActivity : Activity() {
             val chip = TextView(this).apply {
                 text = category; textSize = 12f
                 typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-                setTextColor(if (selected) Color.WHITE else ink)
+                setTextColor(if (selected) getColor(R.color.nitro_accent_on) else ink)
                 gravity = Gravity.CENTER
                 setPadding(dp(14), 0, dp(14), 0)
                 background = rounded(if (selected) accent else surface, dp(18))

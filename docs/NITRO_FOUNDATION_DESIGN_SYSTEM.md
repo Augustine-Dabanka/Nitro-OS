@@ -1,6 +1,6 @@
 # Nitro OS — Experience Design System
 
-**Status:** Reset required; this document defines design principles, not an approved final visual theme.  
+**Status:** Initial neutral design direction approved; detailed screen design and visual QA remain in progress.  
 **Product:** Nitro OS alternate device environment  
 **Design source of truth:** User-provided screenshots/videos and the approved Figma file, once the Figma connection is available.
 
@@ -22,11 +22,11 @@ Use references as ingredients, not templates:
 
 Nitro's own identity must unify the useful principles. Do not assign one vendor's complete screen to one module and another vendor's screen to another module. That produces a stitched-together imitation rather than a coherent product.
 
-## 3. Visual system — decisions still open
+## 3. Visual system — approved foundation
 
-Do not silently carry forward the legacy crimson/charcoal palette, electric-blue accent, or earlier glass treatment as approved final identity. Those are historical explorations only.
+The previous crimson direction is cancelled. Do not introduce arbitrary brand colours or gradients. Use the phone's system appearance by default, with semantic neutral resources in values/colors.xml and values-night/colors.xml as the current implementation baseline.
 
-The following need to be resolved with the user's references and Figma review:
+The following still need refinement through screen previews and device QA:
 
 - Core palette and semantic colour roles.
 - Typography family and type scale.

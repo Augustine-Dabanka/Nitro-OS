@@ -6,7 +6,7 @@
 
 ## 1. Confirmed product concept
 
-The user does not want Nitro to be a conventional launcher or a cosmetic theme. The intended product is an **alternate device environment / OS experience layer** that lets a person experience a different system-like interface on the device they already own, without deleting or replacing the host operating system.
+The user has approved a staged product direction: **a complete native Android launcher and companion app first, followed later by a broader OS/alternate device-environment platform.** The first release must be a real, usable launcher rather than a mockup or cosmetic screen.
 
 The user should feel that they have entered a different environment with its own:
 - Home and navigation model.
@@ -26,7 +26,7 @@ The user asked to remove the old Android-product concept and its launcher framin
 
 The correct separation is:
 
-- Do not describe Nitro's product identity as "an Android launcher".
+- For the first milestone, describe Nitro accurately as a native Android launcher and companion app. Do not claim it is already a complete operating system.
 - Keep Android as the initial host-platform implementation and compatibility constraint in engineering documentation.
 - Do not remove Android-specific code, build configuration, SDK dependencies, package metadata or permissions until each is intentionally replaced through an architecture plan.
 - Do not claim Nitro replaces protected host surfaces where ordinary apps cannot.
@@ -129,4 +129,4 @@ When Figma becomes available, use it as the design source of truth and bring its
 
 ## 10. Current next gate
 
-Do not perform a blind mass deletion of source code. The first implementation gate is a reviewed legacy-code inventory plus an approved Figma design system and core flow. Then replace launcher-specific UI with the designed environment shell, retaining only technically valid host integrations.
+Do not perform a blind mass deletion of source code. The first implementation gate is a complete launcher experience built on the existing NitroHomeActivity, with the companion app retained as the entry point for device insight and management. Keep this phase integrated directly into main as requested. Do not overwrite newer main-branch work with stale feature-branch files.

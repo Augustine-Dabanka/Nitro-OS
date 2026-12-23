@@ -10,7 +10,13 @@
         android:usesCleartextTraffic="false">
         <activity android:name=".RuntimeResearchActivity" android:exported="false" />
         <activity android:name=".DeviceInsightActivity" android:exported="false" />
-        <activity android:name=".NitroHomeActivity" android:exported="false" />
+        <activity android:name=".NitroHomeActivity" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
         <activity android:name=".MainActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

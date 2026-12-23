@@ -1,14 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="nitro_canvas">#F3F5F8</color>
+    <color name="nitro_canvas">#FFFFFF</color>
     <color name="nitro_surface">#FFFFFF</color>
-    <color name="nitro_surface_elevated">#F8FAFC</color>
-    <color name="nitro_glass_tint">#EAF1F8</color>
-    <color name="nitro_outline_subtle">#DCE3EB</color>
-    <color name="nitro_text_primary">#17212D</color>
-    <color name="nitro_text_secondary">#586777</color>
-    <color name="nitro_accent">#376FA5</color>
-    <color name="nitro_accent_secondary">#5B88B8</color>
+    <color name="nitro_surface_elevated">#F7F7F8</color>
+    <color name="nitro_glass_tint">#F7F7F8</color>
+    <color name="nitro_outline_subtle">#E5E5E5</color>
+    <color name="nitro_text_primary">#0D0D0D</color>
+    <color name="nitro_text_secondary">#676767</color>
+    <color name="nitro_accent">#343541</color>
+    <color name="nitro_accent_secondary">#444654</color>
+    <color name="nitro_accent_on">#FFFFFF</color>
     <color name="nitro_success">#287A59</color>
     <color name="nitro_warning">#98651F</color>
     <color name="nitro_error">#B34545</color>

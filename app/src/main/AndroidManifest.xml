@@ -8,6 +8,7 @@
         android:label="Nitro OS"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
+        <activity android:name=".NitroOnboardingActivity" android:exported="false" />
         <activity android:name=".RuntimeResearchActivity" android:exported="false" />
         <activity android:name=".DeviceInsightActivity" android:exported="false" />
         <activity android:name=".NitroHomeActivity" android:exported="true">

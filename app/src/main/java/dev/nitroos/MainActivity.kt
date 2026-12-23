@@ -21,14 +21,14 @@ import android.widget.ScrollView
 import android.widget.TextView
 
 class MainActivity : Activity() {
-    private val page = Color.rgb(247, 242, 234)
-    private val panel = Color.rgb(235, 226, 214)
-    private val raised = Color.rgb(226, 216, 202)
-    private val primary = Color.rgb(27, 27, 29)
-    private val secondary = Color.rgb(100, 94, 86)
-    private val accent = Color.rgb(49, 112, 163)
-    private val green = Color.rgb(48, 124, 88)
-    private val border = Color.rgb(218, 207, 193)
+    private val page get() = getColor(R.color.nitro_canvas)
+    private val panel get() = getColor(R.color.nitro_surface)
+    private val raised get() = getColor(R.color.nitro_surface_elevated)
+    private val primary get() = getColor(R.color.nitro_text_primary)
+    private val secondary get() = getColor(R.color.nitro_text_secondary)
+    private val accent get() = getColor(R.color.nitro_accent)
+    private val green get() = getColor(R.color.nitro_success)
+    private val border get() = getColor(R.color.nitro_outline_subtle)
     private var searchText = ""
 
     override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); showHub() }
@@ -168,7 +168,7 @@ class MainActivity : Activity() {
         setPadding(dp(17), dp(16), dp(17), dp(16))
         // Restrained glass-like surface: slight translucency, a fine edge and low elevation.
         // Keep the page background flat; avoid blur APIs and gradients that hurt device performance.
-        background = rounded(Color.rgb(235, 226, 214), dp(16))
+        background = rounded(panel, dp(16))
         elevation = dp(2).toFloat()
     }
     private fun bottomParams() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(12) }
@@ -178,8 +178,8 @@ class MainActivity : Activity() {
         isAllCaps = false
         // Filled actions use high-contrast ivory text; the previous dark-on-blue
         // label treatment was difficult to read and looked like a disabled control.
-        setTextColor(if (filled) Color.WHITE else primary)
-        background = rounded(if (filled) Color.rgb(38, 77, 112) else raised, dp(11))
+        setTextColor(if (filled) getColor(R.color.nitro_accent_on) else primary)
+        background = rounded(if (filled) accent else raised, dp(11))
         setPadding(dp(14), dp(3), dp(14), dp(3))
         minHeight = dp(48)
         minWidth = 0

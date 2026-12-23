@@ -302,7 +302,7 @@ class NitroHomeActivity : Activity() {
         countLabel.text = if (showingHidden) "${filtered.size} hidden" else "${filtered.size} apps"
         if (filtered.isEmpty()) {
             appGrid.addView(label(
-                if (query.isNotBlank()) "No apps match this search." else if (showingHidden) "No hidden apps." else "No apps in this category.",
+                if (query.isNotBlank()) "No apps match this search." else if (showingHidden) "No hidden apps." else "No apps found.",
                 13, muted, false
             ).apply { setPadding(0, dp(22), 0, dp(28)) })
             return

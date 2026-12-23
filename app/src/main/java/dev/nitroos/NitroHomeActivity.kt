@@ -82,7 +82,6 @@ class NitroHomeActivity : Activity() {
         if (::appGrid.isInitialized) {
             refreshApps()
             renderFavorites()
-            renderCategories()
             renderApps()
         }
     }
@@ -198,7 +197,6 @@ class NitroHomeActivity : Activity() {
         libraryHeading.addView(countLabel)
         libraryHeading.addView(textAction(if (showingHidden) "Done" else "Hidden", "Toggle hidden apps") {
             showingHidden = !showingHidden
-            selectedCategory = "All"
             searchField.setText("")
             renderCategories()
             renderApps()
@@ -429,8 +427,8 @@ class NitroHomeActivity : Activity() {
         AlertDialog.Builder(this).setTitle("Nitro Home settings").setItems(choices) { _, index ->
             when (index) {
                 0 -> {
-                    showingHidden = true; selectedCategory = "All"; searchField.setText("")
-                    renderCategories(); renderApps()
+                    showingHidden = true; searchField.setText("")
+                    renderApps()
                 }
                 1 -> chooseGridDensity()
                 2 -> chooseIconSize()

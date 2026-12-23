@@ -1,5 +1,6 @@
 name: Android CI
 # Branch verification includes real emulator activity-startup tests.
+# Keep manifest activity registration covered by the launcher smoke suite.
 
 concurrency:
   group: nitro-android-ci-${{ github.ref }}

@@ -10,6 +10,7 @@
         android:usesCleartextTraffic="false">
         <activity android:name=".RuntimeResearchActivity" android:exported="false" />
         <activity android:name=".DeviceInsightActivity" android:exported="false" />
+        <activity android:name=".NitroOnboardingActivity" android:exported="false" />
         <activity android:name=".NitroHomeActivity" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

@@ -2,7 +2,7 @@ name: Android CI
 
 on:
   push:
-    branches: [ main, "work/**", "feat/**", "build/**" ]
+    branches: [ main ]
   pull_request:
     branches: [ main ]
   schedule:

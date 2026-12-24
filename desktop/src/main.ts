@@ -24,7 +24,7 @@ function render() {
         <header class="topbar">
           <div class="crumb"><span>Workspace</span><i>/</i><strong>${current.name}</strong></div>
           <div class="top-actions">
-            <label class="search"><span>⌕</span><input id="search" placeholder="Search NITRO" value="${search.replaceAll('"',"&quot;")}" /><kbd>Ctrl K</kbd></label>
+            <label class="search"><span>⌕</span><input id="search" placeholder="Search NITRO" value="${search.replace(/"/g,"&quot;")}" /><kbd>Ctrl K</kbd></label>
             <button class="icon-button" id="mode" title="Switch workspace mode">${mode === "desktop" ? "⛶" : "▣"}</button>
             <button class="icon-button" id="notifications" title="Notifications">♧</button>
           </div>

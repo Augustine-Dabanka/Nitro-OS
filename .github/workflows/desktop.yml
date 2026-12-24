@@ -1,4 +1,5 @@
 name: NITRO Desktop CI
+
 on:
   push:
     branches: [feature/nitro-desktop-foundation]
@@ -6,8 +7,10 @@ on:
   pull_request:
     paths: ["desktop/**", ".github/workflows/desktop.yml"]
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   frontend:
     runs-on: ubuntu-latest
@@ -21,19 +24,11 @@ jobs:
           node-version: 22
       - run: npm install
       - run: npm run build
-  bundle:
+
+  bundle-windows:
+    name: Windows MSI
     needs: frontend
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: windows-latest
-            args: --bundles msi
-          - os: macos-latest
-            args: --bundles dmg
-          - os: ubuntu-22.04
-            args: --bundles deb,appimage
-    runs-on: ${{ matrix.os }}
+    runs-on: windows-latest
     defaults:
       run:
         working-directory: desktop
@@ -44,15 +39,88 @@ jobs:
           node-version: 22
       - uses: dtolnay/rust-toolchain@stable
       - run: npm install
-      - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev
-      - name: Generate platform app icons
+      - name: Generate and validate bundle icons
         run: |
-          npm run tauri -- icon src-tauri/icons/nitro.svg src-tauri/icons
-          node -e "const fs=require('fs'); for (const f of ['src-tauri/icons/icon.ico','src-tauri/icons/icon.png']) { if (!fs.existsSync(f)) throw new Error('Missing generated icon: '+f); }"
+          npm run tauri -- icon --output src-tauri/icons src-tauri/icons/nitro.svg
+          node -e "const fs=require('fs'); for (const f of ['src-tauri/icons/32x32.png','src-tauri/icons/128x128.png','src-tauri/icons/128x128@2x.png','src-tauri/icons/icon.png','src-tauri/icons/icon.ico','src-tauri/icons/icon.icns']) { if (!fs.existsSync(f)) throw new Error('Missing generated bundle icon: '+f); }"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           projectPath: desktop
-          args: ${{ matrix.args }}
+          args: --bundles msi
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: nitro-desktop-windows-msi
+          path: desktop/src-tauri/target/release/bundle/msi/*.msi
+          if-no-files-found: error
+          retention-days: 14
+
+  bundle-linux:
+    name: Linux DEB and AppImage
+    needs: bundle-windows
+    runs-on: ubuntu-22.04
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm install
+      - name: Install Linux build dependencies
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev
+      - name: Generate and validate bundle icons
+        run: |
+          npm run tauri -- icon --output src-tauri/icons src-tauri/icons/nitro.svg
+          node -e "const fs=require('fs'); for (const f of ['src-tauri/icons/32x32.png','src-tauri/icons/128x128.png','src-tauri/icons/128x128@2x.png','src-tauri/icons/icon.png','src-tauri/icons/icon.ico','src-tauri/icons/icon.icns']) { if (!fs.existsSync(f)) throw new Error('Missing generated bundle icon: '+f); }"
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: desktop
+          args: --bundles deb,appimage
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: nitro-desktop-linux
+          path: |
+            desktop/src-tauri/target/release/bundle/deb/*.deb
+            desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+          retention-days: 14
+
+  bundle-macos:
+    name: macOS DMG
+    needs: bundle-linux
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - run: npm install
+      - name: Generate and validate bundle icons
+        run: |
+          npm run tauri -- icon --output src-tauri/icons src-tauri/icons/nitro.svg
+          node -e "const fs=require('fs'); for (const f of ['src-tauri/icons/32x32.png','src-tauri/icons/128x128.png','src-tauri/icons/128x128@2x.png','src-tauri/icons/icon.png','src-tauri/icons/icon.ico','src-tauri/icons/icon.icns']) { if (!fs.existsSync(f)) throw new Error('Missing generated bundle icon: '+f); }"
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          projectPath: desktop
+          args: --bundles dmg
+      - name: Upload macOS disk image
+        uses: actions/upload-artifact@v4
+        with:
+          name: nitro-desktop-macos-dmg
+          path: desktop/src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error
+          retention-days: 14

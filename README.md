@@ -1,5 +1,12 @@
 # NITRO
 
+## Android APK downloads
+
+**[View NITRO Android APK releases](https://github.com/Augustine-Dabanka/Nitro-OS/releases)**
+
+The Android CI pipeline publishes a downloadable APK prerelease when Android unit tests and APK compilation pass. API 35 emulator startup runs independently: if the hosted emulator cannot boot within the timeout, that infrastructure limitation is recorded and the APK build can still be published. If the emulator boots and instrumentation tests fail, publication is blocked. CI prereleases are not stable or physical-device-verified releases.
+
+
 **NITRO is evolving into a cross-device launcher experience.** The immediate desktop milestone is a native-feeling PC launcher that runs on top of an existing host operating system. It is an application, not a Linux distribution, replacement OS, or firmware image.
 
 The Android experience remains part of the project. The longer-term ambition is to build a broader NITRO platform and, only after the launcher products are mature and the engineering, security, hardware and distribution requirements are proven, explore a standalone NITRO OS that organisations could deploy.

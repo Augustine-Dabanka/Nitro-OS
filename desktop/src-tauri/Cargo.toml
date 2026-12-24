@@ -5,6 +5,11 @@ description = "NITRO Desktop"
 authors = ["NITRO"]
 edition = "2021"
 
+[lib]
+# Keep the library crate name aligned with src/main.rs (nitro_desktop_lib::run).
+name = "nitro_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 

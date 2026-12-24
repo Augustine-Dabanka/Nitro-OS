@@ -6,6 +6,30 @@ NITRO PC is currently a desktop experience that runs over the host operating sys
 
 The goal is not to paste macOS, iOS, Windows, HarmonyOS, and third-party themes together. NITRO owns the visual language, interaction rules, accessibility standards, and performance budget.
 
+## Selected visual identity direction — A: NITRO identity first
+
+NITRO owns the design language. macOS, iOS, Windows, HarmonyOS and Windhawk are reference points for solving user problems, not visual templates to reproduce. Their influence should be subtle and translated into NITRO-native components.
+
+### Brand principles
+- **Architectural clarity:** deliberate grids, consistent alignment, confident typography and useful negative space.
+- **Quiet precision:** restrained depth, crisp boundaries, purposeful contrast and motion that communicates state.
+- **Adaptive by nature:** a coherent component language across touch-first, mouse/keyboard, tablet, desktop and connected-device contexts.
+- **Personal, not patched:** user customisation can change layout, density, behaviour and optional modules without fragmenting the core identity.
+- **Recognisable without colour:** shape, proportion, spacing, typography and interaction must carry the brand in monochrome.
+
+### NITRO signature — The NITRO Frame
+- Use a consistent alignment grid and repeatable content-frame geometry across major surfaces.
+- Use circular action affordances for high-frequency, single-purpose controls where the interaction is clear; retain rectangular surfaces for content and complex choices.
+- Keep navigation, content, status and action zones visually distinct without turning every region into a card.
+- Use a compact NITRO mark and restrained wordmark treatment; avoid platform lookalikes and decorative logo effects.
+- Define a small motion vocabulary (enter, expand, focus, switch, dismiss) with reduced-motion alternatives.
+
+### Visual token governance
+- Typography scale, spacing, radii, borders, elevation, icon stroke and motion timings are system tokens, not one-off screen decisions.
+- Titanium Frost is a working PC palette proposal only; it is not final colour approval. Do not treat the muted copper accent as mandatory.
+- Validate the identity in monochrome, light/dark surfaces, high contrast, touch scale and compact desktop layouts before locking colour.
+- A visual customisation must preserve readable hierarchy, accessibility and component consistency.
+
 ## Inspiration translated into product principles
 
 ### macOS — desktop refinement
@@ -126,6 +150,9 @@ The chosen product direction includes:
 - Cross-device experience: C — Adaptive ecosystem.
 - Multi-display strategy: pending user decision.
 - Design inspiration set: macOS, iOS, Windows, Huawei HarmonyOS, and Windhawk community customisation.
+- Visual identity: A — NITRO identity first; platform influences are translated into original NITRO patterns.
+- Brand signature: The NITRO Frame (consistent alignment grid, framed content regions and restrained circular action vocabulary).
+- PC palette: Titanium Frost remains a proposal pending explicit approval.
 
 ## Design review checklist
 

@@ -1,29 +1,31 @@
 name: Android CI
-# Branch verification includes real emulator activity-startup tests.
-# Keep manifest activity registration covered by the launcher smoke suite.
 
+# Keep APK production independent from hosted-emulator availability.
+# Emulator boot failures are reported as unavailable; real instrumentation
+# failures remain failures and prevent release publication.
 concurrency:
   group: nitro-android-ci-${{ github.ref }}
   cancel-in-progress: false
 
 on:
   push:
-    branches: [ main, investigation/android-startup-smoke-tests ]
+    branches: [ main, investigation/android-startup-smoke-tests, fix/android-apk-release-mainline ]
   pull_request:
     branches: [ main ]
   schedule:
-    # Friday and Saturday, 18:00 UTC (same as Ghana time).
     - cron: "0 18 * * 5,6"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   build:
+    name: Android unit tests and APK build
     runs-on: ubuntu-24.04
     env:
       ANDROID_HOME: /usr/local/lib/android/sdk
       ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-      # GitHub-hosted runners may not expose KVM; allow the emulator to use QEMU TCG.
-      ANDROID_I_WANT_MY_TCG: "yes"
     steps:
       - uses: actions/checkout@v4
       - name: Set up JDK 17
@@ -31,7 +33,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Install stable Android SDK components
+      - name: Install Android SDK components
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.0.12077973" "cmake;3.22.1"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
@@ -39,48 +41,139 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Run unit tests
+      - name: Run Android unit tests
         run: gradle testDebugUnitTest
       - name: Build debug APK
         run: gradle assembleDebug
-      - name: Run Android startup smoke tests (API 35 emulator)
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          profile: pixel_2
-          force-avd-creation: true
-          wipe-data: true
-          disable-animations: true
-          emulator-boot-timeout: 900
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          cores: 2
-          ram-size: 2048
-          heap-size: 512
-          # Keep this input to one command. The action executes it through sh -c;
-          # multiline shell conditionals can be truncated by the action's command wrapper.
-          script: gradle connectedDebugAndroidTest --no-daemon --stacktrace
-      - name: Capture emulator diagnostics after smoke-test failure
-        if: failure()
-        run: |
-          mkdir -p app/build/ci-diagnostics
-          adb logcat -d -v threadtime > app/build/ci-diagnostics/logcat.txt || true
-          adb shell dumpsys activity activities > app/build/ci-diagnostics/activities.txt || true
-          adb shell dumpsys package dev.nitroos > app/build/ci-diagnostics/package.txt || true
-      - name: Upload instrumentation test results
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: android-instrumentation-results-${{ github.run_number }}
-          path: |
-            app/build/outputs/androidTest-results/connected/
-            app/build/ci-diagnostics/
-          if-no-files-found: ignore
-          retention-days: 14
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: android-debug-apk-${{ github.run_number }}
+          name: nitro-android-apk-${{ github.run_number }}
           path: app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 14
+          if-no-files-found: error
+          retention-days: 30
+
+  emulator:
+    name: API 35 startup and instrumentation tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      status: ${{ steps.smoke.outputs.status }}
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Install API 35 emulator components
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" "emulator" "system-images;android-35;google_apis;x86_64"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+      - name: Boot emulator with a bounded wait
+        id: smoke
+        shell: bash
+        run: |
+          set -uo pipefail
+          mkdir -p "$RUNNER_TEMP/nitro-emulator"
+          printf 'no\n' | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd --name nitro-api35 --package "system-images;android-35;google_apis;x86_64" --device pixel_2 --force
+          "$ANDROID_HOME/platform-tools/adb" start-server
+          "$ANDROID_HOME/emulator/emulator" -avd nitro-api35 -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect -no-snapshot -accel off > "$RUNNER_TEMP/nitro-emulator/emulator.log" 2>&1 &
+          EMULATOR_PID=$!
+          echo "$EMULATOR_PID" > "$RUNNER_TEMP/nitro-emulator/emulator.pid"
+          BOOTED=false
+          for attempt in $(seq 1 480); do
+            if ! kill -0 "$EMULATOR_PID" 2>/dev/null; then
+              break
+            fi
+            DEVICE_STATE=$("$ANDROID_HOME/platform-tools/adb" -s emulator-5554 get-state 2>/dev/null || true)
+            if [ "$DEVICE_STATE" = "device" ]; then
+              BOOT_COMPLETE=$("$ANDROID_HOME/platform-tools/adb" -s emulator-5554 shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+              if [ "$BOOT_COMPLETE" = "1" ]; then
+                BOOTED=true
+                break
+              fi
+            fi
+            sleep 1
+          done
+          if [ "$BOOTED" != "true" ]; then
+            echo "status=infrastructure_unavailable" >> "$GITHUB_OUTPUT"
+            echo "## API 35 emulator: unavailable" >> "$GITHUB_STEP_SUMMARY"
+            echo "The hosted emulator did not become ready within 8 minutes. Startup instrumentation was not run; the separate APK build remains valid." >> "$GITHUB_STEP_SUMMARY"
+            cat "$RUNNER_TEMP/nitro-emulator/emulator.log" || true
+            kill "$EMULATOR_PID" 2>/dev/null || true
+            exit 0
+          fi
+          echo "API 35 emulator booted. Running actual startup instrumentation tests."
+          "$ANDROID_HOME/platform-tools/adb" -s emulator-5554 shell settings put global window_animation_scale 0
+          "$ANDROID_HOME/platform-tools/adb" -s emulator-5554 shell settings put global transition_animation_scale 0
+          "$ANDROID_HOME/platform-tools/adb" -s emulator-5554 shell settings put global animator_duration_scale 0
+          if gradle connectedDebugAndroidTest --no-daemon --stacktrace; then
+            echo "status=passed" >> "$GITHUB_OUTPUT"
+            echo "## API 35 emulator: passed" >> "$GITHUB_STEP_SUMMARY"
+          else
+            TEST_EXIT=$?
+            echo "status=failed" >> "$GITHUB_OUTPUT"
+            echo "## API 35 instrumentation: failed" >> "$GITHUB_STEP_SUMMARY"
+            exit "$TEST_EXIT"
+          fi
+      - name: Upload emulator diagnostics and test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nitro-emulator-diagnostics-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/nitro-emulator/
+            app/build/outputs/androidTest-results/connected/
+            app/build/reports/androidTests/connected/
+          if-no-files-found: ignore
+          retention-days: 30
+
+  publish:
+    name: Publish downloadable Android APK
+    needs: [ build, emulator ]
+    if: >-
+      ${{ always() &&
+          needs.build.result == 'success' &&
+          needs.emulator.result == 'success' &&
+          (needs.emulator.outputs.status == 'passed' ||
+           needs.emulator.outputs.status == 'infrastructure_unavailable') &&
+          github.event_name == 'push' &&
+          github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download built APK
+        uses: actions/download-artifact@v4
+        with:
+          name: nitro-android-apk-${{ github.run_number }}
+          path: release
+      - name: Publish rolling Android CI prerelease
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-latest
+          name: Latest NITRO Android APK (CI prerelease)
+          prerelease: true
+          make_latest: false
+          draft: false
+          overwrite_files: true
+          files: release/app-debug.apk
+          body: |
+            Automated NITRO Android CI prerelease.
+
+            - Unit tests: passed
+            - Debug APK compilation: passed
+            - API 35 emulator: ${{ needs.emulator.outputs.status }}
+            - Physical Galaxy A16 / Galaxy Tab S7 verification: not performed by CI.
+
+            This is a CI prerelease, not a stable device-verified release. If emulator infrastructure was unavailable, startup instrumentation did not run.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

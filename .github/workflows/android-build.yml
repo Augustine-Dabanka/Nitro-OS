@@ -4,7 +4,7 @@ name: Android CI
 
 concurrency:
   group: nitro-android-ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 on:
   push:
@@ -50,15 +50,32 @@ jobs:
           target: google_apis
           arch: x86_64
           profile: pixel_2
+          force-avd-creation: true
+          wipe-data: true
           disable-animations: true
           emulator-boot-timeout: 900
-          script: gradle connectedDebugAndroidTest
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          cores: 2
+          ram-size: 2048
+          heap-size: 512
+          script: |
+            adb wait-for-device
+            adb shell getprop sys.boot_completed
+            adb logcat -c
+            if ! gradle connectedDebugAndroidTest --no-daemon --stacktrace; then
+              mkdir -p app/build/ci-diagnostics
+              adb logcat -d -v threadtime > app/build/ci-diagnostics/logcat.txt || true
+              adb shell dumpsys activity activities > app/build/ci-diagnostics/activities.txt || true
+              exit 1
+            fi
       - name: Upload instrumentation test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: android-instrumentation-results-${{ github.run_number }}
-          path: app/build/outputs/androidTest-results/connected/
+          path: |
+            app/build/outputs/androidTest-results/connected/
+            app/build/ci-diagnostics/
           if-no-files-found: ignore
           retention-days: 14
       - name: Upload debug APK

@@ -27,13 +27,15 @@ The goal is not to paste macOS, iOS, Windows, HarmonyOS, and third-party themes 
 - Keyboard-first navigation and power-user shortcuts.
 
 ### Huawei HarmonyOS — distributed experience and device continuity
-HarmonyOS PC is a real PC operating-system line, not just a mobile interface concept. NITRO should study both Huawei's cross-device ecosystem principles and its PC-specific experience.
-- Make nearby-device discovery, secure pairing, and user-approved device handoff feel coherent.
-- Explore shared clipboard, file transfer, screen extension/mirroring, and keyboard/mouse sharing as optional cross-device capabilities where supported.
-- Let tasks and content move between PC, tablet, and phone without forcing every device to use the same layout.
-- Use adaptive layouts and consistent design language across different screen sizes and input modes.
-- Treat device collaboration as an explicit, permissioned feature with clear connection state, privacy controls, and graceful offline behaviour.
-- Do not assume HarmonyOS APIs or Huawei-only services are available on Windows. Build NITRO's own integrations using documented host APIs and supported device protocols.
+Study HarmonyOS's distributed-device principles and Huawei's published multi-screen collaboration experiences:
+- Nearby-device discovery, secure pairing, and user-approved device handoff.
+- Shared clipboard and cross-device file transfer.
+- Screen mirroring and tablet-as-secondary-display / extended-workspace concepts where the host and companion support them.
+- Shared keyboard and mouse, companion controls, and task handoff where technically supported.
+- Adaptive layouts and consistent design language across different screen sizes and input modes.
+- Clear connection state, per-capability permissions, revocation, and graceful offline behaviour.
+
+NITRO must implement these capabilities through documented host APIs and supported companion software/protocols. Do not assume Huawei HarmonyOS APIs or services are available on Windows, and do not imply interoperability with every phone or tablet. Device compatibility must be detected and explained feature by feature.
 
 ### Windhawk community — optional customisation
 Use the public Windhawk mod catalogue as a source of ideas for user-controlled customisation, including:
@@ -45,6 +47,50 @@ Use the public Windhawk mod catalogue as a source of ideas for user-controlled c
 - Per-monitor taskbar and window-management preferences.
 
 These are inspiration areas, not instructions to copy mod source code, artwork, themes, or exact interfaces. Any implementation that reuses third-party code or assets must first undergo license, attribution, security, and compatibility review. Prefer original NITRO implementations of the underlying user benefit.
+
+## Cross-device experience — selected direction C: Adaptive ecosystem
+
+The chosen product direction includes:
+1. Basic connection: file sharing, clipboard synchronisation, and notification continuity where supported.
+2. Full collaboration: shared keyboard/mouse, screen mirroring, app/task handoff, and cross-device drag-and-drop where supported.
+3. Adaptive ecosystem: use a compatible phone or tablet as an extended workspace, secondary display, or companion control surface.
+
+### Device Hub information architecture
+- Nearby devices and trusted devices.
+- Pairing and device identity.
+- Extended workspace.
+- Screen mirroring.
+- Companion controls.
+- Shared clipboard.
+- Cross-device file transfer.
+- App/task handoff.
+- Privacy, permissions, and disconnect/revoke controls.
+
+### Permission and trust model
+- No silent pairing. Require explicit approval for new devices.
+- Show the exact capabilities requested before authorisation.
+- Permissions are granular: clipboard, file transfer, screen view, remote input, notifications, and task handoff.
+- Allow temporary sessions, revoke access, disconnect one device, or disconnect all.
+- Encrypt data in transit using established platform security facilities; do not invent cryptography.
+- Avoid exposing device content on lock screen or to untrusted local users.
+- Do not retain clipboard or transfer contents longer than necessary; provide clear retention controls.
+- Fail closed when identity or connection state cannot be verified.
+
+### Compatibility and implementation tiers
+- Tier 1: standard networking-based discovery/pairing, secure file transfer, and clipboard sync using a NITRO companion app.
+- Tier 2: screen mirroring and remote input using documented OS capture, encoding, input, and permission APIs; require explicit consent.
+- Tier 3: extended display / virtual display only where the host OS, graphics drivers, and companion device provide a supported implementation. Otherwise offer a clearly labelled companion workspace or mirroring fallback.
+- Tier 4: native device-vendor integrations only through documented public APIs and supported devices.
+- Cross-device application continuation requires app participation; do not promise arbitrary app handoff.
+
+### Performance and resilience
+- Discovery is on-demand or low-frequency; no continuous high-power scanning without user intent.
+- Stream quality adapts to network quality, resolution, frame rate, and battery.
+- Keep the PC responsive when a companion disconnects.
+- Pause or end remote input immediately when the session loses trust or focus.
+- Support Wi-Fi and wired connections where feasible; communicate network requirements.
+- Make bandwidth, latency, battery use, and active permissions visible.
+- Provide graceful fallback for devices that support files but not mirroring or extended display.
 
 ## Customisation model
 
@@ -63,7 +109,7 @@ These are inspiration areas, not instructions to copy mod source code, artwork, 
 - Use adaptive effects: reduce blur, transparency, animation, and live previews on constrained hardware or battery saver.
 - Never block input while an animation runs.
 - Preserve native application compatibility and recover cleanly after shell restarts.
-- Measure startup time, idle CPU/RAM, input latency, frame pacing, and multi-monitor behaviour.
+- Measure startup time, idle CPU/RAM, input latency, frame pacing, streaming latency, battery impact, and multi-monitor behaviour.
 - Treat accessibility, touch targets, keyboard support, and high-DPI scaling as release requirements.
 
 ## Current product decisions
@@ -77,6 +123,7 @@ These are inspiration areas, not instructions to copy mod source code, artwork, 
 - Notifications: Adaptive.
 - Startup: Customisable.
 - Window management: Hybrid — freeform windows with optional Snap Assist.
+- Cross-device experience: C — Adaptive ecosystem.
 - Multi-display strategy: pending user decision.
 - Design inspiration set: macOS, iOS, Windows, Huawei HarmonyOS, and Windhawk community customisation.
 
@@ -89,5 +136,6 @@ Before a screen or feature is approved:
 4. Can the user disable or tune non-essential effects?
 5. Does it remain usable with reduced motion, high contrast, and text scaling?
 6. Have performance and failure states been considered?
-7. Are cross-device connections explicit, permissioned, and secure?
-8. Is the feature clearly labelled as preview-only until it is implemented and tested?
+7. Are cross-device connections explicit, permissioned, encrypted in transit, and revocable?
+8. Does each advertised feature have a defined compatibility tier and fallback?
+9. Is the feature clearly labelled as preview-only until it is implemented and tested?

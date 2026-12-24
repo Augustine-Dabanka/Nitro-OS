@@ -1,69 +1,135 @@
 import "./style.css";
 
-const app = document.querySelector<HTMLDivElement>("#app")!;
-const apps = [
-  { id: "overview", name: "Overview", icon: "◫", desc: "Your workspace at a glance" },
-  { id: "files", name: "Files", icon: "▤", desc: "A place for your work" },
-  { id: "calendar", name: "Calendar", icon: "▦", desc: "Keep your time in view" },
-  { id: "settings", name: "Settings", icon: "◎", desc: "Make NITRO yours" }
-];
-let active = "overview";
-let mode: "desktop" | "focus" = "desktop";
+type Section = "Home" | "Applications" | "Files" | "Calendar" | "Devices" | "Settings" | "Design Studio";
+type StudioTab = "Sitemap" | "Wireframes" | "Visual preview";
+const sections: Section[] = ["Home", "Applications", "Files", "Calendar", "Devices", "Settings", "Design Studio"];
+const screens = ["Home", "App launcher", "Workspace", "Quick settings", "Notifications", "File manager", "Calendar", "Device hub", "Companion display", "Settings"];
+let active: Section = "Home";
+let studioTab: StudioTab = "Sitemap";
+let selectedScreen = "Home";
+let selectedNode = "Home";
+let wireframeMode = "Low fidelity";
+let mode: "Desktop" | "Focus" = "Desktop";
 let search = "";
-function render() {
-  const current = apps.find(x => x.id === active)!;
-  app.innerHTML = `
-    <div class="shell ${mode === "focus" ? "focus-mode" : ""}">
-      <aside class="rail">
-        <div class="brand"><span class="brand-mark">N</span><span>NITRO</span></div>
-        <div class="rail-label">WORKSPACE</div>
-        <nav>${apps.map(x => `<button class="nav-item ${active === x.id ? "selected" : ""}" data-app="${x.id}"><span class="nav-icon">${x.icon}</span><span>${x.name}</span></button>`).join("")}</nav>
-        <div class="rail-bottom"><div class="profile"><div class="avatar">N</div><div><strong>Local profile</strong><small>Not signed in</small></div><span class="more">···</span></div></div>
-      </aside>
-      <main class="main">
-        <header class="topbar">
-          <div class="crumb"><span>Workspace</span><i>/</i><strong>${current.name}</strong></div>
-          <div class="top-actions">
-            <label class="search"><span>⌕</span><input id="search" placeholder="Search NITRO" value="${search.replace(/"/g,"&quot;")}" /><kbd>Ctrl K</kbd></label>
-            <button class="icon-button" id="mode" title="Switch workspace mode">${mode === "desktop" ? "⛶" : "▣"}</button>
-            <button class="icon-button" id="notifications" title="Notifications">♧</button>
-          </div>
-        </header>
-        <section class="content">
-          <div class="welcome-row"><div><div class="eyebrow">NITRO DESKTOP · PREVIEW BUILD</div><h1>${current.name}</h1><p>${current.desc}</p></div><div class="date-chip"><span class="live-dot"></span> Local workspace</div></div>
-          ${active === "overview" ? overview() : panel(current)}
-        </section>
-        <footer class="taskbar">
-          <button class="task-home" id="home" title="Home">N</button>
-          <div class="task-apps">${apps.map(x => `<button class="task-app ${active===x.id?"task-active":""}" data-app="${x.id}" title="${x.name}">${x.icon}</button>`).join("")}</div>
-          <div class="task-status"><span>●</span> Ready <i></i><span id="clock"></span></div>
-        </footer>
-      </main>
-    </div>`;
-  app.querySelectorAll<HTMLButtonElement>("[data-app]").forEach(b => b.addEventListener("click", () => { active = b.dataset.app!; render(); }));
-  app.querySelector<HTMLButtonElement>("#home")!.addEventListener("click", () => { active = "overview"; render(); });
-  app.querySelector<HTMLButtonElement>("#mode")!.addEventListener("click", () => { mode = mode === "desktop" ? "focus" : "desktop"; render(); });
-  app.querySelector<HTMLButtonElement>("#notifications")!.addEventListener("click", () => toast("You're all caught up."));
-  const input = app.querySelector<HTMLInputElement>("#search")!;
-  input.addEventListener("input", () => { search = input.value; });
-  input.addEventListener("keydown", e => { if (e.key === "Enter" && search.trim()) { const match = apps.find(x => x.name.toLowerCase().includes(search.toLowerCase())); if (match) { active = match.id; render(); } else toast("No matching workspace item."); } });
-  app.querySelectorAll<HTMLButtonElement>("[data-action]").forEach(b => b.addEventListener("click", () => toast(b.dataset.action + " is planned for a future integration.")));
-  updateClock();
+let startupChoice = "Home workspace";
+let restoreSession = true;
+let startupPrompt = false;
+let windowMode: "Hybrid" | "Freeform" | "Snap assist" = "Hybrid";
+let companionMode: "Extended workspace" | "Mirror screen" | "Companion controls" = "Extended workspace";
+let connectedDevices = ["Phone", "Tablet"];
+let clipboardSync = true;
+let devicePermission = false;
+let toastTimer: number | undefined;
+const icons: Record<Section,string> = {Home:"⌂",Applications:"▦",Files:"▤",Calendar:"▣",Devices:"⌘",Settings:"◉","Design Studio":"⌘"};
+const descriptions: Record<Section,string> = {
+  Home:"A calm starting point for everything you do.",
+  Applications:"Your apps, arranged around the way you work.",
+  Files:"A clear home for local files and recent work.",
+  Calendar:"Your time, without the noise.",
+  Devices:"Bring your phone, tablet and PC into one connected workspace.",
+  Settings:"Shape NITRO around your device and habits.",
+  "Design Studio":"Map the experience, test the structure, then inspect the visual direction."
+};
+function esc(value:string){return value.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]!));}
+function toast(message:string){let el=document.querySelector<HTMLDivElement>(".toast");if(!el){el=document.createElement("div");el.className="toast";document.body.append(el);}el.textContent=message;if(toastTimer)window.clearTimeout(toastTimer);toastTimer=window.setTimeout(()=>el?.remove(),2600);}
+function navButton(item:Section){return `<button class="nav-item ${active===item?"selected":""}" data-section="${item}"><span class="nav-icon">${icons[item]}</span><span>${item}</span></button>`;}
+function shell(content:string){const current=active;return `
+<div class="shell ${mode==="Focus"?"focus-mode":""}">
+ <aside class="rail"><div class="brand"><span class="brand-mark">N</span><span>NITRO</span></div>
+ <div class="rail-label">YOUR SPACE</div><nav>${sections.map(navButton).join("")}</nav>
+ <div class="rail-bottom"><div class="profile"><div class="avatar">N</div><div><strong>Local profile</strong><small>Personal workspace</small></div><span class="more">···</span></div></div></aside>
+ <main class="main"><header class="topbar"><div class="crumb"><span>NITRO</span><i>/</i><strong>${current}</strong></div>
+ <div class="top-actions"><label class="search"><span>⌕</span><input id="global-search" placeholder="Search NITRO" value="${esc(search)}"/><kbd>Ctrl K</kbd></label><button class="icon-button" id="quick" title="Quick settings">☷</button><button class="icon-button" id="bell" title="Notifications">◌</button></div></header>
+ <section class="content">${content}</section>
+ <footer class="taskbar"><button class="task-home" id="task-home">N</button><div class="task-apps">${sections.slice(0,5).map(x=>`<button class="task-app ${active===x?"task-active":""}" data-section="${x}" title="${x}">${icons[x]}</button>`).join("")}</div><div class="task-status"><span class="status-dot"></span> All systems ready <i></i><span id="clock"></span></div></footer>
+</main></div>`;}
+function home(){return `
+<div class="page-heading"><div><div class="eyebrow">NITRO DESKTOP · EXPERIENCE PREVIEW</div><h1>Make room<br/>for what matters.</h1><p>A flexible workspace that feels natural with touch, mouse, keyboard and trackpad.</p></div><div class="heading-meta"><span class="live-dot"></span> Local preview</div></div>
+<div class="home-hero"><div class="hero-copy"><div class="eyebrow">A MORE PERSONAL DESKTOP</div><h2>Your work,<br/>in its place.</h2><p>Move between a spacious home, focused applications and flexible windows without losing your flow.</p><button class="primary" data-go="Applications">Explore your apps <span>↗</span></button></div><div class="hero-art"><div class="art-ring ring-a"></div><div class="art-ring ring-b"></div><div class="art-window"><div class="art-window-top"><i></i><i></i><i></i></div><div class="art-window-lines"><b></b><span></span><span></span><span></span></div></div><div class="art-disc">N</div></div></div>
+<div class="section-head"><div><h2>Pick up where you left off</h2><p>Your everyday spaces, one step away.</p></div><button class="text-button" data-go="Design Studio">Shape the experience ↗</button></div>
+<div class="launch-grid">${["Applications","Files","Calendar","Settings"].map(x=>`<button class="launch-card" data-go="${x}"><span class="launch-icon">${icons[x as Section]}</span><strong>${x}</strong><small>Open workspace <b>↗</b></small></button>`).join("")}</div>
+<div class="home-footnote"><span class="info-mark">i</span><div><strong>Design foundation in progress</strong><p>This build focuses on navigation, responsive layout and an interactive design studio. Native app launching, filesystem access and OS-level integrations are not connected yet.</p></div></div>`;}
+const sitemap = [
+ {name:"Home",desc:"Personal starting point",children:["Pinned apps","Recent work","Widgets & glanceable info"]},
+ {name:"Applications",desc:"Find and launch tools",children:["All apps","Categories","Pinned & frequent","Search"]},
+ {name:"Workspace",desc:"Freeform windows with optional intelligent snap layouts",children:["Freeform window canvas","Snap assist layouts","Window overview","Keyboard & touch shortcuts","Virtual desktops","Multi-display"]},
+ {name:"Devices",desc:"Connect phones and tablets to extend your NITRO workspace",children:["Nearby devices","Extended workspace","Screen mirroring","Companion controls","Shared clipboard","Cross-device file transfer","App and task handoff","Privacy & permissions"]},
+ {name:"Quick settings",desc:"Fast device controls",children:["Connectivity","Display & sound","Power","Accessibility"]},
+ {name:"Notifications",desc:"Prioritised activity",children:["Priority inbox","Quiet delivery","Action centre"]},
+ {name:"File manager",desc:"Browse local content",children:["Locations","Recent","Favourites","Transfers"]},
+ {name:"Calendar",desc:"Time and commitments",children:["Agenda","Week","Month","Tasks"]},
+ {name:"Settings",desc:"Personalise and maintain",children:["Startup & sign-in","Appearance","Input & touch","Display","Privacy","About NITRO"]}
+];
+function sitemapView(){return `<div class="studio-head"><div><div class="eyebrow">STRUCTURE · INFORMATION ARCHITECTURE</div><h1>Product sitemap</h1><p>Choose a destination to inspect its child screens. This is the proposed navigation map, not a fixed implementation.</p></div><span class="status-pill">Editable concept</span></div>
+<div class="sitemap-layout"><div class="map-root"><div class="map-root-node"><span class="map-symbol">N</span><div><strong>NITRO Desktop</strong><small>Root experience</small></div></div><div class="map-branches">${sitemap.map((node,i)=>`<button class="map-node ${selectedNode===node.name?"node-active":""}" data-node="${node.name}"><span class="node-index">0${i+1}</span><span class="node-copy"><strong>${node.name}</strong><small>${node.desc}</small></span><span class="node-count">${node.children.length}</span><span class="node-arrow">›</span></button>`).join("")}</div></div>
+<div class="map-detail"><div class="detail-top"><span class="eyebrow">SELECTED SECTION</span><span class="detail-count">${(sitemap.find(x=>x.name===selectedNode)?.children.length||0)} destinations</span></div><h2>${selectedNode}</h2><p>${sitemap.find(x=>x.name===selectedNode)?.desc}</p><div class="child-list">${(sitemap.find(x=>x.name===selectedNode)?.children||[]).map((x,i)=>`<button class="child-node" data-screen="${x}"><span>0${i+1}</span>${x}<b>↗</b></button>`).join("")}</div><div class="detail-note">Select a destination to open it in the wireframe and visual preview stages.</div><button class="secondary" data-tab="Wireframes">Inspect wireframes <span>↗</span></button></div></div>`;}
+function frameFor(screen:string,low:boolean){const items:Record<string,string[]> = {
+ "Home":["Welcome / identity","Pinned application grid","Recent work","Contextual glance cards"],
+ "App launcher":["Search and filters","Pinned apps","Category navigation","Frequent applications"],
+ "Workspace":["Freeform window canvas","Snap assist layouts","Window switcher","Keyboard & touch shortcuts"],
+ "Quick settings":["Connectivity controls","Brightness & sound","Power profile","Accessibility shortcuts"],
+ "Notifications":["Priority messages","Quiet notifications","Inline actions","Notification history"],
+ "File manager":["Locations sidebar","Recent files","File list / grid","Preview and details"],
+ "Calendar":["Mini calendar","Agenda timeline","Event details","Create event"],
+ "Settings":["Settings categories","Search settings","Preference controls","Device information"],
+ "Device hub":["Nearby device discovery","Paired phone and tablet","Connection permissions","Device activity"],
+ "Companion display":["Extended workspace","Mirror screen","Companion controls","Disconnect and privacy"]
+ };return `<div class="device-frame ${low?"lofi":""}"><div class="frame-top"><span>NITRO</span><span>${screen}</span><span>•••</span></div><div class="frame-body"><div class="frame-side"><b></b><i></i><i></i><i></i><i></i></div><div class="frame-main"><div class="frame-title"><span></span><b></b></div><div class="frame-feature"><div class="feature-copy"><b></b><i></i><i></i><span></span></div><div class="feature-shape"></div></div><div class="frame-cards">${(items[screen]||items.Home).map((x,i)=>`<div class="frame-card"><span>0${i+1}</span><b>${low?"":x}</b><i></i></div>`).join("")}</div><div class="frame-bottom"><span></span><span></span><span></span></div></div></div></div>`;}
+function wireframes(){return `<div class="studio-head"><div><div class="eyebrow">LAYOUT · INTERACTION CONCEPTS</div><h1>Wireframe lab</h1><p>Switch screens and inspect structure before visual styling. The preview is responsive and selectable.</p></div><div class="segmented"><button class="${wireframeMode==="Low fidelity"?"active":""}" data-wire="Low fidelity">Low fidelity</button><button class="${wireframeMode==="High fidelity"?"active":""}" data-wire="High fidelity">High fidelity</button></div></div>
+<div class="wire-layout"><aside class="screen-list"><span class="eyebrow">SCREENS · 08</span>${screens.map((s,i)=>`<button class="${selectedScreen===s?"screen-active":""}" data-screen-select="${s}"><span>0${i+1}</span>${s}</button>`).join("")}</aside><div class="wire-stage"><div class="stage-toolbar"><span><b>${selectedScreen}</b><small>Desktop · 1440 × 900 concept</small></span><span class="status-pill">${wireframeMode}</span></div>${frameFor(selectedScreen,wireframeMode==="Low fidelity")}<div class="stage-caption"><span>STRUCTURE PREVIEW</span><p>Layout blocks are representative. Exact spacing, component behaviour and touch targets will be refined during visual design.</p></div></div></div>`;}
+function workspaceDemo(){return `<section class="workspace-demo"><div class="workspace-demo-head"><div><span class="eyebrow">WINDOW MANAGEMENT · INTERACTIVE CONCEPT</span><h3>One workspace. Your way.</h3><p>Move windows freely, or let Snap Assist arrange them into useful layouts.</p></div><div class="window-mode-switch">${(["Freeform","Snap assist","Hybrid"] as const).map(x=>`<button class="${windowMode===x?"active":""}" data-window-mode="${x}">${x}</button>`).join("")}</div></div><div class="workspace-canvas ${windowMode==="Snap assist"?"snap-view":windowMode==="Freeform"?"free-view":"hybrid-view"}"><div class="canvas-toolbar"><span>WORKSPACE 01</span><span>${windowMode==="Freeform"?"FREE POSITIONING":windowMode==="Snap assist"?"SNAP LAYOUT":"FREEFORM + SNAP ASSIST"}</span></div><div class="window-card window-browser"><div class="window-chrome"><span>◉  Browser</span><span>—　□　×</span></div><div class="window-content"><b>Research & explore</b><i></i><i></i><i></i><div class="window-mini-row"><span></span><span></span><span></span></div></div></div><div class="window-card window-notes"><div class="window-chrome"><span>◉  Notes</span><span>—　□　×</span></div><div class="window-content"><b>Project notes</b><i></i><i></i><i></i></div></div><div class="window-card window-files"><div class="window-chrome"><span>◉  Files</span><span>—　□　×</span></div><div class="window-content"><b>Recent files</b><div class="file-lines"><span></span><span></span><span></span></div></div></div><div class="snap-hint">${windowMode==="Freeform"?"Windows stay where you place them.":windowMode==="Snap assist"?"Choose a zone to arrange the active window.":"Snap suggestions appear when useful. You stay in control."}</div></div><div class="workspace-demo-foot"><span><b>Touch:</b> drag title bars · resize from edges</span><span><b>Keyboard:</b> Win + arrow for snap suggestions</span></div></section>`;}
+function visualPreview(){return `<div class="studio-head"><div><div class="eyebrow">VISUAL DIRECTION · TITANIUM FROST</div><h1>See the experience.</h1><p>Proposed high-fidelity direction using the custom graphite, titanium and porcelain palette.</p></div><span class="status-pill">Concept · not final</span></div>
+<div class="visual-controls"><span>Preview screen</span>${screens.map(s=>`<button class="${selectedScreen===s?"active":""}" data-screen-select="${s}">${s}</button>`).join("")}</div>
+<div class="visual-device"><div class="visual-sidebar"><div class="visual-brand"><span>N</span>NITRO</div><div class="visual-side-label">WORKSPACE</div>${["Home","Applications","Files","Calendar","Devices","Settings"].map((s,i)=>`<div class="visual-side-item ${(selectedScreen==="Home"&&s==="Home")?"on":""}"><i>${["⌂","▦","▤","▣","⌘","◉"][i]}</i>${s}</div>`).join("")}<div class="visual-user"><span>N</span><div>Local profile<small>Personal workspace</small></div></div></div><div class="visual-screen"><div class="visual-top"><span>Workspace / ${selectedScreen}</span><span>⌕　☷　◌</span></div><div class="visual-inner"><div class="eyebrow">NITRO DESKTOP</div><h2>${selectedScreen==="Home"?"Make room for what matters.":selectedScreen}</h2><p>A considered space that adapts to your work and your device.</p><div class="visual-feature"><div><small>YOUR SPACE, IN BALANCE</small><h3>Clarity in<br/>every detail.</h3><p>Spacious by default. Flexible when you need it.</p></div><div class="visual-emblem">N</div></div><div class="visual-tiles"><div><span>01</span><b>Focused</b><small>Less noise, more flow</small></div><div><span>02</span><b>Adaptive</b><small>Touch and desktop ready</small></div><div><span>03</span><b>Personal</b><small>Your space, your rules</small></div></div></div><div class="visual-dock"><span>N</span><i>⌂</i><i>▦</i><i>▤</i><i>▣</i><small>23:41</small></div></div></div>${selectedScreen==="Workspace"?workspaceDemo():""}<div class="identity-system"><div class="identity-intro"><span class="eyebrow">THE NITRO DESIGN LANGUAGE</span><h2>One identity. Many influences.</h2><p>NITRO is the source of truth. Inspiration informs the craft, never the brand. Every surface follows the same visual grammar across desktop, touch and connected devices.</p></div><div class="identity-principles"><article><span class="identity-index">01</span><b>Architectural clarity</b><p>Strong alignment, deliberate negative space and confident typography. Surfaces feel designed, not decorated.</p></article><article><span class="identity-index">02</span><b>Quiet precision</b><p>Restrained depth, crisp edges and purposeful contrast. Motion is brief, useful and interruptible.</p></article><article><span class="identity-index">03</span><b>Adaptive by nature</b><p>One component language scales from touch-first layouts to keyboard-driven desktop workspaces.</p></article><article><span class="identity-index">04</span><b>Personal, not patched</b><p>Customisation changes density, layout and behaviour without fragmenting the NITRO identity.</p></article></div><div class="identity-signature"><div class="signature-mark">N<span></span></div><div><small>CORE SIGNATURE</small><strong>The NITRO Frame</strong><p>A consistent alignment grid, framed content regions and a compact circular action vocabulary. The signature should be recognisable without relying on colour.</p></div><div class="signature-stamp">N / 01<br/>NITRO SYSTEM</div></div></div><div class="palette-row">${[["Titanium","#AEB6BE"],["Porcelain","#F0F0EC"],["Steel","#68737D"],["Graphite","#343A40"],["Obsidian","#15191E"],["Muted copper","#A77C62"]].map(([n,c])=>`<div><span style="background:${c}"></span><small>${n}</small><code>${c}</code></div>`).join("")}</div><p class="concept-note">Titanium Frost remains a working palette proposal, not an approved final palette. Copper is an occasional accent only. The NITRO identity must remain recognisable in monochrome; final colour approval is still yours.</p>`;}
+function studio(){return `<div class="studio-tabs">${(["Sitemap","Wireframes","Visual preview"] as StudioTab[]).map(t=>`<button class="${studioTab===t?"tab-active":""}" data-tab="${t}">${t}</button>`).join("")}</div>${studioTab==="Sitemap"?sitemapView():studioTab==="Wireframes"?wireframes():visualPreview()}`;}
+function devices(){return `
+<div class="studio-head"><div><div class="eyebrow">CONNECTED ECOSYSTEM · DEVICE HUB</div><h1>Your devices, working together.</h1><p>Extend your PC with a phone or tablet. Choose how each device contributes to the workspace, with explicit permissions and a clear disconnect control.</p></div><span class="status-pill">Concept · simulated devices</span></div>
+<div class="device-hub-grid"><section class="device-hub-main"><div class="device-hub-head"><div><span class="eyebrow">NEARBY & PAIRED</span><h2>Device hub</h2><p>Illustrative devices only — discovery and pairing are not connected yet.</p></div><button class="secondary" id="scan-devices">Scan nearby</button></div>
+${["Phone","Tablet"].map((name,i)=>`<div class="paired-device"><span class="paired-glyph">${i===0?"▯":"▱"}</span><div class="paired-copy"><strong>${name} companion</strong><small>${connectedDevices.includes(name)?"Available · trusted device":"Not connected"}</small></div><span class="device-state ${connectedDevices.includes(name)?"device-online":""}">${connectedDevices.includes(name)?"READY":"OFFLINE"}</span><button class="device-connect" data-connect="${name}">${connectedDevices.includes(name)?"Disconnect":"Connect"}</button></div>`).join("")}
+<div class="device-hub-divider"></div><span class="eyebrow">HOW SHOULD THIS DEVICE HELP?</span><div class="companion-modes">${(["Extended workspace","Mirror screen","Companion controls"] as const).map((mode,i)=>`<button class="companion-mode ${companionMode===mode?"chosen":""}" data-companion-mode="${mode}"><span>${["▱","▣","⌘"][i]}</span><strong>${mode}</strong><small>${["Use a tablet as an additional workspace or display.","Show a device screen in a resizable PC window.","Use the phone or tablet as a control surface."][i]}</small><i>${companionMode===mode?"●":"○"}</i></button>`).join("")}</div>
+<div class="device-hub-divider"></div><div class="setting-row"><div><strong>Shared clipboard</strong><small>Allow text copied on an approved device to be pasted on another.</small></div><button class="toggle ${clipboardSync?"toggle-on":""}" id="clipboard-toggle" aria-pressed="${clipboardSync}"><span></span></button></div>
+<div class="setting-row"><div><strong>Require approval for new devices</strong><small>Never accept a new device connection silently.</small></div><button class="toggle ${devicePermission?"toggle-on":""}" id="permission-toggle" aria-pressed="${devicePermission}"><span></span></button></div>
+<div class="device-hub-foot"><span>● Privacy-first preview</span><button class="secondary" id="disconnect-all">Disconnect all</button></div></section>
+<aside class="device-companion-preview"><span class="eyebrow">WORKSPACE PREVIEW</span><div class="companion-scene"><div class="companion-monitor"><div class="companion-topline">NITRO PC</div><div class="companion-desktop"><div class="companion-window"><b>${companionMode==="Extended workspace"?"Extended workspace":companionMode==="Mirror screen"?"Mirrored device":"Companion controls"}</b><i></i><i></i><i></i></div><span class="companion-dock">N　⌂　▦　▤</span></div></div><div class="companion-mobile"><div class="mobile-speaker"></div><div class="mobile-screen"><span>${companionMode==="Extended workspace"?"SECOND DISPLAY":companionMode==="Mirror screen"?"LIVE MIRROR":"REMOTE CONTROL"}</span><b>${companionMode==="Extended workspace"?"Canvas":companionMode==="Mirror screen"?"Phone screen":"Controls"}</b><i></i><i></i></div></div></div><h3>${companionMode}</h3><p>${companionMode==="Extended workspace"?"A compatible tablet can become extra screen space or a companion workspace.":companionMode==="Mirror screen"?"View and interact with a compatible device in a window on your PC.":"Keep useful controls close while your main work stays on the PC."}</p><small>Concept only. Actual display extension, mirroring and remote input need native host integration and compatible companion software.</small></aside></div>`;}
+function settings(){return `
+<div class="studio-head"><div><div class="eyebrow">PERSONALISATION · STARTUP</div><h1>Choose how NITRO begins.</h1><p>Your computer should open into the kind of workspace that suits the moment. You can change this whenever you like.</p></div><span class="status-pill">Customisable startup</span></div>
+<div class="settings-layout"><section class="settings-card"><div class="settings-card-head"><div><span class="eyebrow">STARTUP EXPERIENCE</span><h2>When you sign in</h2><p>Choose the first screen NITRO should show.</p></div><span class="settings-symbol">◉</span></div>
+<div class="startup-options">
+${[["Home workspace","A clean home with pinned apps and recent work.","⌂"],["Restore last session","Reopen your previous workspace and active windows.","↶"],["Ask me each time","Choose your starting point at every sign-in.","◇"]].map(([name,desc,icon])=>`<button class="startup-option ${startupChoice===name?"option-selected":""}" data-startup="${name}"><span class="option-icon">${icon}</span><span class="option-copy"><strong>${name}</strong><small>${desc}</small></span><span class="option-radio">${startupChoice===name?"●":"○"}</span></button>`).join("")}
+</div>
+<div class="settings-divider"></div>
+<div class="setting-row"><div><strong>Restore app windows</strong><small>Bring back supported applications after sign-in.</small></div><button class="toggle ${restoreSession?"toggle-on":""}" id="restore-toggle" aria-pressed="${restoreSession}"><span></span></button></div>
+<div class="setting-row"><div><strong>Show startup chooser</strong><small>Display a short choice screen before opening your workspace.</small></div><button class="toggle ${startupPrompt?"toggle-on":""}" id="prompt-toggle" aria-pressed="${startupPrompt}"><span></span></button></div>
+<div class="settings-save"><span class="save-indicator">● Preview settings</span><button class="secondary" id="reset-startup">Reset choices</button></div>
+</section>
+<aside class="startup-preview"><span class="eyebrow">STARTUP PREVIEW</span><div class="preview-screen"><div class="preview-top"><span>N</span><small>NITRO DESKTOP</small></div><div class="preview-center"><div class="preview-orb">N</div><strong>${startupChoice==="Ask me each time"?"Where would you like to begin?":startupChoice==="Restore last session"?"Welcome back.":"Your space is ready."}</strong><small>${startupChoice==="Ask me each time"?"Choose your starting workspace.":startupChoice==="Restore last session"?"Your previous workspace will be restored.":"A fresh workspace, ready when you are."}</small><div class="preview-choice">${startupChoice}</div></div><div class="preview-bottom">PERSONALISED STARTUP</div></div><p>These controls currently demonstrate the intended experience. Persistent preferences and actual session restoration require native desktop integration.</p></aside></div>`;}
+function generic(){return `<div class="page-heading"><div><div class="eyebrow">NITRO DESKTOP</div><h1>${active}</h1><p>${descriptions[active]}</p></div></div><div class="generic-panel"><div class="generic-icon">${icons[active]}</div><h2>${active} is taking shape.</h2><p>This destination is mapped in the product structure. Its detailed interactions and native integrations will be implemented after the experience is approved.</p><button class="secondary" data-go="Design Studio">Open Design Studio <span>↗</span></button></div>`;}
+function render(){const content=active==="Home"?home():active==="Design Studio"?studio():active==="Settings"?settings():active==="Devices"?devices():generic();document.querySelector<HTMLDivElement>("#app")!.innerHTML=shell(content);
+ const root=document.querySelector("#app")!;
+ root.querySelectorAll<HTMLElement>("[data-section]").forEach(b=>b.addEventListener("click",()=>{active=b.dataset.section as Section;render();}));
+ root.querySelectorAll<HTMLElement>("[data-go]").forEach(b=>b.addEventListener("click",()=>{active=b.dataset.go as Section;render();}));
+ root.querySelectorAll<HTMLElement>("[data-tab]").forEach(b=>b.addEventListener("click",()=>{studioTab=b.dataset.tab as StudioTab;active="Design Studio";render();}));
+ root.querySelectorAll<HTMLElement>("[data-node]").forEach(b=>b.addEventListener("click",()=>{selectedNode=b.dataset.node!;render();}));
+ root.querySelectorAll<HTMLElement>("[data-screen]").forEach(b=>b.addEventListener("click",()=>{selectedScreen=b.dataset.screen!;studioTab="Wireframes";render();}));
+ root.querySelectorAll<HTMLElement>("[data-screen-select]").forEach(b=>b.addEventListener("click",()=>{selectedScreen=b.dataset.screenSelect!;render();}));
+ root.querySelectorAll<HTMLElement>("[data-wire]").forEach(b=>b.addEventListener("click",()=>{wireframeMode=b.dataset.wire!;render();}));
+ root.querySelectorAll<HTMLElement>("[data-window-mode]").forEach(b=>b.addEventListener("click",()=>{windowMode=b.dataset.windowMode as typeof windowMode;render();}));
+ root.querySelectorAll<HTMLElement>("[data-connect]").forEach(b=>b.addEventListener("click",()=>{const name=b.dataset.connect!;connectedDevices=connectedDevices.includes(name)?connectedDevices.filter(x=>x!==name):[...connectedDevices,name];render();toast(name+" connection preview updated.");}));
+ root.querySelectorAll<HTMLElement>("[data-companion-mode]").forEach(b=>b.addEventListener("click",()=>{companionMode=b.dataset.companionMode as typeof companionMode;render();}));
+ root.querySelector<HTMLButtonElement>("#clipboard-toggle")?.addEventListener("click",()=>{clipboardSync=!clipboardSync;render();});
+ root.querySelector<HTMLButtonElement>("#permission-toggle")?.addEventListener("click",()=>{devicePermission=!devicePermission;render();});
+ root.querySelector<HTMLButtonElement>("#scan-devices")?.addEventListener("click",()=>toast("Device discovery is a preview. Native discovery is not connected."));
+ root.querySelector<HTMLButtonElement>("#disconnect-all")?.addEventListener("click",()=>{connectedDevices=[];render();toast("All preview devices disconnected.");});
+ root.querySelector<HTMLButtonElement>("#task-home")?.addEventListener("click",()=>{active="Home";render();});
+ root.querySelectorAll<HTMLElement>("[data-startup]").forEach(b=>b.addEventListener("click",()=>{startupChoice=b.dataset.startup!;render();}));
+ root.querySelector<HTMLButtonElement>("#restore-toggle")?.addEventListener("click",()=>{restoreSession=!restoreSession;render();});
+ root.querySelector<HTMLButtonElement>("#prompt-toggle")?.addEventListener("click",()=>{startupPrompt=!startupPrompt;render();});
+ root.querySelector<HTMLButtonElement>("#reset-startup")?.addEventListener("click",()=>{startupChoice="Home workspace";restoreSession=true;startupPrompt=false;render();toast("Startup preview reset.");});
+ root.querySelector<HTMLButtonElement>("#quick")?.addEventListener("click",()=>toast("Quick settings panel is mapped; device controls are not connected yet."));
+ root.querySelector<HTMLButtonElement>("#bell")?.addEventListener("click",()=>toast("You're all caught up."));
+ const input=root.querySelector<HTMLInputElement>("#global-search");input?.addEventListener("input",()=>search=input.value);
+ input?.addEventListener("keydown",e=>{if(e.key==="Enter"){const hit=sections.find(s=>s.toLowerCase().includes(search.toLowerCase()));if(hit){active=hit;render();}else toast("No matching destination.");}});
+ updateClock();
 }
-function overview() {
-  return `<div class="hero-card"><div><div class="eyebrow muted">A CALMER WAY TO WORK</div><h2>Your space.<br/>Your pace.</h2><p>NITRO brings your tools into one considered workspace.</p><button class="primary" data-action="Continue setup">Continue setup <span>↗</span></button></div><div class="hero-orbit"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="orbit-core">N</div></div></div>
-  <div class="section-head"><div><h2>Workspace</h2><p>Jump back into a space</p></div><button class="quiet" data-action="Customise workspace">Customise ↗</button></div>
-  <div class="app-grid">${apps.slice(1).map(x => `<button class="app-card" data-app="${x.id}"><span class="app-symbol">${x.icon}</span><strong>${x.name}</strong><small>Open workspace <b>↗</b></small></button>`).join("")}</div>
-  <div class="notice"><span class="notice-mark">i</span><div><strong>Early desktop foundation</strong><p>Navigation and workspace switching are interactive. File access, notifications, account sync and system integrations are not connected in this preview.</p></div></div>`;
-}
-function panel(item: {name:string;desc:string;icon:string}) {
-  return `<div class="empty-panel"><div class="empty-symbol">${item.icon}</div><h2>${item.name} workspace</h2><p>This space is being built. The desktop shell is ready for the next integration stage.</p><button class="secondary" data-action="${item.name} integration">Explore ${item.name.toLowerCase()} <span>↗</span></button></div>`;
-}
-function toast(message: string) {
-  const old = document.querySelector(".toast"); old?.remove();
-  const el = document.createElement("div"); el.className = "toast"; el.textContent = message; document.body.append(el); setTimeout(() => el.remove(), 2600);
-}
-function updateClock() {
-  const el = document.querySelector("#clock"); if (el) el.textContent = new Intl.DateTimeFormat(undefined,{hour:"2-digit",minute:"2-digit"}).format(new Date());
-}
-render(); setInterval(updateClock, 30000);
+function updateClock(){const el=document.querySelector("#clock");if(el)el.textContent=new Intl.DateTimeFormat(undefined,{hour:"2-digit",minute:"2-digit"}).format(new Date());}
+render();window.setInterval(updateClock,30000);

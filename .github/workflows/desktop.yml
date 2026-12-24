@@ -47,7 +47,9 @@ jobs:
       - if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev
       - name: Generate platform app icons
-        run: npm run tauri -- icon src-tauri/icons/nitro.svg
+        run: |
+          npm run tauri -- icon src-tauri/icons/nitro.svg src-tauri/icons
+          node -e "const fs=require('fs'); for (const f of ['src-tauri/icons/icon.ico','src-tauri/icons/icon.png']) { if (!fs.existsSync(f)) throw new Error('Missing generated icon: '+f); }"
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

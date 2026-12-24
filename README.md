@@ -1,85 +1,107 @@
-# Nitro OS
+# NITRO
 
-**NITRO begins as a complete native Android launcher and companion app.** The first milestone is a polished, daily-usable home-screen experience. The longer-term ambition is to expand into a broader device environment and, subject to hardware and platform feasibility, a complete Android-based OS.
+**NITRO is evolving into a cross-device launcher experience.** The immediate desktop milestone is a native-feeling PC launcher that runs on top of an existing host operating system. It is an application, not a Linux distribution, replacement OS, or firmware image.
 
-The first release is intentionally launcher-first: One UI-inspired home and app drawer, system-following light/dark appearance, search, categories, favourites, dock, and configurable launcher gestures. Companion features such as device insight and app review are integrated alongside it. OS-level surfaces are a later phase.
+The Android experience remains part of the project. The longer-term ambition is to build a broader NITRO platform and, only after the launcher products are mature and the engineering, security, hardware and distribution requirements are proven, explore a standalone NITRO OS that organisations could deploy.
 
-## Product definition
+## Product direction
 
-A user should be able to enter Nitro and feel that they have moved into a different operating environment — not merely opened another app grid. The environment should feel complete, responsive, consistent, and intentional across phone and tablet form factors.
+NITRO should feel like a cohesive device experience rather than a reskinned Windows desktop or a generic Linux desktop environment. The PC launcher will provide its own home surface, app discovery, navigation and system-facing controls while respecting the host operating system's security boundaries.
 
-The host operating system remains installed and in control of the device's protected services. Nitro runs as an experience layer on top of that host. This distinction is fundamental:
+**Current milestone: NITRO PC launcher**
+- Runs as a desktop application over Windows, macOS and Linux.
+- Does not replace, boot instead of, or claim to be the host operating system.
+- Provides a device-like home screen and an optional desktop workspace.
+- Opens applications adaptively: full-screen-first on smaller displays and resizable windows on larger displays, with user override.
+- Keeps host OS integration honest: unsupported privileged actions must be unavailable or clearly explained, never represented by fake working controls.
 
-- **Product identity:** an alternate operating environment / OS experience layer.
-- **Initial technical host:** Android devices.
-- **Not the product:** an Android launcher marketed as a new OS.
-- **Not currently claimed:** a replacement firmware, custom ROM, kernel, hypervisor, virtual machine, or native iOS runtime.
+**Longer-term direction**
+- Bring a consistent NITRO identity and selected shared experiences to Android and PC.
+- Consider shared accounts, preferences, themes and sync after the local experiences are stable.
+- Explore a standalone, enterprise-capable NITRO OS only as a later, separately scoped programme. It is not part of the current PC launcher deliverable.
 
-Nitro can only control or replace system-level surfaces where the host platform exposes supported APIs, permissions, roles, or device-owner/system privileges. Where the host prevents an operation, Nitro must provide an honest alternative rather than simulate a working control.
+## Confirmed NITRO PC design decisions
+
+These are decisions confirmed during product clarification and are the current design baseline:
+
+| Area | Decision |
+|---|---|
+| Overall experience | Hybrid: device-like home by default, applications in adaptive windows, optional desktop workspace |
+| Home-screen layout | Spacious and minimal: large app icons, generous spacing, restrained dock, few useful widgets |
+| Application opening | Adaptive: full-screen by default on smaller displays; resizable windows on larger displays; user can switch modes |
+| Navigation | Hybrid: bottom dock on the home screen; compact side rail within the workspace |
+| App launcher | Hybrid library: spacious icon grid by default, optional categories, pinned/frequent apps and integrated search |
+
+**Still being decided:** Quick Settings / Control Centre presentation, detailed system surfaces, widget scope, window-management behaviour, app-launch integration and platform-specific capabilities. Do not treat undecided items as approved specifications.
 
 ## Experience principles
 
-1. **A complete launcher, not a mock screen.** Deliver a coherent, daily-usable launcher and companion experience before expanding the platform scope.
-2. **One coherent Nitro identity.** Study useful interaction principles from One UI, ColorOS and iOS, but do not copy their screens, icons, assets, typography or branding.
-3. **Context before decoration.** Every surface has a clear purpose, hierarchy, state model and navigation relationship.
-4. **Motion with meaning.** Transitions should communicate spatial relationships and state changes; 3D depth is used selectively, not as a performance-heavy gimmick.
-5. **Adaptive by design.** Phone, tablet, foldable, portrait, landscape, large text and accessibility settings are first-class constraints.
-6. **Honest capability boundaries.** Every control must be implemented, explicitly unavailable, or clearly marked as a concept. No fake toggles.
-7. **TFTW.** Test → Fail → Fix → Test again. A successful compile is not proof of a complete experience.
+1. **Launcher first.** Build a complete, reliable launcher over the host OS before considering an operating-system replacement.
+2. **Own product identity.** NITRO must not look like Windows with a wallpaper change or a generic Linux desktop theme.
+3. **Spacious by default.** Use intentional negative space, clear hierarchy, large legible app targets and restrained information density.
+4. **Adaptive interaction.** Support mouse, keyboard and touch; respond to screen size, orientation, scaling and multi-display setups.
+5. **Consistent navigation.** The home dock and workspace side rail should feel like parts of one coherent system.
+6. **Real functionality.** Every control must work, be explicitly unavailable, or be clearly labelled as planned. No fake toggles or simulated system privileges.
+7. **Performance and accessibility.** Respect host resources, keyboard navigation, focus visibility, reduced motion, scaling and assistive technologies.
+8. **TFTW.** Test → Fail → Fix → Test again. A successful compile is not proof of a complete experience.
 
-## Core experience surfaces
+## Current desktop implementation
 
-The following is the intended product scope, not a claim that these surfaces are implemented:
+The desktop foundation is being developed on the `feature/nitro-desktop-foundation` branch using **Tauri 2, Vite and TypeScript**. It is an early shell/foundation, not a finished launcher.
 
-- **Environment Home:** a spatial, glanceable starting point and navigation hub.
-- **Lock / Entry Experience:** a Nitro-branded entry surface, subject to host lock-screen restrictions.
-- **Notification Centre:** notification grouping, prioritisation, history and actions where host APIs permit.
-- **Control Centre:** device controls, brightness, volume, connectivity shortcuts and contextual controls where supported.
-- **App Space:** app discovery, organisation, search, favourites and task entry.
-- **Personalisation Studio:** layout, appearance, motion, depth, widgets and interaction preferences.
-- **Device Context:** device status, supported capabilities, performance-aware presentation and diagnostics.
-- **Environment Switching:** a clear way to enter and leave Nitro without pretending the host OS has been replaced.
+The current foundation includes a custom monochrome workspace shell, navigation and mode-switching concepts, search and responsive layout work, plus CI workflows intended to package Windows, macOS and Linux builds. These capabilities must be verified by CI and real platform testing before they are described as ready.
 
-## Current implementation status
+Not yet complete or verified:
+- Native app discovery and reliable application launching on each host OS.
+- Real window lifecycle, focus, resizing, snapping and multi-window behaviour.
+- File-management integration and permissions.
+- Native notifications and system tray/menu-bar integration.
+- Quick Settings integrations for Wi-Fi, Bluetooth, sound, brightness and battery where host APIs permit.
+- Accounts, cross-device sync and shared Android/PC preferences.
+- Multi-monitor, touch, keyboard-only and accessibility QA.
+- Signed installers, update flow, uninstall flow and platform-specific release validation.
 
-The repository currently contains an older Android application prototype, including a launcher-style home activity, a device companion dashboard, app inventory/cleanup handoff, and experimental interface modules. **That implementation does not yet represent the product defined above.**
+The future bootable USB / standalone OS ambition is explicitly separate from this desktop application milestone.
 
-The current source is being treated as a legacy technical base to audit and selectively reuse. It must not be described as a finished Nitro environment. The next work is product architecture, reference-led design, interaction specification, and a deliberate rebuild of the experience layer.
+## Android project context
 
-Use the status labels below consistently:
+The repository also contains an Android/Kotlin codebase and ongoing launcher work. Android remains an important NITRO client, but Android-specific system privileges and APIs must not be confused with desktop host integration. A normal Android application cannot silently replace protected system components or the kernel. Deeper integration may require supported roles, permissions, device-owner provisioning, OEM/system privileges or a separately engineered firmware programme.
+
+The existing Android prototype must be audited and tested before any feature is described as stable. The desktop launcher does not automatically make the Android build complete or device-verified.
+
+## Platform and engineering reality
+
+- Desktop application host targets: Windows, macOS and Linux.
+- Desktop foundation: Tauri 2, Vite and TypeScript; Rust is used for the Tauri host layer.
+- Android codebase: Kotlin, native Android APIs and Gradle Kotlin DSL.
+- The host OS remains responsible for protected services, application security, drivers, updates and system policy.
+- System controls must use supported host APIs and permissions. Where an API is unavailable, explain the limitation and provide a legitimate route to the host settings.
+- Future enterprise/standalone OS work requires its own architecture, security model, hardware support matrix, deployment and update strategy, management controls, support model and compliance review.
+
+## Design workflow
+
+1. Audit the actual repository and classify code as reusable, refactorable or legacy.
+2. Maintain a clear product decision record and mark each item as confirmed, open or superseded.
+3. Define user flows, information architecture and low-fidelity wireframes before implementation.
+4. Produce high-fidelity screen designs and review the complete flows before major UI builds.
+5. Implement one complete vertical slice at a time, with realistic content and functional interactions.
+6. Validate laptop, desktop, tablet/touch and multi-monitor layouts.
+7. Capture screenshots and perform visual QA; iterate until hierarchy, spacing, typography and responsive behaviour are correct.
+8. Run automated checks and test packaged builds on real host platforms and devices.
+
+## Status and release language
+
+Use these labels consistently:
 - Planned
 - Design in progress
 - Designed
 - In implementation
 - Implemented
 - CI verified
-- Device verified (name the exact device and host OS version)
+- Host/device verified (name the exact platform, device and OS version)
 - Stable
 
-## Platform and engineering reality
-
-- Initial host platform: Android.
-- Existing codebase: Kotlin, native Android APIs, Gradle Kotlin DSL.
-- Current prototype baseline: minSdk 26, target SDK 35; this is a property of the legacy codebase, not a final product compatibility promise.
-- A normal application cannot silently replace Android's protected lock screen, system notification shade, system settings, package installer, security model, or kernel.
-- Deeper integration may require platform-signed/system privileges, device-owner provisioning, OEM partnerships, or a separately engineered firmware build. Each route requires feasibility and security review.
-- Nitro does not claim to boot Apple iOS, run IPA applications, or replace the host OS.
-
-## Design workflow
-
-1. Audit the actual repository and classify code as reusable, refactorable, or legacy.
-2. Confirm the target device matrix and host-platform capability boundaries.
-3. Review the user's supplied screenshots and videos as primary design references.
-4. Define the Nitro visual system, spatial model, surfaces, states and motion rules.
-5. Create low-fidelity flows and high-fidelity Figma screens before rebuilding UI code.
-6. Validate phone and tablet layouts, including interaction and accessibility states.
-7. Implement one complete vertical slice at a time and verify it on devices.
-
-## Quality and release
-
-A GitHub Actions build proves only the checks that ran. It does not prove that Nitro behaves like a coherent environment or that system-level integrations work. Device verification and documented capability tests are required before any feature is called stable.
-
-The repository's release pipeline is separate from product readiness. Do not publish an APK as a stable Nitro OS release until the new product direction has been implemented and verified.
+A GitHub Actions build proves only the checks that actually ran. Do not distribute installers or APKs as stable releases until required CI jobs pass, artifacts are verified, installation/update flows are tested, and target-platform verification is documented. Distinguish emulator testing from physical-device testing.
 
 ## License
 

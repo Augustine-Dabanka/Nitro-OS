@@ -1,5 +1,12 @@
 # Nitro OS
 
+## Android APK downloads
+
+**[View NITRO Android APK releases](https://github.com/Augustine-Dabanka/Nitro-OS/releases)**
+
+The Android CI pipeline publishes a downloadable APK prerelease when unit tests and APK compilation pass. API 35 emulator startup is run separately: if the hosted emulator cannot boot, the build can still be published with that limitation clearly recorded. If the emulator boots and instrumentation tests fail, publication is blocked. CI prereleases are not stable or physical-device-verified releases.
+
+
 **NITRO begins as a complete native Android launcher and companion app.** The first milestone is a polished, daily-usable home-screen experience. The longer-term ambition is to expand into a broader device environment and, subject to hardware and platform feasibility, a complete Android-based OS.
 
 The first release is intentionally launcher-first: One UI-inspired home and app drawer, system-following light/dark appearance, search, categories, favourites, dock, and configurable launcher gestures. Companion features such as device insight and app review are integrated alongside it. OS-level surfaces are a later phase.

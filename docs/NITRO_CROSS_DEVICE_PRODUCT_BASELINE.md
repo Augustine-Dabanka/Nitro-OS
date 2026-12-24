@@ -64,3 +64,12 @@ NITRO PC in the current milestone is a desktop application hosted by Windows, ma
 At the time this document was added, Android CI run #199 on `main` completed successfully (unit tests, debug APK compilation, API 35 emulator job and CI prerelease publication). This is CI evidence only. The workflow publishes a debug APK CI prerelease; it is not evidence of a signed stable production release or physical-device verification. See [run #199](https://github.com/Augustine-Dabanka/Nitro-OS/actions/runs/51556676885).
 
 The repository README describes the desktop implementation as an early Tauri/Vite/TypeScript shell/foundation and explicitly lists native app discovery/launching, real window lifecycle, file integration, notifications, system tray, host controls and release validation as incomplete or unverified. Treat those statements as the current baseline until a fresh code audit proves otherwise.
+
+
+## Brand architecture update — PSI DUCK
+
+**Parent brand:** PSI DUCK (spelled as two words: PSI + DUCK; not PSY, and not Psyduck as one word).
+**Product name:** NITRO OS.
+**Recommended presentation:** PSI DUCK / NITRO OS.
+
+PSI DUCK is the umbrella brand and NITRO OS is one product within that brand. Preserve the NITRO OS product name, repository identity and technical identifiers unless a separately approved migration explicitly changes them. Apply PSI DUCK to the parent-brand layer: brand lockups, about/legal surfaces, product documentation, future website and brand assets. Do not mechanically rename package IDs, application IDs, repository paths, signing identities, update channels or existing user data as part of a visual brand update. Audit trademark, domain, social-handle and naming availability before public commercial launch; an initial web search is not legal clearance.

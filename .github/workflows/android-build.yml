@@ -58,16 +58,16 @@ jobs:
           cores: 2
           ram-size: 2048
           heap-size: 512
-          script: |
-            adb wait-for-device
-            adb shell getprop sys.boot_completed
-            adb logcat -c
-            if ! gradle connectedDebugAndroidTest --no-daemon --stacktrace; then
-              mkdir -p app/build/ci-diagnostics
-              adb logcat -d -v threadtime > app/build/ci-diagnostics/logcat.txt || true
-              adb shell dumpsys activity activities > app/build/ci-diagnostics/activities.txt || true
-              exit 1
-            fi
+          # Keep this input to one command. The action executes it through sh -c;
+          # multiline shell conditionals can be truncated by the action's command wrapper.
+          script: gradle connectedDebugAndroidTest --no-daemon --stacktrace
+      - name: Capture emulator diagnostics after smoke-test failure
+        if: failure()
+        run: |
+          mkdir -p app/build/ci-diagnostics
+          adb logcat -d -v threadtime > app/build/ci-diagnostics/logcat.txt || true
+          adb shell dumpsys activity activities > app/build/ci-diagnostics/activities.txt || true
+          adb shell dumpsys package dev.nitroos > app/build/ci-diagnostics/package.txt || true
       - name: Upload instrumentation test results
         if: always()
         uses: actions/upload-artifact@v4

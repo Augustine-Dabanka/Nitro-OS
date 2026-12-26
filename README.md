@@ -1,8 +1,16 @@
 # NITRO
 
+## Latest: NITRO Glass Remaster 0.3.0
+
+- **Android phone / tablet / Android TV / Google TV / TV boxes:** `NITRO-Mobile-0.3.0-remaster-release.apk` — one release-signed APK containing glass Home, the Dynamic Island-style capsule, Magic Portal, native Kotlin motion engine, and the new D-pad **NITRO TV** launcher. Android 8.0+.
+- **SHA-256:** `2265C1391406053534FC2F405EB0CE5C5979F0F213AE0E17EC425D1C70A2EF54`
+- **Install everything guide:** [docs/INSTALL_AND_DEVICE_GUIDE.md](docs/INSTALL_AND_DEVICE_GUIDE.md) — phone/tablet steps, TV remote map, honest PC status, and what “NITRO is a launcher, not an OS” means.
+- **Build status:** 47/47 unit tests pass; v2 signature, zipalign and manifest badging verified; **not yet tested on physical hardware** (no device attached).
+- **PC (Windows/macOS/Linux):** source and glass UI are in `desktop/`, but there is **no PC installer yet** — the Tauri 2.13.1 Rust build script currently crashes with `STATUS_ACCESS_VIOLATION` on the build machine. No unverified PC download is offered.
+
 ## Android APK downloads
 
-**[View NITRO Android APK releases](https://github.com/Augustine-Dabanka/Nitro-OS/releases)**
+**CI builds:** [View NITRO Android APK releases](https://github.com/Augustine-Dabanka/Nitro-OS/releases)
 
 The Android CI pipeline publishes a downloadable APK prerelease when Android unit tests and APK compilation pass. API 35 emulator startup runs independently: if the hosted emulator cannot boot within the timeout, that infrastructure limitation is recorded and the APK build can still be published. If the emulator boots and instrumentation tests fail, publication is blocked. CI prereleases are not stable or physical-device-verified releases.
 

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 320 x 180 Android TV launcher banner for NITRO TV. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="320dp"
+    android:height="180dp"
+    android:viewportWidth="320"
+    android:viewportHeight="180">
+
+    <!-- Ambient glass gradient backdrop -->
+    <path android:pathData="M0,0h320v180h-320z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="320"
+                android:endY="180"
+                android:startX="0"
+                android:startY="0"
+                android:type="linear">
+                <item android:color="#FF0B1224" android:offset="0" />
+                <item android:color="#FF1C3554" android:offset="0.55" />
+                <item android:color="#FF5E4777" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Aura blobs -->
+    <path
+        android:fillColor="#4D5AC8FA"
+        android:pathData="M44,40 m-62,0 a62,62 0 1,0 124,0 a62,62 0 1,0 -124,0" />
+    <path
+        android:fillColor="#40F0A35E"
+        android:pathData="M292,164 m-74,0 a74,74 0 1,0 148,0 a74,74 0 1,0 -148,0" />
+
+    <!-- Dynamic capsule -->
+    <path
+        android:fillColor="#E60A0E18"
+        android:pathData="M196,34 h84 a20,20 0 0 1 20,20 v0 a20,20 0 0 1 -20,20 h-84 a20,20 0 0 1 -20,-20 v0 a20,20 0 0 1 20,-20 z"
+        android:strokeColor="#995AC8FA"
+        android:strokeWidth="1.5" />
+    <path
+        android:fillColor="#FF6EE7D8"
+        android:pathData="M198,49 m-4,0 a4,4 0 1,0 8,0 a4,4 0 1,0 -8,0" />
+    <path
+        android:fillColor="#CCFFFFFF"
+        android:pathData="M212,46 h34 a3,3 0 0 1 0,6 h-34 a3,3 0 0 1 0,-6 z" />
+
+    <!-- Monogram tile -->
+    <path android:pathData="M48,54 h48 a18,18 0 0 1 18,18 v68 a18,18 0 0 1 -18,18 h-48 a18,18 0 0 1 -18,-18 v-68 a18,18 0 0 1 18,-18 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="114"
+                android:endY="158"
+                android:startX="30"
+                android:startY="54"
+                android:type="linear">
+                <item android:color="#FF6FD3FF" android:offset="0" />
+                <item android:color="#FF7C6CF2" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M48,128 L48,74 L84,128 L84,74"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:strokeWidth="9" />
+
+    <!-- Wordmark bars: NITRO -->
+    <path android:fillColor="#FFFFFFFF" android:pathData="M152,74 h44 a5,5 0 0 1 0,10 h-44 a5,5 0 0 1 0,-10 z" />
+    <path android:fillColor="#B3FFFFFF" android:pathData="M152,96 h88 a5,5 0 0 1 0,10 h-88 a5,5 0 0 1 0,-10 z" />
+    <path android:fillColor="#66FFFFFF" android:pathData="M152,118 h62 a5,5 0 0 1 0,10 h-62 a5,5 0 0 1 0,-10 z" />
+
+    <!-- Accent pill -->
+    <path android:pathData="M152,140 h74 a9,9 0 0 1 0,18 h-74 a9,9 0 0 1 0,-18 z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:endX="226"
+                android:endY="158"
+                android:startX="152"
+                android:startY="140"
+                android:type="linear">
+                <item android:color="#FFFFB36B" android:offset="0" />
+                <item android:color="#FFFF6F91" android:offset="1" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

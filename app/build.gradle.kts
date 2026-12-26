@@ -7,13 +7,12 @@ val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: ""
 val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: ""
 val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD") ?: ""
-val buildVersionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 1
-val buildVersionName = System.getenv("VERSION_NAME") ?: "0.1.0"
+val buildVersionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 4
+val buildVersionName = System.getenv("VERSION_NAME") ?: "0.3.0-remaster"
 
 android {
     namespace = "dev.nitroos"
     compileSdk = 35
-    ndkVersion = "27.0.12077973"
 
     buildFeatures {
         buildConfig = true
@@ -26,33 +25,26 @@ android {
         versionCode = buildVersionCode
         versionName = buildVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        externalNativeBuild {
-            cmake {
-                cppFlags += "-std=c++17"
-            }
-        }
     }
 
     signingConfigs {
         create("release") {
-            storeFile = file(releaseKeystorePath ?: "release-keystore.jks")
-            storePassword = releaseStorePassword
-            keyAlias = releaseKeyAlias
-            keyPassword = releaseKeyPassword
+            if (releaseKeystorePath != null) {
+                storeFile = file(releaseKeystorePath)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
         }
     }
 
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
-            signingConfig = signingConfigs.getByName("release")
-        }
-    }
-
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-            version = "3.22.1"
+            // Only attach a release signing config when keystore secrets are supplied.
+            if (releaseKeystorePath != null) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 

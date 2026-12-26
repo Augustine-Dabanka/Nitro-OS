@@ -1,338 +1,417 @@
 package dev.nitroos
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.app.role.RoleManager
 import android.content.Intent
-import android.content.pm.ApplicationInfo
-import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
-import android.os.Bundle
+import android.graphics.Color
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
-import android.widget.Button
-import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
+import android.widget.Toast
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /**
- * Nitro Environment preview.
- *
- * This is an app-hosted alternate device environment, not a replacement OS or
- * default-home launcher. System actions are delegated to the host platform.
+ * NITRO Companion hub: the launcher-icon entry point. It routes fresh installs into
+ * onboarding and, once set up, gives quick access to NITRO Home, the app library,
+ * appearance settings, roles and honest host information.
  */
-class MainActivity : Activity() {
-    private val canvas get() = getColor(R.color.nitro_canvas)
-    private val surface get() = getColor(R.color.nitro_surface)
-    private val raised get() = getColor(R.color.nitro_surface_elevated)
-    private val ink get() = getColor(R.color.nitro_text_primary)
-    private val muted get() = getColor(R.color.nitro_text_secondary)
-    private val accent get() = getColor(R.color.nitro_accent)
-    private val accentOn get() = getColor(R.color.nitro_accent_on)
-    private val line get() = getColor(R.color.nitro_outline_subtle)
-    private lateinit var content: LinearLayout
+class MainActivity : NitroBaseActivity() {
+    private lateinit var overlay: LinearLayout
+    private var heroTime: TextView? = null
+    private var heroDate: TextView? = null
+    private var homeRoleText: TextView? = null
+    private var homeRoleButton: TextView? = null
+    private var dialerRoleText: TextView? = null
+    private var dialerRoleButton: TextView? = null
+    private var wallpaperTint: Int = NitroTints.clock
+
+    private val handler = Handler(Looper.getMainLooper())
+    private val clockTicker = object : Runnable {
+        override fun run() {
+            updateClock()
+            handler.postDelayed(this, 30_000L)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (isTelevision()) {
+            startActivity(Intent(this, NitroTvActivity::class.java))
+            finish()
+            return
+        }
         if (!NitroSetupPreferences.isComplete(this)) {
             startActivity(Intent(this, NitroOnboardingActivity::class.java))
             finish()
             return
         }
-        window.statusBarColor = canvas
-        window.navigationBarColor = canvas
-        val nightMode = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
-        @Suppress("DEPRECATION")
-        window.decorView.systemUiVisibility = if (nightMode) 0 else (View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR)
-        renderEnvironment()
+        NitroHostControls.init(applicationContext)
+        val backdrop = NitroBackdrop.load(this, darkTheme)
+        wallpaperTint = backdrop.tint
+        buildRoot(backdrop)
+        updateClock()
+        renderRoles()
     }
 
-    private fun renderEnvironment() {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(canvas)
-        }
-        val scroll = ScrollView(this).apply {
-            isFillViewport = true
-            clipToPadding = false
-            setPadding(dp(22), dp(18), dp(22), dp(22))
-            setBackgroundColor(canvas)
-        }
-        content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        scroll.addView(content)
+    private fun buildRoot(backdrop: NitroBackdrop.Backdrop) {
+        val root = FrameLayout(this)
+        val image = ImageView(this)
+        NitroBackdrop.applyTo(image, backdrop, darkTheme)
+        root.addView(image, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        root.addView(View(this).apply { background = NitroBackdrop.scrimDrawable(darkTheme) },
+            FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+        overlay = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        applyInsets(overlay)
+        root.addView(overlay, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
 
         val top = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(10), dp(18), dp(6))
         }
-        top.addView(text("NITRO", 13, accent, true).apply { letterSpacing = 0.18f },
-            LinearLayout.LayoutParams(0, -2, 1f))
-        top.addView(text("COMPANION", 10, muted, true))
-        content.addView(top)
-
-        content.addView(text("Your device,\norganised.", 31, ink, true).apply {
-            setPadding(0, dp(28), 0, dp(9))
-            letterSpacing = -0.035f
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = NitroUi.glass(this@MainActivity, darkTheme, null, 0f, 24, 0.95f)
+            setPadding(dp(7), dp(6), dp(14), dp(6))
+        }
+        brand.addView(FrameLayout(this).apply {
+            background = NitroUi.solid(this@MainActivity, palette.ink, 14)
+            addView(NitroUi.text(this@MainActivity, "N", 13f, palette.onAccent, medium = true, gravity = Gravity.CENTER),
+                FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+            layoutParams = LinearLayout.LayoutParams(dp(28), dp(28))
         })
-        content.addView(text("NITRO Home, device insight and supported controls in one place.", 14, muted, false))
-
-        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
-        val date = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date())
-        val identity = card().apply {
-            setPadding(dp(19), dp(18), dp(19), dp(18))
-            addView(text("YOUR SPACE  /  TODAY", 10, accent, true))
-            addView(text(time, 48, ink, true).apply { setPadding(0, dp(8), 0, 0); letterSpacing = -0.04f })
-            addView(text(date, 13, muted, false).apply { setPadding(0, dp(1), 0, dp(14)) })
-            addView(text("A calm starting point. Your apps and device remain exactly where they are.", 12, muted, false))
-        }
-        content.addView(identity, bottom())
-
-        content.addView(section("YOUR ENVIRONMENT", "Independent surfaces. Real host actions."))
-        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        controls.addView(actionCard("Control room", "Network, display and sound", "Open host settings") { openControls() },
-            LinearLayout.LayoutParams(0, dp(132), 1f).apply { rightMargin = dp(7) })
-        controls.addView(actionCard("App space", "Find and open installed apps", "Browse apps") { openAppSpace() },
-            LinearLayout.LayoutParams(0, dp(132), 1f).apply { leftMargin = dp(7) })
-        content.addView(controls, bottom())
-
-        val home = card().apply {
-            addView(text("NITRO HOME", 10, accent, true))
-            addView(text("Make NITRO your home screen.", 18, ink, true).apply { setPadding(0, dp(8), 0, dp(6)) })
-            addView(text("A One UI-inspired home and app library, with search, categories and pinned apps.", 12, muted, false).apply { setPadding(0, 0, 0, dp(12)) })
-            addView(button("Open NITRO Home", true) { safeStart(Intent(this@MainActivity, NitroHomeActivity::class.java)) })
-            addView(button("Set as default Home app", false) { requestHomeRole() })
-        }
-        content.addView(home, bottom())
-
-        val personal = actionCard("Personalisation", "Set the tone of your Nitro space. More appearance controls will arrive in a later build.", "Preview options") {
-            showPersonalisation()
-        }
-        content.addView(personal, bottom())
-
-        val connection = card().apply {
-            addView(text("BUILT AROUND YOUR DEVICE", 10, accent, true))
-            addView(text("Nitro does not replace your system software.", 18, ink, true).apply { setPadding(0, dp(8), 0, dp(6)) })
-            addView(text("Protected system functions stay with your device. Nitro opens supported settings and apps through normal system permissions.", 12, muted, false))
-            addView(button("Device settings", false) { safeStart(Intent(Settings.ACTION_SETTINGS)) })
-        }
-        content.addView(connection, bottom())
-
-        content.addView(text("NITRO COMPANION  •  IN DEVELOPMENT", 10, muted, true).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(12), 0, dp(12))
+        brand.addView(NitroUi.text(this, "NITRO", 12.5f, palette.ink, medium = true).apply {
+            letterSpacing = 0.16f
+            setPadding(dp(9), 0, 0, 0)
         })
-        root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        root.addView(bottomBar(), LinearLayout.LayoutParams(-1, -2))
+        top.addView(brand, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
+        top.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        top.addView(NitroUi.text(this, "COMPANION", 10.5f, palette.soft, medium = true).apply {
+            letterSpacing = 0.16f
+        })
+        overlay.addView(top)
+
+        val scroll = ScrollView(this).apply {
+            isFillViewport = false
+            clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            isVerticalScrollBarEnabled = false
+        }
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(20), dp(10), dp(20), dp(24))
+        }
+
+        content.addView(NitroUi.text(this, "Your device,\norganised.", 34f, palette.ink, light = true).apply {
+            letterSpacing = -0.025f
+            setLineSpacing(dpF(2f), 1f)
+        })
+        content.addView(NitroUi.text(this, "Glass Home, a categorised app library, real controls and live weather in one place.",
+            14f, palette.soft).apply {
+            setPadding(0, dp(10), 0, dp(18))
+            setLineSpacing(dpF(2.5f), 1f)
+        })
+
+        // Hero card
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = NitroUi.glass(this@MainActivity, darkTheme, wallpaperTint, 0.34f, 30, 1.02f)
+            setPadding(dp(20), dp(17), dp(20), dp(17))
+        }
+        hero.addView(NitroUi.text(this, "YOUR SPACE  /  TODAY", 10.5f, palette.soft, medium = true).apply {
+            letterSpacing = 0.12f
+        })
+        val time = NitroUi.text(this, "", 52f, palette.ink, light = true).apply {
+            setPadding(0, dp(7), 0, 0)
+            letterSpacing = -0.03f
+        }
+        val date = NitroUi.text(this, "", 13.5f, palette.soft, medium = true).apply {
+            setPadding(0, dp(2), 0, dp(12))
+        }
+        hero.addView(time)
+        hero.addView(date)
+        heroTime = time
+        heroDate = date
+        hero.addView(NitroUi.text(this, "A calm starting point. Your apps and device stay right where they are.",
+            12.5f, palette.soft).apply { setLineSpacing(dpF(2f), 1f) })
+        content.addView(hero, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(16) })
+
+        // Quick actions
+        content.addView(sectionLabel("EXPLORE NITRO", "Launcher surfaces that are ready to use."))
+        val firstRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            isBaselineAligned = false
+        }
+        firstRow.addView(actionCard("NITRO Home", "Glass widgets, live weather and quick controls.",
+            NitroIcon.APPS, NitroTints.clock) { safeStart(Intent(this@MainActivity, NitroHomeActivity::class.java)) },
+            LinearLayout.LayoutParams(0, dp(150), 1f).apply { rightMargin = dp(6) })
+        firstRow.addView(actionCard("App library", "Search and browse apps by category.",
+            NitroIcon.SEARCH, NitroTints.browser) { safeStart(Intent(this@MainActivity, NitroLibraryActivity::class.java)) },
+            LinearLayout.LayoutParams(0, dp(150), 1f).apply { leftMargin = dp(6) })
+        content.addView(firstRow, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(10) })
+        val secondRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            isBaselineAligned = false
+        }
+        secondRow.addView(actionCard("Settings", "Theme, layout, icons and default roles.",
+            NitroIcon.SETTINGS, NitroTints.controls) { safeStart(Intent(this@MainActivity, NitroSettingsActivity::class.java)) },
+            LinearLayout.LayoutParams(0, dp(150), 1f).apply { rightMargin = dp(6) })
+        secondRow.addView(actionCard("Phone", "Dialer and default phone app setup.",
+            NitroIcon.PHONE, NitroTints.phone) { safeStart(Intent(this@MainActivity, NitroDialerActivity::class.java)) },
+            LinearLayout.LayoutParams(0, dp(150), 1f).apply { leftMargin = dp(6) })
+        content.addView(secondRow, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(16) })
+
+        // Roles
+        content.addView(sectionLabel("DEFAULT APPS", "Roles are granted by Android — you stay in control."))
+        content.addView(roleCard(
+            title = "Home app",
+            description = "Set NITRO as your Home app to use the glass Home screen every time you press Home.",
+            tint = NitroTints.clock,
+            onButton = {
+                if (NitroHostControls.isDefaultHome(this)) {
+                    safeStart(Intent(this@MainActivity, NitroHomeActivity::class.java))
+                } else {
+                    NitroHostControls.requestRole(this, RoleManager.ROLE_HOME)
+                        .onFailure { toast(it.message ?: "This device didn't offer the Home role.") }
+                }
+            },
+            statusView = { homeRoleText = it },
+            buttonView = { homeRoleButton = it }
+        ), bottomMargin())
+        content.addView(roleCard(
+            title = "Phone app",
+            description = "Set NITRO as your phone app to see the NITRO call screen for incoming and outgoing calls.",
+            tint = NitroTints.phone,
+            onButton = {
+                if (NitroHostControls.isDefaultDialer(this)) {
+                    safeStart(Intent(this@MainActivity, NitroDialerActivity::class.java))
+                } else {
+                    NitroHostControls.requestRole(this, RoleManager.ROLE_DIALER)
+                        .onFailure { toast(it.message ?: "This device didn't offer the phone role.") }
+                }
+            },
+            statusView = { dialerRoleText = it },
+            buttonView = { dialerRoleButton = it }
+        ), bottomMargin())
+
+        // Honest host card
+        val hostCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = NitroUi.glass(this@MainActivity, darkTheme, null, 0f, 28, 0.92f)
+            setPadding(dp(18), dp(16), dp(18), dp(16))
+        }
+        hostCard.addView(NitroUi.text(this, "BUILT AROUND YOUR DEVICE", 10.5f, palette.soft, medium = true).apply {
+            letterSpacing = 0.12f
+        })
+        hostCard.addView(NitroUi.text(this, "A launcher, not a replacement OS.", 19f, palette.ink, medium = true).apply {
+            setPadding(0, dp(8), 0, dp(6))
+        })
+        hostCard.addView(NitroUi.text(
+            this,
+            "Protected system functions stay with Android. NITRO opens supported settings and apps through normal system permissions, and never draws simulated system switches.",
+            12.5f, palette.soft
+        ).apply { setLineSpacing(dpF(2.5f), 1f) })
+        val device = "${Build.MANUFACTURER.trim().replaceFirstChar { it.uppercase() }} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+        hostCard.addView(NitroUi.text(this, device, 11.5f, palette.faint).apply {
+            setPadding(0, dp(10), 0, dp(12))
+        })
+        val hostButtons = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            isBaselineAligned = false
+        }
+        hostButtons.addView(NitroUi.pillButton(this, darkTheme, palette, "Weather city") {
+            safeStart(Intent(this@MainActivity, NitroWeatherCityActivity::class.java))
+        }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { rightMargin = dp(5) })
+        hostButtons.addView(NitroUi.pillButton(this, darkTheme, palette, "Android settings") {
+            safeStart(Intent(Settings.ACTION_SETTINGS))
+        }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { leftMargin = dp(5) })
+        hostCard.addView(hostButtons)
+        content.addView(hostCard, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(14) })
+
+        val buildLabel = "NITRO Mobile ${BuildConfig.VERSION_NAME}" + if (BuildConfig.DEBUG) " · debug build" else ""
+        content.addView(NitroUi.text(this, buildLabel, 11.5f, palette.faint, gravity = Gravity.CENTER).apply {
+            setPadding(0, dp(4), 0, dp(8))
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+
+        scroll.addView(content, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT
+        ))
+        overlay.addView(scroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
         setContentView(root)
     }
 
-    private fun requestHomeRole() {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val roleManager = getSystemService(RoleManager::class.java)
-                if (roleManager != null && roleManager.isRoleAvailable(RoleManager.ROLE_HOME)) {
-                    if (roleManager.isRoleHeld(RoleManager.ROLE_HOME)) {
-                        openNitroHome()
-                    } else {
-                        startActivity(roleManager.createRequestRoleIntent(RoleManager.ROLE_HOME))
-                    }
-                    return
-                }
-            }
-            safeStart(Intent(Settings.ACTION_HOME_SETTINGS))
-        } catch (_: Exception) {
-            safeStart(Intent(Settings.ACTION_SETTINGS))
-        }
-    }
-
-    private fun openNitroHome() {
-        safeStart(Intent(this, NitroHomeActivity::class.java))
-    }
-
-    private fun openControls() {
-        val labels = arrayOf("Internet and Wi-Fi", "Bluetooth", "Display", "Sound", "All device settings")
-        val intents = arrayOf(
-            Intent(Settings.ACTION_WIFI_SETTINGS),
-            Intent(Settings.ACTION_BLUETOOTH_SETTINGS),
-            Intent(Settings.ACTION_DISPLAY_SETTINGS),
-            Intent(Settings.ACTION_SOUND_SETTINGS),
-            Intent(Settings.ACTION_SETTINGS)
-        )
-        AlertDialog.Builder(this)
-            .setTitle("Control room")
-            .setMessage("These controls open the real settings provided by your device. Nitro does not show simulated system switches.")
-            .setItems(labels) { _, which -> safeStart(intents[which]) }
-            .setNegativeButton("Close", null)
-            .show()
-    }
-
-    private data class AppItem(val label: String, val packageName: String, val launchIntent: Intent)
-
-    private fun openAppSpace() {
-        val apps = runCatching {
-            packageManager.getInstalledApplications(0)
-                .mapNotNull { info ->
-                    val launch = packageManager.getLaunchIntentForPackage(info.packageName) ?: return@mapNotNull null
-                    val name = runCatching { packageManager.getApplicationLabel(info).toString() }.getOrDefault(info.packageName)
-                    AppItem(name, info.packageName, launch)
-                }
-                .filter { it.packageName != packageName }
-                .sortedBy { it.label.lowercase(Locale.getDefault()) }
-        }.getOrDefault(emptyList())
-
-        if (apps.isEmpty()) {
-            AlertDialog.Builder(this).setTitle("App space")
-                .setMessage("No launchable apps were found. Check app visibility permissions on your device.")
-                .setPositiveButton("Close", null).show()
-            return
-        }
-
-        val search = EditText(this).apply {
-            hint = "Search installed apps"
-            setSingleLine(true)
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-        }
-        val list = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val listScroll = ScrollView(this).apply { addView(list) }
-        val dialogBody = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), 0, dp(20), dp(8))
-            addView(search)
-            addView(listScroll, LinearLayout.LayoutParams(-1, dp(390)))
-        }
-        val dialog = AlertDialog.Builder(this).setTitle("App space")
-            .setView(dialogBody)
-            .setNegativeButton("Close", null)
-            .create()
-
-        fun draw(query: String) {
-            list.removeAllViews()
-            val filtered = apps.filter { it.label.contains(query, true) || it.packageName.contains(query, true) }
-            if (filtered.isEmpty()) {
-                list.addView(text("No matching apps.", 13, muted, false).apply { setPadding(0, dp(18), 0, dp(18)) })
-            }
-            filtered.forEach { app ->
-                val row = TextView(this).apply {
-                    text = app.label
-                    textSize = 15f
-                    setTextColor(ink)
-                    gravity = Gravity.CENTER_VERTICAL
-                    setPadding(dp(10), 0, dp(10), 0)
-                    minHeight = dp(50)
-                    isClickable = true
-                    isFocusable = true
-                    setOnClickListener {
-                        dialog.dismiss()
-                        safeStart(app.launchIntent)
-                    }
-                }
-                list.addView(row)
-                list.addView(View(this).apply { setBackgroundColor(line) }, LinearLayout.LayoutParams(-1, dp(1)))
-            }
-        }
-        draw("")
-        search.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) { draw(s?.toString().orEmpty()) }
-            override fun afterTextChanged(s: android.text.Editable?) {}
-        })
-        dialog.show()
-    }
-
-    private fun showPersonalisation() {
-        val choices = arrayOf("Warm neutral", "Cool slate", "High contrast")
-        AlertDialog.Builder(this)
-            .setTitle("Personalisation")
-            .setMessage("This preview uses one temporary visual theme. Theme switching and wallpaper-aware materials are planned for the design-system pass.")
-            .setItems(choices) { _, which ->
-                val message = when (which) {
-                    0 -> "Warm neutral is the active preview direction."
-                    1 -> "Cool slate is recorded as a future theme direction."
-                    else -> "High contrast is recorded as an accessibility direction."
-                }
-                AlertDialog.Builder(this).setMessage(message).setPositiveButton("OK", null).show()
-            }
-            .setNegativeButton("Close", null)
-            .show()
-    }
-
-    private fun bottomBar() = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL
-        gravity = Gravity.CENTER
-        setPadding(dp(14), dp(10), dp(14), dp(10))
-        setBackgroundColor(surface)
-        addView(button("Environment", true) { renderEnvironment() }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { rightMargin = dp(5) })
-        addView(button("Controls", false) { openControls() }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { leftMargin = dp(5); rightMargin = dp(5) })
-        addView(button("Apps", false) { openAppSpace() }, LinearLayout.LayoutParams(0, dp(46), 1f).apply { leftMargin = dp(5) })
-    }
-
-    private fun actionCard(title: String, description: String, actionLabel: String, action: () -> Unit) =
-        card().apply {
-            addView(text(title, 17, ink, true))
-            addView(text(description, 12, muted, false).apply {
-                setPadding(0, dp(7), 0, dp(12))
-            })
-            addView(text(actionLabel + "  →", 12, accent, true).apply {
-                isClickable = true
-                isFocusable = true
-                setOnClickListener { action() }
-            })
-        }
-
-    private fun section(title: String, subtitle: String): View {
-        val group = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        group.addView(text(title, 10, accent, true))
-        group.addView(text(subtitle, 12, muted, false).apply { setPadding(0, dp(4), 0, dp(10)) })
-        return group
-    }
-
-    private fun card() = LinearLayout(this).apply {
+    private fun sectionLabel(title: String, subtitle: String): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL
-        setPadding(dp(16), dp(16), dp(16), dp(16))
-        background = shape(surface, 19)
-        elevation = dp(1).toFloat()
+        setPadding(dp(4), dp(2), dp(4), dp(10))
+        addView(NitroUi.text(this@MainActivity, title, 10.5f, palette.soft, medium = true).apply {
+            letterSpacing = 0.12f
+        })
+        addView(NitroUi.text(this@MainActivity, subtitle, 12f, palette.faint).apply {
+            setPadding(0, dp(3), 0, 0)
+        })
     }
 
-    private fun button(label: String, primary: Boolean, action: () -> Unit) = Button(this).apply {
-        text = label
-        isAllCaps = false
-        textSize = 13f
-        setTextColor(if (primary) accentOn else ink)
-        background = shape(if (primary) accent else raised, 13)
-        minHeight = dp(44)
-        stateListAnimator = null
-        setOnClickListener { action() }
+    private fun bottomMargin() = LinearLayout.LayoutParams(
+        LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+    ).apply { bottomMargin = dp(10) }
+
+    private fun actionCard(
+        title: String,
+        description: String,
+        icon: NitroIcon,
+        tint: Int,
+        onClick: () -> Unit
+    ): LinearLayout = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        background = NitroUi.rippleWrap(
+            NitroUi.glass(this@MainActivity, darkTheme, tint, 0.22f, 26, 0.98f),
+            NitroUi.withAlpha(palette.ink, 40)
+        )
+        setPadding(dp(14), dp(13), dp(12), dp(12))
+        isClickable = true
+        isFocusable = true
+        contentDescription = "$title. $description"
+        setOnClickListener { onClick() }
+        NitroMotion.press(this, scale = 0.95f)
+        addView(FrameLayout(this@MainActivity).apply {
+            background = NitroUi.solid(this@MainActivity, NitroUi.withAlpha(tint, 160), 15,
+                NitroUi.withAlpha(Color.WHITE, 80))
+            addView(NitroIconView(this@MainActivity).apply { this.icon = icon; this.tint = Color.WHITE },
+                FrameLayout.LayoutParams(dp(23), dp(23), Gravity.CENTER))
+            layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
+        })
+        addView(NitroUi.text(this@MainActivity, title, 15.5f, palette.ink, medium = true).apply {
+            setPadding(0, dp(11), 0, 0)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        })
+        addView(NitroUi.text(this@MainActivity, description, 11.5f, palette.soft).apply {
+            setPadding(0, dp(3), 0, 0)
+            maxLines = 3
+            ellipsize = TextUtils.TruncateAt.END
+            setLineSpacing(dpF(1.5f), 1f)
+        })
     }
 
-    private fun text(value: String, size: Int, color: Int, bold: Boolean) = TextView(this).apply {
-        text = value
-        textSize = size.toFloat()
-        setTextColor(color)
-        typeface = if (bold) Typeface.create("sans-serif-medium", Typeface.BOLD) else Typeface.create("sans-serif", Typeface.NORMAL)
+    private fun roleCard(
+        title: String,
+        description: String,
+        tint: Int,
+        onButton: () -> Unit,
+        statusView: (TextView) -> Unit,
+        buttonView: (TextView) -> Unit
+    ): LinearLayout {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = NitroUi.glass(this@MainActivity, darkTheme, tint, 0.16f, 26, 0.95f)
+            setPadding(dp(17), dp(14), dp(14), dp(14))
+        }
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(NitroUi.text(this, title, 16f, palette.ink, medium = true))
+        val status = NitroUi.text(this, "", 11.5f, palette.soft, medium = true).apply {
+            setPadding(0, dp(3), 0, 0)
+        }
+        texts.addView(status)
+        row.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        val button = NitroUi.pillButton(this, darkTheme, palette, "Open", primary = false, tint = tint) {
+            onButton()
+        }
+        row.addView(button, LinearLayout.LayoutParams(dp(124), dp(44)).apply { leftMargin = dp(8) })
+        card.addView(row)
+        card.addView(NitroUi.text(this, description, 12f, palette.soft).apply {
+            setPadding(0, dp(8), 0, 0)
+            setLineSpacing(dpF(2f), 1f)
+        })
+        statusView(status)
+        buttonView(button)
+        return card
     }
 
-    private fun shape(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = dp(radius).toFloat()
-        setStroke(dp(1), line)
+    private fun renderRoles() {
+        val homeDefault = NitroHostControls.isDefaultHome(this)
+        homeRoleText?.text = if (homeDefault) "Default Home · On" else "Default Home · Not set"
+        homeRoleButton?.text = if (homeDefault) "Open Home" else "Set default"
+        val dialerDefault = NitroHostControls.isDefaultDialer(this)
+        dialerRoleText?.text = if (dialerDefault) "Default Phone · On" else "Default Phone · Not set"
+        dialerRoleButton?.text = if (dialerDefault) "Open Phone" else "Set default"
     }
 
-    private fun bottom() = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) }
+    private fun updateClock() {
+        val time = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date())
+        val date = SimpleDateFormat("EEEE, d MMMM", Locale.getDefault()).format(Date())
+        heroTime?.text = time
+        heroDate?.text = date
+    }
+
+    @Deprecated("Activity result for role requests")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_ROLE) renderRoles()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!NitroSetupPreferences.isComplete(this)) return
+        renderRoles()
+        handler.removeCallbacks(clockTicker)
+        handler.post(clockTicker)
+    }
+
+    override fun onPause() {
+        handler.removeCallbacks(clockTicker)
+        super.onPause()
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        super.onDestroy()
+    }
 
     private fun safeStart(intent: Intent) {
         runCatching { startActivity(intent) }.onFailure {
-            AlertDialog.Builder(this)
-                .setMessage("This device does not provide that destination.")
-                .setPositiveButton("OK", null)
-                .show()
+            Toast.makeText(this, "This device does not provide that destination.", Toast.LENGTH_SHORT).show()
         }
     }
 
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
+    private fun toast(message: String) {
+        Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+    }
+
+    companion object {
+        private const val REQUEST_ROLE = 7001
+    }
 }

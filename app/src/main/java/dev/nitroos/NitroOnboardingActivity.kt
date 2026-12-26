@@ -2,34 +2,37 @@ package dev.nitroos
 
 import android.app.Activity
 import android.content.Intent
+import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
 /**
- * First-run personalisation. This screen only offers options that this build can apply.
- * Unsupported appearance/clock variants are explained rather than shown as working controls.
+ * First-run personalisation on glass. Every choice here is applied by this build:
+ * light/dark override, adaptive/circular icons, layout density, and optional live weather city.
  */
-class NitroOnboardingActivity : Activity() {
+class NitroOnboardingActivity : NitroBaseActivity() {
     private var step = 0
     private var theme = NitroSetupPreferences.THEME_SYSTEM
     private var layout = NitroSetupPreferences.LAYOUT_BALANCED
     private var iconStyle = NitroSetupPreferences.ICON_ADAPTIVE
-    private var clockStyle = NitroSetupPreferences.CLOCK_DIGITAL
-    private lateinit var page: LinearLayout
-    private lateinit var progress: LinearLayout
+    private var accent = NitroAccents.DEFAULT
+    private var weatherCityName: String? = null
+    private var wallpaperTint: Int = NitroTints.clock
 
-    private val canvas: Int get() = getColor(R.color.nitro_canvas)
-    private val surface: Int get() = getColor(R.color.nitro_surface)
-    private val raised: Int get() = getColor(R.color.nitro_surface_elevated)
-    private val ink: Int get() = getColor(R.color.nitro_text_primary)
-    private val muted: Int get() = getColor(R.color.nitro_text_secondary)
-    private val outline: Int get() = getColor(R.color.nitro_outline_subtle)
+    private lateinit var root: NitroRootLayout
+    private lateinit var overlay: LinearLayout
+    private lateinit var backdropImage: ImageView
+    private lateinit var scrim: View
+    private lateinit var auraView: NitroAuraView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,202 +41,512 @@ class NitroOnboardingActivity : Activity() {
             openHome()
             return
         }
-        step = savedInstanceState?.getInt("step")
-            ?: draft.getInt("draft_step", 0).coerceIn(0, 4)
-        theme = draft.getString("draft_theme", NitroSetupPreferences.THEME_SYSTEM) ?: NitroSetupPreferences.THEME_SYSTEM
-        layout = NitroSetupPreferences.normalizeLayout(draft.getString("draft_layout", NitroSetupPreferences.LAYOUT_BALANCED))
-        iconStyle = draft.getString("draft_icon_style", NitroSetupPreferences.ICON_ADAPTIVE)
-            ?.takeIf { it == NitroSetupPreferences.ICON_CIRCULAR } ?: NitroSetupPreferences.ICON_ADAPTIVE
-        clockStyle = NitroSetupPreferences.CLOCK_DIGITAL
+        step = savedInstanceState?.getInt(KEY_STEP)
+            ?: draft.getInt("draft_step", 0).coerceIn(0, LAST_STEP)
+        theme = NitroSetupPreferences.normalizeTheme(
+            draft.getString("draft_theme", NitroSetupPreferences.theme(this))
+        )
+        layout = NitroSetupPreferences.normalizeLayout(
+            draft.getString("draft_layout", NitroSetupPreferences.layout(this))
+        )
+        iconStyle = NitroSetupPreferences.normalizeIconStyle(
+            draft.getString("draft_icon_style", NitroSetupPreferences.iconStyle(this))
+        )
+        accent = NitroAccents.normalize(
+            draft.getString("draft_accent", NitroSetupPreferences.accent(this))
+        )
+        weatherCityName = NitroHomeStore.city(this)?.displayName()
+        val backdrop = NitroBackdrop.load(this, darkTheme)
+        wallpaperTint = backdrop.tint
+        buildRoot(backdrop)
         render()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
-        outState.putInt("step", step)
+        outState.putInt(KEY_STEP, step)
         super.onSaveInstanceState(outState)
     }
 
-    private fun render() {
-        window.statusBarColor = canvas
-        window.navigationBarColor = canvas
-        page = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(18), dp(24), dp(18))
-            setBackgroundColor(canvas)
+    private fun buildRoot(backdrop: NitroBackdrop.Backdrop) {
+        root = NitroRootLayout(this)
+        backdropImage = ImageView(this).apply {
+            scaleX = 1.08f
+            scaleY = 1.08f
         }
+        NitroBackdrop.applyTo(backdropImage, backdrop, darkTheme)
+        root.addView(backdropImage, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        scrim = View(this).apply { background = NitroBackdrop.scrimDrawable(darkTheme) }
+        root.addView(scrim, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        auraView = NitroAuraView(this).apply {
+            setColors(palette.accent, palette.accentSecond, wallpaperTint, darkTheme)
+        }
+        root.addView(auraView, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        root.onTouchPoint = { x, y ->
+            auraView.nudge(x, y)
+            val w = root.width.coerceAtLeast(1)
+            val h = root.height.coerceAtLeast(1)
+            backdropImage.translationX = -((x / w - 0.5f).coerceIn(-0.5f, 0.5f)) * dpF(16f)
+            backdropImage.translationY = -((y / h - 0.5f).coerceIn(-0.5f, 0.5f)) * dpF(12f)
+        }
+        overlay = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        applyInsets(overlay)
+        root.addView(overlay, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
+        ))
+        setContentView(root)
+    }
 
+    private fun render() {
+        overlay.removeAllViews()
+        window.decorView.setBackgroundColor(Color.TRANSPARENT)
+
+        // Header
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(20), dp(8), dp(18), dp(6))
         }
-        header.addView(label("NITRO", 13, ink, true), LinearLayout.LayoutParams(0, -2, 1f))
-        header.addView(action("Skip setup") { finishWithDefaults() })
-        page.addView(header)
-
-        progress = LinearLayout(this).apply {
+        val brand = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(0, dp(24), 0, dp(22))
+            gravity = Gravity.CENTER_VERTICAL
+            background = NitroUi.glass(this@NitroOnboardingActivity, darkTheme, null, 0f, 24, 0.95f)
+            setPadding(dp(7), dp(6), dp(14), dp(6))
         }
-        repeat(4) { index ->
+        brand.addView(FrameLayout(this).apply {
+            background = NitroUi.solid(this@NitroOnboardingActivity, palette.ink, 14)
+            addView(NitroUi.text(this@NitroOnboardingActivity, "N", 13f, palette.onAccent, medium = true, gravity = Gravity.CENTER),
+                FrameLayout.LayoutParams(dp(28), dp(28), Gravity.CENTER))
+            layoutParams = LinearLayout.LayoutParams(dp(28), dp(28))
+        })
+        brand.addView(NitroUi.text(this, "NITRO", 12.5f, palette.ink, medium = true).apply {
+            letterSpacing = 0.16f
+            setPadding(dp(9), 0, 0, 0)
+        })
+        header.addView(brand, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)))
+        header.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+        val skip = NitroUi.pillButton(this, darkTheme, palette, "Skip setup") { finishWithDefaults() }
+        header.addView(skip, LinearLayout.LayoutParams(dp(112), dp(44)))
+        overlay.addView(header)
+
+        // Progress segments
+        val progress = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(dp(22), dp(14), dp(22), dp(6))
+        }
+        repeat(TOTAL_STEPS) { index ->
+            val active = index <= step
             val segment = View(this).apply {
-                background = rounded(if (index < step || step == 4) ink else outline, dp(4))
+                background = NitroUi.solid(
+                    this@NitroOnboardingActivity,
+                    if (active) palette.ink else NitroUi.withAlpha(palette.ink, 46),
+                    3
+                )
+                alpha = if (active) 1f else 0.7f
             }
             progress.addView(segment, LinearLayout.LayoutParams(0, dp(4), 1f).apply {
-                if (index > 0) leftMargin = dp(5)
+                if (index > 0) leftMargin = dp(6)
             })
         }
-        page.addView(progress)
+        overlay.addView(progress)
 
         val scroll = ScrollView(this).apply {
-            isFillViewport = true
+            isFillViewport = false
             clipToPadding = false
+            overScrollMode = View.OVER_SCROLL_IF_CONTENT_SCROLLS
+            isVerticalScrollBarEnabled = false
         }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(0, dp(4), 0, dp(18))
+            setPadding(dp(22), dp(14), dp(22), dp(18))
         }
         when (step) {
-            0 -> renderAppearance(content)
-            1 -> renderLayout(content)
-            2 -> renderIcons(content)
-            3 -> renderClock(content)
+            STEP_APPEARANCE -> renderAppearance(content)
+            STEP_LAYOUT -> renderLayout(content)
+            STEP_ICONS -> renderIcons(content)
+            STEP_WEATHER -> renderWeather(content)
             else -> renderReview(content)
         }
-        scroll.addView(content)
-        page.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
+        scroll.addView(content, FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT
+        ))
+        overlay.addView(scroll, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f
+        ))
 
+        // Footer
         val footer = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(22), dp(8), dp(22), dp(16))
         }
-        if (step > 0) footer.addView(secondaryButton("Back") {
-            step--
-            saveDraft()
-            render()
-        }, LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(8) })
-        footer.addView(primaryButton(if (step == 4) "Finish setup" else "Continue") {
-            if (step == 4) finishSetup() else {
-                step = (step + 1).coerceAtMost(4)
+        if (step > 0) {
+            val back = NitroUi.pillButton(this, darkTheme, palette, "Back") {
+                step--
                 saveDraft()
                 render()
             }
-        }, LinearLayout.LayoutParams(0, dp(52), 1f))
-        page.addView(footer)
-        setContentView(page)
+            footer.addView(back, LinearLayout.LayoutParams(0, dp(52), 1f).apply { rightMargin = dp(8) })
+        }
+        val primary = NitroUi.pillButton(
+            this, darkTheme, palette,
+            when (step) {
+                LAST_STEP -> "Finish setup"
+                STEP_WEATHER -> if (weatherCityName == null) "Continue without weather" else "Continue"
+                else -> "Continue"
+            },
+            primary = true
+        ) {
+            if (step == LAST_STEP) finishSetup() else {
+                step = (step + 1).coerceAtMost(LAST_STEP)
+                saveDraft()
+                render()
+            }
+        }
+        footer.addView(primary, LinearLayout.LayoutParams(
+            if (step > 0) 0 else LinearLayout.LayoutParams.MATCH_PARENT, dp(52), if (step > 0) 1.6f else 1f
+        ).apply { if (step == 0) { /* full width */ } })
+        overlay.addView(footer)
+        header.alpha = 0f
+        progress.alpha = 0f
+        scroll.alpha = 0f
+        footer.alpha = 0f
+        overlay.post {
+            NitroMotion.enter(header, delay = 0L, fromY = -8f, fromScale = 1f, duration = 380L)
+            NitroMotion.enter(progress, delay = 40L, fromY = 6f, fromScale = 1f, duration = 380L)
+            NitroMotion.enter(scroll, delay = 80L, fromY = 22f, duration = 460L)
+            NitroMotion.enter(footer, delay = 140L, fromY = 14f, fromScale = 1f, duration = 420L)
+        }
+    }
+
+    private fun heading(title: String, subtitle: String, target: LinearLayout) {
+        target.addView(NitroUi.text(this, title, 31f, palette.ink, light = true).apply {
+            letterSpacing = -0.02f
+        })
+        target.addView(NitroUi.text(this, subtitle, 14.5f, palette.soft).apply {
+            setPadding(0, dp(9), 0, dp(22))
+            setLineSpacing(dpF(3f), 1f)
+        })
     }
 
     private fun renderAppearance(target: LinearLayout) {
-        target.addView(label("Make NITRO yours.", 30, ink, true))
-        target.addView(label("Choose how NITRO follows your device.", 15, muted, false).apply {
-            setPadding(0, dp(8), 0, dp(25))
+        heading(
+            "Make NITRO yours.",
+            "Pick a colour family, then how NITRO follows your device. Glass cards pick up colour from your wallpaper and the live weather.",
+            target
+        )
+        target.addView(NitroUi.text(this, "Colour family", 12f, palette.soft, medium = true).apply {
+            setPadding(dp(4), 0, 0, dp(8))
         })
-        target.addView(option("System", "Follows your phone's light or dark appearance.", true, true) { theme = NitroSetupPreferences.THEME_SYSTEM; saveDraft(); render() })
-        target.addView(option("Light", "Appearance override is not available in this build yet.", false, false) {})
-        target.addView(option("Dark", "Appearance override is not available in this build yet.", false, false) {})
-        target.addView(label("System is the supported choice for this first build. You can revisit appearance settings as NITRO grows.", 12, muted, false)
-            .apply { setPadding(0, dp(14), 0, 0) })
+        target.addView(accentRow(), LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(12) })
+        target.addView(NitroUi.text(this, "Theme", 12f, palette.soft, medium = true).apply {
+            setPadding(dp(4), dp(2), 0, dp(8))
+        })
+        cityOption(
+            target,
+            "System", "Follows your phone's light or dark appearance.",
+            theme == NitroSetupPreferences.THEME_SYSTEM, NitroTints.controls
+        ) {
+            selectTheme(NitroSetupPreferences.THEME_SYSTEM)
+        }
+        cityOption(
+            target,
+            "Light", "Bright frosted glass with dark ink.",
+            theme == NitroSetupPreferences.THEME_LIGHT, NitroTints.weatherAmber
+        ) {
+            selectTheme(NitroSetupPreferences.THEME_LIGHT)
+        }
+        cityOption(
+            target,
+            "Dark", "Deep tinted glass for low light.",
+            theme == NitroSetupPreferences.THEME_DARK, NitroTints.weatherNight
+        ) {
+            selectTheme(NitroSetupPreferences.THEME_DARK)
+        }
+        note(target, "Theme applies immediately across every NITRO screen. You can change it later in Settings.")
+    }
+
+    private fun accentRow(): LinearLayout {
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            isBaselineAligned = false
+        }
+        NitroAccents.all.forEach { accent ->
+            val selected = accent.id == this.accent
+            val item = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_HORIZONTAL
+                isClickable = true
+                isFocusable = true
+                contentDescription = "Colour family ${accent.label}${if (selected) ", selected" else ""}"
+                background = NitroUi.rippleWrap(
+                    NitroUi.solid(this@NitroOnboardingActivity, Color.TRANSPARENT, 18),
+                    NitroUi.withAlpha(palette.ink, 34)
+                )
+                setPadding(dp(2), dp(6), dp(2), dp(4))
+                setOnClickListener {
+                    if (!selected) {
+                        if (NitroSetupPreferences.setAccent(this@NitroOnboardingActivity, accent.id)) {
+                            this@NitroOnboardingActivity.accent = accent.id
+                            saveDraft()
+                            recreate()
+                        } else {
+                            android.widget.Toast.makeText(
+                                this@NitroOnboardingActivity, "Couldn't save the colour family.",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                }
+                NitroMotion.press(this, scale = 0.88f)
+            }
+            val swatch = View(this).apply {
+                background = GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(accent.primary, accent.secondary)
+                ).apply {
+                    shape = GradientDrawable.OVAL
+                    setStroke(
+                        if (selected) dp(3) else dp(1),
+                        if (selected) Color.WHITE else NitroUi.argb(96, 255, 255, 255)
+                    )
+                }
+                if (selected) elevation = dpF(6f)
+            }
+            item.addView(swatch, LinearLayout.LayoutParams(dp(40), dp(40)))
+            item.addView(NitroUi.text(
+                this, accent.label, 10.5f, if (selected) palette.ink else palette.soft,
+                medium = selected, gravity = Gravity.CENTER
+            ).apply {
+                setPadding(0, dp(6), 0, 0)
+                maxLines = 1
+                ellipsize = TextUtils.TruncateAt.END
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            row.addView(item, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        return row
+    }
+
+    private fun selectTheme(value: String) {
+        if (theme == value) return
+        theme = value
+        // Persist the appearance mode without marking setup complete so the base
+        // activity re-attaches with the chosen light/dark configuration.
+        NitroSetupPreferences.setTheme(this, value)
+        saveDraft()
+        recreate()
     }
 
     private fun renderLayout(target: LinearLayout) {
-        target.addView(label("Choose your layout.", 30, ink, true))
-        target.addView(label("Decide how much space your apps should use.", 15, muted, false).apply {
-            setPadding(0, dp(8), 0, dp(25))
-        })
+        heading(
+            "Choose your layout.",
+            "Decide how much space your apps should use in the App library grid.",
+            target
+        )
+        val width = resources.configuration.screenWidthDp
         listOf(
-            Triple(NitroSetupPreferences.LAYOUT_MINIMAL, "More breathing room.", "Fewer columns and more open space."),
-            Triple(NitroSetupPreferences.LAYOUT_BALANCED, "A comfortable balance.", "A practical mix of app density and spacing."),
-            Triple(NitroSetupPreferences.LAYOUT_DENSE, "More apps at once.", "A denser grid for larger app collections.")
-        ).forEach { item ->
-            target.addView(option(item.first, item.second + " " + item.third, layout == item.first, true) {
-                layout = item.first
+            Triple(NitroSetupPreferences.LAYOUT_MINIMAL, "Minimal", "More breathing room. Fewer columns and larger icons."),
+            Triple(NitroSetupPreferences.LAYOUT_BALANCED, "Balanced", "A comfortable balance of density and spacing."),
+            Triple(NitroSetupPreferences.LAYOUT_DENSE, "Dense", "More apps at once on larger screens and wide layouts.")
+        ).forEach { (value, title, desc) ->
+            val columns = GridPolicy.columns(width, value)
+            cityOption(
+                target, title, "$desc · $columns columns at your current width.",
+                layout == value, NitroTints.clock
+            ) {
+                layout = value
                 saveDraft()
                 render()
-            })
+            }
         }
+        note(target, "The grid adapts to rotation, split-screen and display scaling.")
     }
 
     private fun renderIcons(target: LinearLayout) {
-        target.addView(label("Choose your icons.", 30, ink, true))
-        target.addView(label("Pick how app icons are presented.", 15, muted, false).apply {
-            setPadding(0, dp(8), 0, dp(25))
-        })
-        target.addView(option("Adaptive", "Use the app icon as provided by Android.", iconStyle == NitroSetupPreferences.ICON_ADAPTIVE, true) {
+        heading(
+            "Choose your icons.",
+            "Pick how installed app icons are presented on Home and in the App library.",
+            target
+        )
+        cityOption(
+            target, "Adaptive", "Use each app icon as provided by Android.",
+            iconStyle == NitroSetupPreferences.ICON_ADAPTIVE, NitroTints.camera
+        ) {
             iconStyle = NitroSetupPreferences.ICON_ADAPTIVE
             saveDraft()
             render()
-        })
-        target.addView(option("Circular", "Present app icons inside a circular mask.", iconStyle == NitroSetupPreferences.ICON_CIRCULAR, true) {
+        }
+        cityOption(
+            target, "Circular", "Present app icons inside a frosted circular mask.",
+            iconStyle == NitroSetupPreferences.ICON_CIRCULAR, NitroTints.phone
+        ) {
             iconStyle = NitroSetupPreferences.ICON_CIRCULAR
             saveDraft()
             render()
-        })
-        target.addView(option("Original", "Separate original-icon management is not available yet.", false, false) {})
+        }
+        note(target, "Icons belong to their apps. NITRO never redraws or replaces app artwork.")
     }
 
-    private fun renderClock(target: LinearLayout) {
-        target.addView(label("Choose your clock.", 30, ink, true))
-        target.addView(label("Choose the clock style for your Home Screen.", 15, muted, false).apply {
-            setPadding(0, dp(8), 0, dp(25))
-        })
-        val preview = LinearLayout(this).apply {
+    private fun renderWeather(target: LinearLayout) {
+        heading(
+            "Add live weather.",
+            "NITRO shows real conditions from Open-Meteo for a city you choose. It never asks for your device location.",
+            target
+        )
+        val card = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            background = rounded(raised, dp(18))
-            setPadding(dp(20), dp(28), dp(20), dp(28))
+            background = NitroUi.glass(this@NitroOnboardingActivity, darkTheme, NitroTints.weather, 0.3f, 28, 1.0f)
+            setPadding(dp(18), dp(16), dp(18), dp(16))
         }
-        preview.addView(label("10:45", 46, ink, true).apply { gravity = Gravity.CENTER })
-        preview.addView(label("Wednesday, 23 December", 13, muted, false).apply {
-            gravity = Gravity.CENTER
-            setPadding(0, dp(4), 0, 0)
-        })
-        target.addView(preview, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(16) })
-        target.addView(option("Digital", "A clean digital clock with system time formatting.", true, true) {})
-        target.addView(option("Classic", "Alternative clock faces are not available in this build yet.", false, false) {})
-        target.addView(option("Small", "Compact clock sizing is coming in a later build.", false, false) {})
+        val row = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        row.addView(NitroIconView(this).apply { icon = NitroIcon.PARTLY_CLOUDY; tint = palette.ink },
+            LinearLayout.LayoutParams(dp(34), dp(34)).apply { rightMargin = dp(12) })
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(NitroUi.text(this, weatherCityName ?: "No city chosen yet", 17f, palette.ink, medium = true))
+        texts.addView(NitroUi.text(
+            this,
+            if (weatherCityName == null) "Optional — you can add it later from the weather widget."
+            else "Live weather will appear on your Home widget.",
+            12.5f, palette.soft
+        ).apply { setPadding(0, dp(3), 0, 0) })
+        row.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        card.addView(row)
+        val choose = NitroUi.pillButton(
+            this, darkTheme, palette,
+            if (weatherCityName == null) "Choose a city" else "Change city",
+            primary = false, tint = NitroTints.weather
+        ) { openCityPicker() }
+        card.addView(choose, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
+        ).apply { topMargin = dp(14) })
+        target.addView(card, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(14) })
+        note(target, "Weather needs an internet connection to update. NITRO keeps the last forecast available offline. No location permission is requested.")
     }
 
     private fun renderReview(target: LinearLayout) {
-        target.addView(label("Your NITRO is ready.", 30, ink, true))
-        target.addView(label("Review your choices before entering your new Home Screen.", 15, muted, false)
-            .apply { setPadding(0, dp(8), 0, dp(24)) })
+        heading(
+            "Your NITRO is ready.",
+            "Review your choices before entering your new Home Screen.",
+            target
+        )
         val summary = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = rounded(raised, dp(18))
-            setPadding(dp(17), dp(8), dp(17), dp(8))
+            background = NitroUi.glass(this@NitroOnboardingActivity, darkTheme, wallpaperTint, 0.28f, 28, 1.0f)
+            setPadding(dp(18), dp(6), dp(18), dp(6))
         }
+        summary.addView(summaryRow("Colour family", NitroAccents.find(accent).label))
         summary.addView(summaryRow("Appearance", theme))
         summary.addView(summaryRow("Home layout", layout))
         summary.addView(summaryRow("Icons", iconStyle))
-        summary.addView(summaryRow("Clock", clockStyle))
-        target.addView(summary)
-        target.addView(label("You can change supported settings later. NITRO will not silently move or delete your apps.", 12, muted, false)
-            .apply { setPadding(0, dp(16), 0, 0) })
+        summary.addView(summaryRow("Weather city", weatherCityName ?: "Not set"))
+        target.addView(summary, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(14) })
+        note(target, "You can change all of these later in NITRO Settings. NITRO will not silently move or delete your apps.")
+        val buildLabel = "NITRO Mobile · ${BuildConfig.VERSION_NAME}" + if (BuildConfig.DEBUG) " · debug build" else ""
+        target.addView(NitroUi.text(this, buildLabel, 11.5f, palette.faint, gravity = Gravity.CENTER).apply {
+            setPadding(0, dp(10), 0, 0)
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
     }
 
-    private fun option(title: String, description: String, selected: Boolean, enabled: Boolean, onClick: () -> Unit) =
-        LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = rounded(if (selected) surface else raised, dp(14))
-            setPadding(dp(16), dp(15), dp(16), dp(15))
-            alpha = if (enabled) 1f else 0.48f
-            isClickable = enabled
-            isFocusable = enabled
-            if (enabled) setOnClickListener { onClick() }
-            addView(label(title, 16, ink, true))
-            addView(label(description, 12, muted, false).apply { setPadding(0, dp(5), 0, 0) })
-            if (selected) addView(label("SELECTED", 10, ink, true).apply { setPadding(0, dp(8), 0, 0) })
-            if (!enabled) addView(label("NOT AVAILABLE YET", 9, muted, true).apply { setPadding(0, dp(8), 0, 0) })
-        }.also { view ->
-            view.layoutParams = LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = dp(10) }
-            view.contentDescription = "$title. $description" + if (selected) ". Selected." else ""
-        }
+    private fun note(target: LinearLayout, message: String) {
+        target.addView(NitroUi.text(this, message, 12f, palette.soft).apply {
+            setPadding(dp(4), dp(4), dp(4), dp(4))
+            setLineSpacing(dpF(2.5f), 1f)
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+    }
 
-    private fun summaryRow(title: String, value: String) = LinearLayout(this).apply {
+    private fun cityOption(
+        target: LinearLayout,
+        title: String,
+        description: String,
+        selected: Boolean,
+        tint: Int,
+        onClick: () -> Unit
+    ) {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = NitroUi.rippleWrap(
+                if (selected) {
+                    NitroUi.glass(this@NitroOnboardingActivity, darkTheme, tint, 0.5f, 26, 1.08f,
+                        stroke = NitroUi.withAlpha(palette.ink, 150))
+                } else {
+                    NitroUi.glass(this@NitroOnboardingActivity, darkTheme, null, 0f, 26, 0.9f)
+                },
+                NitroUi.withAlpha(palette.ink, 36)
+            )
+            setPadding(dp(18), dp(15), dp(16), dp(15))
+            isClickable = true
+            isFocusable = true
+            contentDescription = "$title. $description" + if (selected) " Selected." else ""
+            setOnClickListener { onClick() }
+            NitroMotion.press(this, scale = 0.975f)
+        }
+        val texts = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(NitroUi.text(this, title, 17f, palette.ink, medium = true))
+        texts.addView(NitroUi.text(this, description, 12.5f, palette.soft).apply {
+            setPadding(0, dp(4), 0, 0)
+            setLineSpacing(dpF(2f), 1f)
+        })
+        card.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+            rightMargin = dp(10)
+        })
+        val marker = FrameLayout(this).apply {
+            background = if (selected) NitroUi.solid(this@NitroOnboardingActivity, palette.ink, 14)
+            else NitroUi.solid(this@NitroOnboardingActivity, Color.TRANSPARENT, 14,
+                NitroUi.withAlpha(palette.ink, 90))
+        }
+        if (selected) {
+            marker.addView(NitroIconView(this).apply { icon = NitroIcon.CHECK; this.tint = palette.onAccent },
+                FrameLayout.LayoutParams(dp(18), dp(18), Gravity.CENTER))
+        }
+        card.addView(marker, LinearLayout.LayoutParams(dp(28), dp(28)))
+        target.addView(card, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = dp(10) })
+    }
+
+    private fun summaryRow(title: String, value: String): LinearLayout = LinearLayout(this).apply {
         orientation = LinearLayout.HORIZONTAL
         gravity = Gravity.CENTER_VERTICAL
-        setPadding(0, dp(12), 0, dp(12))
-        addView(label(title, 13, muted, false), LinearLayout.LayoutParams(0, -2, 1f))
-        addView(label(value, 14, ink, true))
+        setPadding(0, dp(13), 0, dp(13))
+        addView(NitroUi.text(this@NitroOnboardingActivity, title, 13.5f, palette.soft),
+            LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        addView(NitroUi.text(this@NitroOnboardingActivity, value, 14.5f, palette.ink, medium = true).apply {
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        })
+    }
+
+    private fun openCityPicker() {
+        startActivityForResult(Intent(this, NitroWeatherCityActivity::class.java), REQUEST_CITY)
+    }
+
+    @Deprecated("Activity result for the weather city picker")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        @Suppress("DEPRECATION")
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == REQUEST_CITY) {
+            weatherCityName = NitroHomeStore.city(this)?.displayName()
+            render()
+        }
     }
 
     private fun saveDraft() {
@@ -242,6 +555,7 @@ class NitroOnboardingActivity : Activity() {
             .putString("draft_theme", theme)
             .putString("draft_layout", layout)
             .putString("draft_icon_style", iconStyle)
+            .putString("draft_accent", accent)
             .commit()
     }
 
@@ -249,61 +563,41 @@ class NitroOnboardingActivity : Activity() {
         theme = NitroSetupPreferences.THEME_SYSTEM
         layout = NitroSetupPreferences.LAYOUT_BALANCED
         iconStyle = NitroSetupPreferences.ICON_ADAPTIVE
-        clockStyle = NitroSetupPreferences.CLOCK_DIGITAL
+        accent = NitroAccents.DEFAULT
+        NitroSetupPreferences.setAccent(this, accent)
         finishSetup()
     }
 
     private fun finishSetup() {
-        val saved = NitroSetupPreferences.complete(this, theme, layout, iconStyle, clockStyle)
+        val saved = NitroSetupPreferences.complete(
+            this, theme, layout, iconStyle, NitroSetupPreferences.CLOCK_DIGITAL
+        )
         if (!saved) {
-            android.widget.Toast.makeText(this, "NITRO couldn't save your setup. Please try again.", android.widget.Toast.LENGTH_LONG).show()
+            android.widget.Toast.makeText(
+                this, "NITRO couldn't save your setup. Please try again.",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
             return
         }
         openHome()
     }
 
     private fun openHome() {
-        startActivity(Intent(this, NitroHomeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK))
+        startActivity(
+            Intent(this, NitroHomeActivity::class.java)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_NEW_TASK)
+        )
         finish()
     }
 
-    private fun secondaryButton(text: String, action: () -> Unit) = button(text, false, action)
-    private fun primaryButton(text: String, action: () -> Unit) = button(text, true, action)
-
-    private fun button(text: String, primary: Boolean, action: () -> Unit) = TextView(this).apply {
-        this.text = text
-        gravity = Gravity.CENTER
-        textSize = 14f
-        typeface = Typeface.create("sans-serif-medium", Typeface.BOLD)
-        setTextColor(if (primary) canvas else ink)
-        background = rounded(if (primary) ink else raised, dp(14))
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { action() }
+    companion object {
+        private const val KEY_STEP = "step"
+        private const val STEP_APPEARANCE = 0
+        private const val STEP_LAYOUT = 1
+        private const val STEP_ICONS = 2
+        private const val STEP_WEATHER = 3
+        private const val LAST_STEP = 4
+        private const val TOTAL_STEPS = 5
+        private const val REQUEST_CITY = 4201
     }
-
-    private fun action(text: String, action: () -> Unit) = TextView(this).apply {
-        this.text = text
-        textSize = 13f
-        setTextColor(ink)
-        setPadding(dp(12), dp(10), 0, dp(10))
-        isClickable = true
-        isFocusable = true
-        setOnClickListener { action() }
-    }
-
-    private fun label(value: String, size: Int, color: Int, bold: Boolean) = TextView(this).apply {
-        text = value
-        textSize = size.toFloat()
-        setTextColor(color)
-        typeface = if (bold) Typeface.create("sans-serif-medium", Typeface.BOLD) else Typeface.create("sans-serif", Typeface.NORMAL)
-    }
-
-    private fun rounded(color: Int, radius: Int) = GradientDrawable().apply {
-        setColor(color)
-        cornerRadius = radius.toFloat()
-        setStroke(dp(1), outline)
-    }
-
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 }

@@ -1,36 +1,146 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+
+    <!-- Live weather only. NITRO never requests device location. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Placing calls from the NITRO dialer after the user grants Phone permission. -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+
+    <!-- Calling is an optional extra: tablets and Wi-Fi-only devices can still
+         install NITRO as a launcher, weather and app-library app. Without this
+         declaration Android treats CALL_PHONE as an implied *required* telephony
+         feature and blocks installation on non-phone devices. -->
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+    <!-- NITRO also runs on Android TV / Google TV boxes and as a launcher on tablets.
+         Neither a touchscreen nor the Leanback framework is mandatory. -->
+    <uses-feature android:name="android.software.leanback" android:required="false" />
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+
+    <!-- Package visibility for the glass launcher, dock shortcuts and app library. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="smsto" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SHOW_ALARMS" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DIAL" />
+            <data android:scheme="tel" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="false"
+        android:banner="@drawable/nitro_tv_banner"
         android:icon="@drawable/nitro_launcher_icon"
         android:roundIcon="@drawable/nitro_launcher_icon"
         android:label="Nitro OS"
         android:theme="@style/AppTheme"
         android:usesCleartextTraffic="false">
-        <activity android:name=".NitroOnboardingActivity" android:exported="false" />
-        <activity android:name=".RuntimeResearchActivity" android:exported="false" />
-        <activity android:name=".DeviceInsightActivity" android:exported="false" />
-        <activity android:name=".NitroHomeActivity" android:exported="true">
+
+        <activity
+            android:name=".NitroOnboardingActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".NitroHomeActivity"
+            android:exported="true"
+            android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
-        <activity android:name=".MainActivity" android:exported="true">
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <service
-            android:name=".NitroMediaSessionListener"
-            android:label="Nitro notification access for media and activity cards"
-            android:exported="false"
-            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+
+        <!-- Android TV / Google TV entry point. MainActivity and NitroHomeActivity route
+             here automatically on television devices, so the touch onboarding never runs. -->
+        <activity
+            android:name=".NitroTvActivity"
+            android:banner="@drawable/nitro_tv_banner"
+            android:exported="true"
+            android:label="Nitro OS"
+            android:launchMode="singleTask"
+            android:screenOrientation="landscape">
             <intent-filter>
-                <action android:name="android.service.notification.NotificationListenerService" />
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".NitroLibraryActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".NitroSettingsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".NitroWeatherCityActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".NitroDialerActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="tel" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <activity
+            android:name=".NitroCallActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTop"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:turnScreenOn="true" />
+
+        <!-- Bound by Android Telecom only while NITRO holds the default-dialer role. -->
+        <service
+            android:name=".NitroInCallService"
+            android:exported="true"
+            android:label="NITRO call screen"
+            android:permission="android.permission.BIND_INCALL_SERVICE">
+            <meta-data
+                android:name="android.telecom.IN_CALL_SERVICE_UI"
+                android:value="true" />
+            <intent-filter>
+                <action android:name="android.telecom.InCallService" />
             </intent-filter>
         </service>
     </application>

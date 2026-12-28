@@ -7,8 +7,9 @@ val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: ""
 val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: ""
 val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD") ?: ""
-val buildVersionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 4
-val buildVersionName = System.getenv("VERSION_NAME") ?: "0.3.0-remaster"
+val buildVersionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 5
+val buildVersionName = System.getenv("VERSION_NAME") ?: "0.3.1-remaster"
+val robolectricDepsDir = System.getenv("NITRO_ROBOLECTRIC_DEPS")?.trim()
 
 android {
     namespace = "dev.nitroos"
@@ -48,6 +49,28 @@ android {
         }
     }
 
+    // Separate, honestly-labelled artifacts per platform:
+    //  mobile      - phone/tablet app (also carries the TV screen + redirect)
+    //  tvlauncher  - TV-only glass launcher (HOME + LEANBACK, no phone/dialer parts)
+    //  tvos        - TV-only OS-style shell preview (still an app, not firmware)
+    flavorDimensions += "platform"
+    productFlavors {
+        create("mobile") {
+            dimension = "platform"
+            buildConfigField("String", "EDITION", "\"mobile\"")
+        }
+        create("tvlauncher") {
+            dimension = "platform"
+            buildConfigField("String", "EDITION", "\"tvlauncher\"")
+            versionNameSuffix = "-tvlauncher"
+        }
+        create("tvos") {
+            dimension = "platform"
+            buildConfigField("String", "EDITION", "\"tvos\"")
+            versionNameSuffix = "-tv-os-preview"
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -56,10 +79,25 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all { test ->
+                // Local/offline runs can point Robolectric at a pre-downloaded
+                // android-all-instrumented jar instead of fetching from Maven Central.
+                if (!robolectricDepsDir.isNullOrEmpty()) {
+                    test.systemProperty("robolectric.offline", "true")
+                    test.systemProperty("robolectric.dependency.dir", robolectricDepsDir)
+                }
+            }
+        }
+    }
 }
 
 dependencies {
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16.1")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:rules:1.6.1")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")

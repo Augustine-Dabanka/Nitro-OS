@@ -94,6 +94,11 @@ abstract class NitroBaseActivity : Activity() {
     protected fun applyBarIcons() {
         val dark = NitroTheme.isDark(this)
         if (Build.VERSION.SDK_INT >= 30) {
+            // PhoneWindow.getInsetsController() dereferences its decor view, which does not
+            // exist yet when onCreate() calls this through configureWindow() (before
+            // setContentView). That threw a NullPointerException and closed every screen
+            // instantly on Android 11+. Touch decorView first so the decor is installed.
+            window.decorView
             val controller = window.insetsController ?: return
             val mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
                 WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS

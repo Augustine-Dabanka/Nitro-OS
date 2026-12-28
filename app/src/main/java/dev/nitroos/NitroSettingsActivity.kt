@@ -95,7 +95,12 @@ class NitroSettingsActivity : NitroBaseActivity() {
             LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(8) })
         val titles = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         titles.addView(NitroUi.text(this, "Settings", 22f, palette.ink, medium = true))
-        titles.addView(NitroUi.text(this, "Appearance, Home and default apps", 12f, palette.soft).apply {
+        titles.addView(NitroUi.text(
+            this,
+            if (NitroEdition.isTvOnly) "Appearance, TV library and default apps"
+            else "Appearance, Home and default apps",
+            12f, palette.soft
+        ).apply {
             setPadding(0, dp(2), 0, 0)
         })
         top.addView(titles, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -124,8 +129,12 @@ class NitroSettingsActivity : NitroBaseActivity() {
         val previousScroll = scrollView.scrollY
         content.removeAllViews()
         renderAppearance()
-        renderHomeAndLibrary()
-        renderWidgets()
+        if (NitroEdition.isTvOnly) {
+            renderTvLibrary()
+        } else {
+            renderHomeAndLibrary()
+            renderWidgets()
+        }
         renderWeather()
         renderDefaultApps()
         renderAbout()
@@ -323,6 +332,25 @@ class NitroSettingsActivity : NitroBaseActivity() {
         cardNote(card, "Pin, hide or open app info by long-pressing any app on Home or in the App library. Hidden apps can always be restored here.")
     }
 
+    /** TV editions have no grid/grid-density or phone widget stack, only the TV app library. */
+    private fun renderTvLibrary() {
+        val card = sectionCard("APPS ON THIS TV")
+        cardTitle(card, "Hidden apps")
+        val hidden = NitroHomeStore.hidden(this)
+        card.addView(NitroUi.text(
+            this,
+            if (hidden.isEmpty()) "Every installed TV app is visible." else "${hidden.size} hidden from NITRO",
+            13f, palette.ink, medium = true
+        ).apply { setPadding(dp(2), dp(2), 0, 0) })
+        if (hidden.isNotEmpty()) {
+            card.addView(NitroUi.pillButton(this, darkTheme, palette, "Restore hidden apps") {
+                if (NitroHomeStore.clearHidden(this)) renderContent()
+                else toast("Couldn't restore hidden apps.")
+            }, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)).apply { topMargin = dp(10) })
+        }
+        cardNote(card, "NITRO TV shows the apps Android exposes to the TV launcher. Hidden apps can always be restored here.")
+    }
+
     private fun renderWidgets() {
         val card = sectionCard("HOME WIDGETS", NitroTints.controls)
         cardTitle(card, "Widgets")
@@ -372,8 +400,9 @@ class NitroSettingsActivity : NitroBaseActivity() {
     }
 
     private fun renderDefaultApps() {
+        val tvOnly = NitroEdition.isTvOnly
         val card = sectionCard("DEFAULT APPS")
-        cardTitle(card, "Roles on this phone")
+        cardTitle(card, if (tvOnly) "Roles on this TV" else "Roles on this phone")
         cardNote(card, "Android grants these roles. You can change or remove them at any time in Android settings.", top = 2)
 
         val homeDefault = NitroHostControls.isDefaultHome(this)
@@ -384,26 +413,33 @@ class NitroSettingsActivity : NitroBaseActivity() {
             NitroTints.clock
         ) {
             if (homeDefault) {
-                safeStart(Intent(this@NitroSettingsActivity, NitroHomeActivity::class.java))
+                safeStart(Intent(
+                    this@NitroSettingsActivity,
+                    if (tvOnly) NitroTvActivity::class.java else NitroHomeActivity::class.java
+                ))
             } else {
                 NitroHostControls.requestRole(this, RoleManager.ROLE_HOME)
                     .onFailure { toast(it.message ?: "This device didn't offer the Home role.") }
             }
         }
 
-        val dialerDefault = NitroHostControls.isDefaultDialer(this)
-        roleRow(
-            card, "Phone app",
-            if (dialerDefault) "NITRO is your default phone app. Incoming calls open the NITRO call screen."
-            else "Not set. Incoming calls stay with your current phone app; the NITRO dialer still places calls.",
-            if (dialerDefault) "Open Phone" else "Set default",
-            NitroTints.phone
-        ) {
-            if (dialerDefault) {
-                safeStart(Intent(this@NitroSettingsActivity, NitroDialerActivity::class.java))
-            } else {
-                NitroHostControls.requestRole(this, RoleManager.ROLE_DIALER)
-                    .onFailure { toast(it.message ?: "This device didn't offer the phone role.") }
+        // TV editions ship without the dialer, call screen or InCallService, so the
+        // phone-role row must not be offered there.
+        if (!tvOnly) {
+            val dialerDefault = NitroHostControls.isDefaultDialer(this)
+            roleRow(
+                card, "Phone app",
+                if (dialerDefault) "NITRO is your default phone app. Incoming calls open the NITRO call screen."
+                else "Not set. Incoming calls stay with your current phone app; the NITRO dialer still places calls.",
+                if (dialerDefault) "Open Phone" else "Set default",
+                NitroTints.phone
+            ) {
+                if (dialerDefault) {
+                    safeStart(Intent(this@NitroSettingsActivity, NitroDialerActivity::class.java))
+                } else {
+                    NitroHostControls.requestRole(this, RoleManager.ROLE_DIALER)
+                        .onFailure { toast(it.message ?: "This device didn't offer the phone role.") }
+                }
             }
         }
     }
@@ -438,20 +474,34 @@ class NitroSettingsActivity : NitroBaseActivity() {
 
     private fun renderAbout() {
         val card = sectionCard("ABOUT", null)
-        cardTitle(card, "NITRO Mobile")
+        cardTitle(card, NitroEdition.productName)
         val buildLabel = BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ") · " +
             if (BuildConfig.DEBUG) "debug build" else "release build"
         card.addView(NitroUi.text(this, buildLabel, 13f, palette.ink, medium = true).apply {
             setPadding(dp(2), dp(2), 0, 0)
         })
+        card.addView(NitroUi.text(this, "Edition: ${BuildConfig.EDITION}", 12f, palette.soft).apply {
+            setPadding(dp(2), dp(4), 0, 0)
+        })
         val device = "${Build.MANUFACTURER.trim().replaceFirstChar { it.uppercase() }} ${Build.MODEL} · Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
         card.addView(NitroUi.text(this, device, 12f, palette.soft).apply {
-            setPadding(dp(2), dp(6), 0, 0)
+            setPadding(dp(2), dp(3), 0, 0)
         })
         card.addView(NitroUi.text(this, "Package: $packageName", 12f, palette.soft).apply {
             setPadding(dp(2), dp(3), 0, 0)
         })
-        cardNote(card, "This remaster is built from source with honest host integration. Protected controls open Android's own surfaces, and device-only paths such as role prompts, incoming calls, flashlight and brightness must be verified on a real phone.", top = 10)
+        cardNote(
+            card,
+            if (NitroEdition.isTvOnly) {
+                "NITRO TV is an app shell that runs on Android TV, not a ROM or firmware replacement. " +
+                    "Protected controls open Android TV's own surfaces, and device-only paths such as D-pad focus, " +
+                    "Home-role prompts and quick controls must be verified on a real TV or box."
+            } else {
+                "This remaster is built from source with honest host integration. Protected controls open Android's own surfaces, " +
+                    "and device-only paths such as role prompts, incoming calls, flashlight and brightness must be verified on a real phone."
+            },
+            top = 10
+        )
         val row = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             isBaselineAligned = false

@@ -9,7 +9,7 @@ concurrency:
 
 on:
   push:
-    branches: [ main, investigation/android-startup-smoke-tests, fix/android-apk-release-mainline ]
+    branches: [ main, remaster/glass-launcher, investigation/android-startup-smoke-tests, fix/android-apk-release-mainline ]
   pull_request:
     branches: [ main ]
   schedule:
@@ -42,14 +42,14 @@ jobs:
         with:
           gradle-version: "8.9"
       - name: Run Android unit tests
-        run: gradle testDebugUnitTest
-      - name: Build debug APK
-        run: gradle assembleDebug
-      - name: Upload debug APK
+        run: gradle testMobileDebugUnitTest testTvlauncherDebugUnitTest testTvosDebugUnitTest
+      - name: Build debug APKs (mobile, TV Launcher, TV OS Experience preview)
+        run: gradle assembleMobileDebug assembleTvlauncherDebug assembleTvosDebug
+      - name: Upload debug APKs
         uses: actions/upload-artifact@v4
         with:
           name: nitro-android-apk-${{ github.run_number }}
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: app/build/outputs/apk/*/debug/*.apk
           if-no-files-found: error
           retention-days: 30
 
@@ -115,7 +115,7 @@ jobs:
           "$ANDROID_HOME/platform-tools/adb" -s emulator-5554 shell settings put global window_animation_scale 0
           "$ANDROID_HOME/platform-tools/adb" -s emulator-5554 shell settings put global transition_animation_scale 0
           "$ANDROID_HOME/platform-tools/adb" -s emulator-5554 shell settings put global animator_duration_scale 0
-          if gradle connectedDebugAndroidTest --no-daemon --stacktrace; then
+          if gradle connectedMobileDebugAndroidTest --no-daemon --stacktrace; then
             echo "status=passed" >> "$GITHUB_OUTPUT"
             echo "## API 35 emulator: passed" >> "$GITHUB_STEP_SUMMARY"
           else
@@ -156,24 +156,29 @@ jobs:
         with:
           name: nitro-android-apk-${{ github.run_number }}
           path: release
+          merge-multiple: true
       - name: Publish rolling Android CI prerelease
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
-          name: Latest NITRO Android APK (CI prerelease)
+          name: Latest NITRO Android preview builds (CI prerelease)
           prerelease: true
           make_latest: false
           draft: false
           overwrite_files: true
-          files: release/app-debug.apk
+          files: release/*.apk
           body: |
-            Automated NITRO Android CI prerelease.
+            Automated NITRO Android CI prerelease with separate builds per platform.
+
+            - `app-mobile-debug.apk`: phone/tablet NITRO Mobile (also redirects to the TV screen on television devices)
+            - `app-tvlauncher-debug.apk`: TV-only NITRO TV Launcher (HOME + Leanback, no phone/dialer components)
+            - `app-tvos-debug.apk`: TV-only NITRO TV OS Experience preview (an OS-style app shell, NOT firmware/ROM)
 
             - Unit tests: passed
             - Debug APK compilation: passed
-            - API 35 emulator: ${{ needs.emulator.outputs.status }}
-            - Physical Galaxy A16 / Galaxy Tab S7 verification: not performed by CI.
+            - API 35 phone emulator (mobile variant): ${{ needs.emulator.outputs.status }}
+            - Physical Galaxy A16 / Galaxy Tab S7 / Android TV verification: not performed by CI.
 
-            This is a CI prerelease, not a stable device-verified release. If emulator infrastructure was unavailable, startup instrumentation did not run.
+            This is a CI prerelease, not a stable device-verified release. TV builds are labeled previews. If emulator infrastructure was unavailable, startup instrumentation did not run.
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

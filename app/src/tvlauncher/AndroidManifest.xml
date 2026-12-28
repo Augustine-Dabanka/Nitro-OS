@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!-- TV Launcher edition: TV hardware required, phone/dialer components removed. -->
+    <uses-permission
+        android:name="android.permission.CALL_PHONE"
+        tools:node="remove" />
+
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="true"
+        tools:replace="android:required" />
+    <uses-feature
+        android:name="android.hardware.touchscreen"
+        android:required="false" />
+    <uses-feature
+        android:name="android.hardware.telephony"
+        android:required="false" />
+
+    <application
+        android:label="NITRO TV Launcher"
+        tools:replace="android:label">
+        <!-- No touch-first companion hub, phone Home or dialer in the TV build. -->
+        <activity
+            android:name=".MainActivity"
+            tools:node="remove" />
+        <activity
+            android:name=".NitroHomeActivity"
+            tools:node="remove" />
+        <activity
+            android:name=".NitroDialerActivity"
+            tools:node="remove" />
+        <activity
+            android:name=".NitroCallActivity"
+            tools:node="remove" />
+        <service
+            android:name=".NitroInCallService"
+            tools:node="remove" />
+
+        <!-- NITRO TV itself owns the HOME role on TV. -->
+        <activity
+            android:name=".NitroTvActivity"
+            android:label="NITRO TV Launcher"
+            tools:replace="android:label">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

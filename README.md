@@ -1,18 +1,29 @@
 # NITRO
 
-## Latest: NITRO Glass Remaster 0.3.0
+## Latest: NITRO Glass Remaster 0.3.1
 
-- **Android phone / tablet / Android TV / Google TV / TV boxes:** `NITRO-Mobile-0.3.0-remaster-release.apk` — one release-signed APK containing glass Home, the Dynamic Island-style capsule, Magic Portal, native Kotlin motion engine, and the new D-pad **NITRO TV** launcher. Android 8.0+.
-- **SHA-256:** `2265C1391406053534FC2F405EB0CE5C5979F0F213AE0E17EC425D1C70A2EF54`
-- **Install everything guide:** [docs/INSTALL_AND_DEVICE_GUIDE.md](docs/INSTALL_AND_DEVICE_GUIDE.md) — phone/tablet steps, TV remote map, honest PC status, and what “NITRO is a launcher, not an OS” means.
-- **Build status:** 47/47 unit tests pass; v2 signature, zipalign and manifest badging verified; **not yet tested on physical hardware** (no device attached).
-- **PC (Windows/macOS/Linux):** source and glass UI are in `desktop/`, but there is **no PC installer yet** — the Tauri 2.13.1 Rust build script currently crashes with `STATUS_ACCESS_VIOLATION` on the build machine. No unverified PC download is offered.
+Three separately built, release-signed Android editions — one file per platform — plus an honest PC status. All three share package `dev.nitroos`, versionCode `5`, and the same release signing key, so installing one replaces whichever NITRO edition is already on that device (preferences are kept).
+
+| Platform | Download | Edition | SHA-256 |
+|---|---|---|---|
+| Android phones & tablets | `NITRO-Mobile-0.3.1-remaster-release.apk` (830,449 bytes) | `0.3.1-remaster` | `6D2D5907EE7C96B17754815AE3BD04FAA0F10219F2A975874E59302902F01D47` |
+| Android TV / Google TV | `NITRO-TV-Launcher-0.3.1-release.apk` (830,013 bytes) | `0.3.1-remaster-tvlauncher` | `36355EA79502FBDD8626A2B848528ED2CFE614F3C4AA7E3B6A41100E9BCD795C` |
+| Android TV / Google TV (preview) | `NITRO-TV-OS-Experience-0.3.1-preview.apk` (830,021 bytes) | `0.3.1-remaster-tv-os-preview` | `D2D011112BDB04ED36DDBC3D90887A4F31D27FA52828C96825E913F2EF5DB36A` |
+| Windows / macOS / Linux | — | PC companion in development | no build published |
+
+- **What 0.3.1 fixes:** the instant close reported on 0.3.0. `applyBarIcons()` read `window.insetsController` before the window had a decor view; on Android 11+ `PhoneWindow.getInsetsController()` then dereferenced a null decor during `onCreate()`. Fixed in `app/src/main/java/dev/nitroos/NitroUi.kt`; Robolectric API 35 startup tests now render every entry screen and pass on all three editions.
+- **TV editions:** **NITRO TV Launcher** is the everyday D-pad launcher. **NITRO TV OS Experience** is an OS-style shell **preview** with a one-time welcome and immersive presentation — still an Android app on Android TV, not a ROM, firmware or kernel. Both TV APKs are TV-only: no phone/dialer components and no `CALL_PHONE` permission.
+- **Download center:** run `node site/server.cjs` from the repo root and open `http://127.0.0.1:8791` for per-platform cards, SHA-256 checks computed from the files on disk, a guides viewer and an interactive browser preview.
+- **Guides:** [Install & Device Guide](docs/INSTALL_AND_DEVICE_GUIDE.md) · [TV Install, Debloat & webOS Guide](docs/TV_INSTALL_DEBLOAT_GUIDE.md) · [0.3.1 Release Notes](docs/NITRO_0_3_1_RELEASE_NOTES.md)
+- **Build status:** unit tests — mobile 53/53 passed (1 TV-only test skipped), TV Launcher 48/48, TV OS preview 48/48; v2 signature, zipalign and manifest badging verified; **not yet tested on physical hardware** (no phone, tablet or TV attached to the build machine).
+- **Launcher or OS?** Today NITRO is a glass-led **launcher and app suite** on Android plus a PC companion in development — "OS" is the brand and design language. A real standalone NITRO OS (own kernel/system image, drivers, updater, security model) is a separate, later programme; see [docs/NITRO_0_3_1_RELEASE_NOTES.md](docs/NITRO_0_3_1_RELEASE_NOTES.md).
+- **PC (Windows/macOS/Linux):** source and glass UI are in `desktop/`, but there is **no PC installer yet** — the Tauri Rust build script crashes with `STATUS_ACCESS_VIOLATION` on the build machine and no MSVC linker is installed. No unverified PC download is offered.
 
 ## Android APK downloads
 
 **CI builds:** [View NITRO Android APK releases](https://github.com/Augustine-Dabanka/Nitro-OS/releases)
 
-The Android CI pipeline publishes a downloadable APK prerelease when Android unit tests and APK compilation pass. API 35 emulator startup runs independently: if the hosted emulator cannot boot within the timeout, that infrastructure limitation is recorded and the APK build can still be published. If the emulator boots and instrumentation tests fail, publication is blocked. CI prereleases are not stable or physical-device-verified releases.
+The Android CI pipeline publishes a downloadable prerelease of three debug APKs (mobile, tvlauncher, tvos) when unit tests and APK compilation pass. API 35 emulator startup (mobile variant) runs independently: if the hosted emulator cannot boot within the timeout, that infrastructure limitation is recorded and the APK build can still be published. If the emulator boots and instrumentation tests fail, publication is blocked. CI prereleases are debug-signed and not stable or physical-device-verified releases.
 
 
 **NITRO is evolving into a cross-device launcher experience.** The immediate desktop milestone is a native-feeling PC launcher that runs on top of an existing host operating system. It is an application, not a Linux distribution, replacement OS, or firmware image.

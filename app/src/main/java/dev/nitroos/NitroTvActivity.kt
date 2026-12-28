@@ -2,12 +2,14 @@ package dev.nitroos
 
 import android.content.Context
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -15,6 +17,9 @@ import android.text.TextUtils
 import android.text.format.DateFormat
 import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.ImageView
@@ -113,6 +118,8 @@ class NitroTvActivity : NitroBaseActivity() {
     private val controlTiles = mutableListOf<View>()
     private val controlUpdaters = mutableListOf<() -> Unit>()
     private val dockTiles = mutableListOf<View>()
+    private var welcomeLayer: View? = null
+    private var welcomeButton: View? = null
 
     private var apps: List<NitroApp> = emptyList()
     private var appsLoading = false
@@ -150,12 +157,148 @@ class NitroTvActivity : NitroBaseActivity() {
         wallpaperTint = backdrop.tint
         appliedThemeSignature = NitroTheme.signature(this)
         buildRoot(backdrop)
+        applyShellPresentation()
+        maybeShowTvOsWelcome()
         updateClock()
         refreshWeather(force = false)
         loadApps()
         overlay.postDelayed({
-            if (!isFinishing && currentFocus == null) dockTiles.firstOrNull()?.requestFocus()
+            if (isFinishing) return@postDelayed
+            val welcome = welcomeButton
+            if (welcome != null) {
+                if (!welcome.hasFocus()) welcome.requestFocus()
+            } else if (welcomeLayer == null && currentFocus == null) {
+                dockTiles.firstOrNull()?.requestFocus()
+            }
         }, 700L)
+    }
+
+    // -------------------------------------------------------------------------
+    // TV OS shell presentation (tvos edition only)
+    // -------------------------------------------------------------------------
+
+    /**
+     * Only the NITRO TV OS Experience build asks for an edge-to-edge, chrome-free
+     * presentation. The launcher and mobile builds keep the normal Android TV frame.
+     */
+    private fun applyShellPresentation() {
+        if (!NitroEdition.isTvOs) return
+        if (Build.VERSION.SDK_INT >= 30) {
+            window.setDecorFitsSystemWindows(false)
+            window.insetsController?.let { controller ->
+                controller.hide(WindowInsets.Type.systemBars())
+                controller.systemBarsBehavior = WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            window.decorView.systemUiVisibility =
+                View.SYSTEM_UI_FLAG_LAYOUT_STABLE or
+                    View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+                    View.SYSTEM_UI_FLAG_FULLSCREEN or
+                    View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+                    View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        }
+    }
+
+    private fun maybeShowTvOsWelcome() {
+        if (!NitroEdition.isTvOs) return
+        val prefs = getSharedPreferences(TV_SHELL_PREFS, MODE_PRIVATE)
+        if (prefs.getBoolean(KEY_WELCOME_SEEN, false)) return
+        showTvOsWelcome(prefs)
+    }
+
+    /**
+     * One-time, D-pad-focusable welcome for the TV OS Experience preview. It states
+     * plainly that this is an app shell, not firmware, and blocks the launcher
+     * behind it from stealing remote focus until the viewer dismisses it.
+     */
+    private fun showTvOsWelcome(prefs: SharedPreferences) {
+        if (welcomeLayer != null || isFinishing) return
+        val host = findViewById<ViewGroup>(android.R.id.content) ?: return
+        val shellPalette = NitroAccents.apply(NitroPalettes.dark, NitroAccents.current(this))
+        val scrim = FrameLayout(this).apply {
+            setBackgroundColor(NitroUi.argb(226, 6, 7, 12))
+            isClickable = true
+            isFocusable = true
+            setPadding(dp(48), dp(30), dp(48), dp(30))
+            contentDescription = "NITRO TV OS Experience preview welcome"
+        }
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            background = NitroUi.glass(this@NitroTvActivity, true, palette.accent, 0.34f, 34, 1.08f)
+            setPadding(dp(34), dp(28), dp(34), dp(26))
+        }
+        card.addView(NitroUi.text(
+            this, "NITRO TV OS EXPERIENCE · PREVIEW", 10.5f,
+            NitroUi.blend(palette.accent, Color.WHITE, 0.35f), medium = true
+        ).apply { letterSpacing = 0.16f })
+        card.addView(NitroUi.text(this, "Welcome to your TV shell", 31f, Color.WHITE, light = true).apply {
+            letterSpacing = -0.02f
+            setPadding(0, dp(10), 0, 0)
+        })
+        card.addView(NitroUi.text(
+            this,
+            "NITRO TV OS is an OS-style glass shell that runs as an app on Android TV. It is not a replacement ROM, firmware or kernel - Android TV stays underneath, so your apps, Play Store and remote keep working.",
+            14f, NitroUi.argb(228, 255, 255, 255)
+        ).apply {
+            setPadding(0, dp(12), 0, 0)
+            setLineSpacing(dpF(3f), 1f)
+        })
+        card.addView(NitroUi.text(
+            this,
+            "Move with the arrow keys, press OK to open, and Back to return. The dock, live capsule, weather, controls and Settings are all real Android actions.",
+            13f, NitroUi.argb(190, 255, 255, 255)
+        ).apply {
+            setPadding(0, dp(12), 0, 0)
+            setLineSpacing(dpF(2.5f), 1f)
+        })
+        val button = NitroUi.pillButton(
+            this, true, shellPalette, "Start exploring", primary = true, tint = palette.accent
+        ) {
+            dismissTvOsWelcome(markSeen = true, prefs = prefs)
+        }.apply {
+            contentDescription = "Start exploring. Dismisses this welcome and opens the TV shell."
+            setOnFocusChangeListener { view, focused ->
+                animate().cancel()
+                view.animate().scaleX(if (focused) 1.04f else 1f).scaleY(if (focused) 1.04f else 1f)
+                    .setDuration(if (focused) 180L else 140L)
+                    .setInterpolator(if (focused) NitroMotion.SPRING else NitroMotion.EASE_OUT).start()
+            }
+        }
+        card.addView(button, LinearLayout.LayoutParams(dp(230), dp(54)).apply {
+            topMargin = dp(22)
+            gravity = Gravity.END
+        })
+        scrim.addView(card, FrameLayout.LayoutParams(
+            dp(680), FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER
+        ))
+        // Keep the D-pad inside the welcome layer while it is open.
+        root.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        host.addView(scrim, ViewGroup.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT
+        ))
+        welcomeLayer = scrim
+        welcomeButton = button
+        scrim.post { if (welcomeLayer != null && !isFinishing) button.requestFocus() }
+    }
+
+    private fun dismissTvOsWelcome(markSeen: Boolean = true, prefs: SharedPreferences? = null): Boolean {
+        val layer = welcomeLayer ?: return false
+        if (markSeen) {
+            val store = prefs ?: getSharedPreferences(TV_SHELL_PREFS, MODE_PRIVATE)
+            store.edit().putBoolean(KEY_WELCOME_SEEN, true).apply()
+        }
+        welcomeLayer = null
+        welcomeButton = null
+        (layer.parent as? ViewGroup)?.removeView(layer)
+        root.descendantFocusability = ViewGroup.FOCUS_BEFORE_DESCENDANTS
+        root.post {
+            if (!isFinishing && !isDestroyed && currentFocus == null) {
+                dockTiles.firstOrNull()?.requestFocus()
+            }
+        }
+        return true
     }
 
     // -------------------------------------------------------------------------
@@ -285,7 +428,7 @@ class NitroTvActivity : NitroBaseActivity() {
         brandText.addView(NitroUi.text(this, "NITRO", 13f, palette.ink, medium = true).apply {
             letterSpacing = 0.18f
         })
-        brandText.addView(NitroUi.text(this, "TV GLASS LAUNCHER", 8f, palette.soft, medium = true).apply {
+        brandText.addView(NitroUi.text(this, NitroEdition.tvBadge, 8f, palette.soft, medium = true).apply {
             letterSpacing = 0.12f
             setPadding(0, dp(2), 0, 0)
         })
@@ -909,7 +1052,7 @@ class NitroTvActivity : NitroBaseActivity() {
         wireFocusGraph()
         if (!appsLoading) {
             handler.post {
-                if (!isFinishing && !isDestroyed && currentFocus == null) {
+                if (!isFinishing && !isDestroyed && welcomeLayer == null && currentFocus == null) {
                     appTiles.firstOrNull()?.requestFocus()
                 }
             }
@@ -1250,6 +1393,8 @@ class NitroTvActivity : NitroBaseActivity() {
 
     @Deprecated("Back handling for the TV launcher")
     override fun onBackPressed() {
+        // The TV OS welcome layer closes on Back like any other preview sheet.
+        if (dismissTvOsWelcome()) return
         // Standard TV launcher behaviour: Back does not exit Home. If the user launched
         // NITRO TV as an app (NITRO is not the current Home), Back returns to the TV launcher.
         val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
@@ -1273,6 +1418,7 @@ class NitroTvActivity : NitroBaseActivity() {
 
     override fun onResume() {
         super.onResume()
+        applyShellPresentation()
         if (NitroTheme.signature(this) != appliedThemeSignature) {
             recreate()
             return
@@ -1304,5 +1450,7 @@ class NitroTvActivity : NitroBaseActivity() {
 
     companion object {
         private const val REQUEST_CITY = 4402
+        private const val TV_SHELL_PREFS = "nitro_tv_shell"
+        private const val KEY_WELCOME_SEEN = "tvos_welcome_seen_v1"
     }
 }

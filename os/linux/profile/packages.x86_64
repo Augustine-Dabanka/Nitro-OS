@@ -1,0 +1,41 @@
+# Extra packages added on top of Arch's stock releng profile.
+# Xorg + Openbox live session
+xorg-server
+xorg-xinit
+xorg-xrandr
+xorg-xsetroot
+xorg-xset
+openbox
+xterm
+chromium
+# Fonts
+ttf-dejavu
+ttf-liberation
+noto-fonts
+# Installer (pulls Qt/WebEngine; remove this line if you only want the live image)
+calamares
+# Network + desktop integration on the installed system
+networkmanager
+network-manager-applet
+lightdm
+lightdm-gtk-greeter
+xdg-user-dirs
+xdg-utils
+polkit-gnome
+pipewire
+wireplumber
+pulseaudio-alsa
+# Basic tools
+nano
+vim
+git
+curl
+wget
+htop
+pciutils
+usbutils
+ntfs-3g
+exfatprogs
+dosfstools
+e2fsprogs
+squashfs-tools

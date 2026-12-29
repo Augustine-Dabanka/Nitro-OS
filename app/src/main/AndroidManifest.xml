@@ -5,6 +5,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Placing calls from the NITRO dialer after the user grants Phone permission. -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
+    <!-- Direct APK updates: Android asks the user to allow "Install unknown apps" for NITRO
+         before its own package installer accepts a downloaded, hash-verified NITRO update. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Calling is an optional extra: tablets and Wi-Fi-only devices can still
          install NITRO as a launcher, weather and app-library app. Without this
@@ -101,6 +104,13 @@
         <activity
             android:name=".NitroSettingsActivity"
             android:exported="false" />
+
+        <!-- Read-only access to verified update APKs for Android's package installer. -->
+        <provider
+            android:name=".NitroUpdateProvider"
+            android:authorities="${applicationId}.updates"
+            android:exported="false"
+            android:grantUriPermissions="true" />
 
         <activity
             android:name=".NitroWeatherCityActivity"

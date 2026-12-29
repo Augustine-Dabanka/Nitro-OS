@@ -15,6 +15,8 @@ object NitroSetupPreferences {
     const val KEY_ICON_STYLE = "icon_style"
     const val KEY_CLOCK_STYLE = "clock_style"
     const val KEY_ACCENT = "accent_family"
+    const val KEY_HOME_STYLE = "home_style"
+    const val KEY_FONT = "font_family"
 
     const val THEME_SYSTEM = "System"
     const val THEME_LIGHT = "Light"
@@ -24,11 +26,16 @@ object NitroSetupPreferences {
     const val LAYOUT_DENSE = "Dense"
     const val ICON_ADAPTIVE = "Adaptive"
     const val ICON_CIRCULAR = "Circular"
+    const val ICON_GLASS = "Glass"
     const val CLOCK_DIGITAL = "Digital"
+    const val HOME_SMART = "Smart"
+    const val HOME_CLASSIC = "Classic"
 
     val themes = listOf(THEME_SYSTEM, THEME_LIGHT, THEME_DARK)
     val layouts = listOf(LAYOUT_MINIMAL, LAYOUT_BALANCED, LAYOUT_DENSE)
-    val iconStyles = listOf(ICON_ADAPTIVE, ICON_CIRCULAR)
+    val iconStyles = listOf(ICON_ADAPTIVE, ICON_CIRCULAR, ICON_GLASS)
+    val homeStyles = listOf(HOME_SMART, HOME_CLASSIC)
+    val fonts = NitroFonts.families
 
     fun isComplete(context: Context): Boolean =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -66,6 +73,22 @@ object NitroSetupPreferences {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_ICON_STYLE, ICON_ADAPTIVE)
     )
 
+    fun homeStyle(context: Context): String = normalizeHomeStyle(
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_HOME_STYLE, HOME_SMART)
+    )
+
+    fun font(context: Context): String = NitroFonts.normalize(
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_FONT, NitroFonts.SYSTEM)
+    )
+
+    fun setHomeStyle(context: Context, style: String): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString(KEY_HOME_STYLE, normalizeHomeStyle(style)).commit()
+
+    fun setFont(context: Context, font: String): Boolean =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString(KEY_FONT, NitroFonts.normalize(font)).commit()
+
     fun accent(context: Context): String = NitroAccents.normalize(
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).getString(KEY_ACCENT, NitroAccents.DEFAULT)
     )
@@ -98,8 +121,14 @@ object NitroSetupPreferences {
         else -> LAYOUT_BALANCED
     }
 
-    fun normalizeIconStyle(value: String?): String =
-        if (value == ICON_CIRCULAR) ICON_CIRCULAR else ICON_ADAPTIVE
+    fun normalizeIconStyle(value: String?): String = when (value) {
+        ICON_CIRCULAR -> ICON_CIRCULAR
+        ICON_GLASS -> ICON_GLASS
+        else -> ICON_ADAPTIVE
+    }
+
+    fun normalizeHomeStyle(value: String?): String =
+        if (value == HOME_CLASSIC) HOME_CLASSIC else HOME_SMART
 
     fun columnsForLayout(layout: String?, widthDp: Int): Int =
         DeviceLayoutPolicy.columnsForLayout(layout, widthDp)

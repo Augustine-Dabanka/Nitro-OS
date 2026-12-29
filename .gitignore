@@ -7,5 +7,14 @@ local.properties
 /captures/
 .externalNativeBuild/
 .cxx/
+.kotlin/
 *.apk
 *.aab
+
+# Desktop (Tauri) build output and local tool caches — source only, no installers
+/desktop/dist/
+/desktop/node_modules/
+/desktop/tsconfig.tsbuildinfo
+/desktop/src-tauri/target/
+/desktop/src-tauri/Cargo.lock
+/desktop/src-tauri/gen/

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<openbox_menu xmlns="http://openbox.org/3.4/menu">
+  <menu id="root-menu" label="NITRO Linux">
+    <item label="NITRO Shell (start page)">
+      <action name="Execute">
+        <command>chromium --no-sandbox --disable-gpu --no-first-run --user-data-dir=/tmp/nitro-chromium --app=file:///opt/nitro/index.html --start-fullscreen</command>
+      </action>
+    </item>
+    <item label="Terminal (xterm)">
+      <action name="Execute">
+        <command>xterm</command>
+      </action>
+    </item>
+    <item label="Install NITRO Linux (Calamares template)">
+      <action name="Execute">
+        <command>xterm -e /usr/local/bin/nitro-install</command>
+      </action>
+    </item>
+    <separator />
+    <item label="Reboot">
+      <action name="Execute">
+        <command>systemctl reboot</command>
+      </action>
+    </item>
+    <item label="Power off">
+      <action name="Execute">
+        <command>systemctl poweroff</command>
+      </action>
+    </item>
+  </menu>
+</openbox_menu>

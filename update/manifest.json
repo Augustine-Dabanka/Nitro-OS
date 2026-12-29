@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "channel": "direct",
+  "generatedAt": "2026-12-28",
+  "releaseTag": "v0.4.0",
+  "notes": "NITRO 0.4.0 \"Smart Home\" direct APK channel. The Android app updates NITRO only; it never updates Android, the kernel, vendor partitions or OEM security patches. No app stores are involved. PC and Linux have no download yet — see the pc and linux status blocks.",
+  "android": {
+    "mobile": {
+      "versionCode": 6,
+      "versionName": "0.4.0-remaster",
+      "apkUrl": "https://github.com/Augustine-Dabanka/Nitro-OS/releases/download/v0.4.0/NITRO-Mobile-0.4.0-remaster-release.apk",
+      "sha256": "AAEE2FB827FCD4CC17DEF24FEF765D0BA83D1D634FE92934D71F956CA1C3F33D",
+      "sizeBytes": 1041321,
+      "notes": "Phones and tablets. Smart Home (wallpaper-first home, merged clock/weather/next-alarm hero, 4-column grid, Smart search pill), Classic Home style, Metropolis typeface, Glass icons, rebuilt control centre with real brightness and media-volume sliders, shared screen transitions, direct update centre."
+    },
+    "tvlauncher": {
+      "versionCode": 6,
+      "versionName": "0.4.0-remaster-tvlauncher",
+      "apkUrl": "https://github.com/Augustine-Dabanka/Nitro-OS/releases/download/v0.4.0/NITRO-TV-Launcher-0.4.0-release.apk",
+      "sha256": "F6A011A7C3A0FBE759E277031AD7A73237EDD2C56B0B777CD556806585C37F0B",
+      "sizeBytes": 1040761,
+      "notes": "Android TV / Google TV launcher edition. TV-only build (no phone, dialer or telephony components). Adds shared motion polish, optional Metropolis typeface and the in-app update centre."
+    },
+    "tvos": {
+      "versionCode": 6,
+      "versionName": "0.4.0-remaster-tv-os-preview",
+      "apkUrl": "https://github.com/Augustine-Dabanka/Nitro-OS/releases/download/v0.4.0/NITRO-TV-OS-Experience-0.4.0-preview.apk",
+      "sha256": "3392CF78C4A58E708CE11C2660E544AD766787491F81674C4C2AF22C5E2DBDA1",
+      "sizeBytes": 1040801,
+      "notes": "Android TV OS-style shell preview. Still an Android TV app — not a ROM, firmware or kernel. Adds the 0.4.0 motion polish, control centre and direct update centre."
+    }
+  },
+  "pc": {
+    "status": "unbuilt",
+    "version": "0.4.0-dev",
+    "platforms": ["windows", "macos", "linux"],
+    "reason": "Source only (desktop/, Tauri 2 + TypeScript). The Rust/Tauri host build fails on the release machine and there is no verified installer, so no PC download is offered.",
+    "docs": "https://github.com/Augustine-Dabanka/Nitro-OS/blob/main/docs/NITRO_LINUX_AND_PC_OS.md"
+  },
+  "linux": {
+    "status": "scaffold-only",
+    "version": "0.4.0-scaffold",
+    "base": "Arch Linux",
+    "reason": "Experimental archiso + Calamares scaffold in os/linux/. No ISO has been built, booted or verified, and it cannot run Windows apps out of the box. No ISO download is offered.",
+    "docs": "https://github.com/Augustine-Dabanka/Nitro-OS/blob/main/os/linux/README.md"
+  }
+}

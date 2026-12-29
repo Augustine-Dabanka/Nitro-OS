@@ -134,7 +134,7 @@ class NitroLibraryActivity : NitroBaseActivity() {
         searchWrap.addView(NitroIconView(this).apply { icon = NitroIcon.SEARCH; tint = palette.soft },
             LinearLayout.LayoutParams(dp(20), dp(20)))
         searchInput = EditText(this).apply {
-            hint = "Search apps"
+            hint = "Smart search: apps or categories"
             setHintTextColor(palette.faint)
             setTextColor(palette.ink)
             textSize = 15.5f
@@ -144,7 +144,7 @@ class NitroLibraryActivity : NitroBaseActivity() {
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setPadding(dp(10), 0, dp(6), 0)
             includeFontPadding = false
-            contentDescription = "Search apps"
+            contentDescription = "Smart search: apps or categories"
             addTextChangedListener(object : TextWatcher {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
@@ -305,9 +305,9 @@ class NitroLibraryActivity : NitroBaseActivity() {
         val byPackage = apps.associateBy { it.packageName }
         val pinned = NitroHomeStore.pinned(this)
         val columns = GridPolicy.columns(resources.configuration.screenWidthDp, NitroSetupPreferences.layout(this))
-        val circular = NitroSetupPreferences.iconStyle(this) == NitroSetupPreferences.ICON_CIRCULAR
+        val iconStyle = NitroSetupPreferences.iconStyle(this)
         val gridSignature = filtered.joinToString(",") { it.packageName } + "#" + selectedCategory.name + "#" + columns +
-            "#" + pinned.sorted().joinToString(",")
+            "#" + pinned.sorted().joinToString(",") + "#" + iconStyle
         val animateRows = query.isBlank() && gridSignature != lastGridSignature
         lastGridSignature = gridSignature
         val newRows = mutableListOf<LinearLayout>()
@@ -320,7 +320,7 @@ class NitroLibraryActivity : NitroBaseActivity() {
             }
             rowItems.forEach { entry ->
                 val app = byPackage[entry.packageName] ?: return@forEach
-                row.addView(buildCell(app, circular, app.packageName in pinned),
+                row.addView(buildCell(app, iconStyle, app.packageName in pinned),
                     LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
             }
             repeat(columns - rowItems.size) { index ->
@@ -354,7 +354,7 @@ class NitroLibraryActivity : NitroBaseActivity() {
         })
     }
 
-    private fun buildCell(app: NitroApp, circular: Boolean, pinned: Boolean): LinearLayout {
+    private fun buildCell(app: NitroApp, iconStyle: String, pinned: Boolean): LinearLayout {
         val cell = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
@@ -380,7 +380,7 @@ class NitroLibraryActivity : NitroBaseActivity() {
         val iconHolder = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(54), dp(54))
         }
-        iconHolder.addView(appIconView(this, app, 52, circular, darkTheme),
+        iconHolder.addView(appIconView(this, app, 52, iconStyle, darkTheme),
             FrameLayout.LayoutParams(dp(52), dp(52), Gravity.CENTER))
         if (pinned) {
             val dot = View(this).apply {

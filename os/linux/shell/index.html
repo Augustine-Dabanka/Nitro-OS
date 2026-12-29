@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NITRO Linux — live shell</title>
+<style>
+  :root { color-scheme: dark; --glass: rgba(255,255,255,.10); --line: rgba(255,255,255,.22); --ink: #f4f8ff; --soft: rgba(233,240,255,.72); }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    font-family: "DejaVu Sans", system-ui, sans-serif; color: var(--ink);
+    background:
+      radial-gradient(1.1turn at 15% 10%, #1e3a6e 0%, transparent 55%),
+      radial-gradient(.9turn at 85% 85%, #5a3a86 0%, transparent 52%),
+      radial-gradient(.8turn at 65% 25%, #14606b 0%, transparent 45%),
+      #080d1a;
+    overflow: hidden; display: flex; flex-direction: column; padding: 28px 32px; gap: 22px;
+  }
+  .glass {
+    background: linear-gradient(145deg, rgba(255,255,255,.16), rgba(255,255,255,.06));
+    border: 1px solid var(--line); border-radius: 28px;
+    -webkit-backdrop-filter: blur(26px) saturate(140%); backdrop-filter: blur(26px) saturate(140%);
+    box-shadow: 0 24px 60px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.28);
+  }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 12px; font-weight: 600; letter-spacing: .04em; }
+  .mark { width: 34px; height: 34px; border-radius: 12px; display: grid; place-items: center; font-weight: 700;
+    background: linear-gradient(140deg, #7cc6ff, #6d6bff); color: #071120; }
+  .pill { padding: 9px 15px; border-radius: 999px; font-size: 12.5px; color: var(--soft); }
+  main { flex: 1; display: grid; grid-template-columns: 1.25fr .9fr; gap: 22px; min-height: 0; }
+  .hero { padding: 34px 36px; display: flex; flex-direction: column; justify-content: space-between; min-height: 0; }
+  .clock { font-size: clamp(64px, 11vw, 132px); font-weight: 300; letter-spacing: -.04em; line-height: .95; }
+  .date { font-size: 18px; color: var(--soft); margin-top: 10px; }
+  .widgets { display: grid; gap: 12px; }
+  .card { padding: 20px 22px; border-radius: 24px; }
+  .card h2 { margin: 0 0 6px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--soft); font-weight: 600; }
+  .card p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink); }
+  .card small { display: block; margin-top: 8px; font-size: 12px; line-height: 1.5; color: var(--soft); }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .status { display: inline-block; padding: 4px 9px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    background: rgba(255, 190, 90, .20); border: 1px solid rgba(255, 190, 90, .48); color: #ffe1b3; margin-bottom: 8px; }
+  footer { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--soft); }
+  code { font-family: "DejaVu Sans Mono", monospace; font-size: 12px; background: rgba(0,0,0,.28); padding: 2px 6px; border-radius: 7px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; overflow: auto; } }
+</style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="mark">N</span><span>NITRO Linux <span style="color:var(--soft);font-weight:400">/ experimental live shell</span></span></div>
+    <div class="pill glass">Scaffold preview · not an ISO release</div>
+  </header>
+
+  <main>
+    <section class="hero glass">
+      <div>
+        <div class="clock" id="clock">--:--</div>
+        <div class="date" id="date">Loading date…</div>
+      </div>
+      <div>
+        <span class="status">Experimental · scaffold only</span>
+        <p style="margin:0;max-width:56ch;color:var(--soft);font-size:14px;line-height:1.6">
+          This is the static start page that the NITRO Linux live session opens in Chromium.
+          The NITRO desktop shell is not built for Linux yet — this page is a placeholder that proves the
+          session, browser and branding pipeline can boot once someone builds the image on an Arch host.
+        </p>
+      </div>
+    </section>
+
+    <section class="widgets">
+      <div class="card glass">
+        <h2>Right-click the desktop</h2>
+        <p>Open a terminal, relaunch this shell, start the Calamares installer template, reboot or power off.</p>
+        <small>Keyboard: <code>Super+Enter</code> terminal · <code>Super+I</code> installer · <code>Alt+F4</code> close window</small>
+      </div>
+      <div class="row">
+        <div class="card glass">
+          <h2>Installer</h2>
+          <p>Calamares template</p>
+          <small>Untested. Run in a VM first. It writes to a real disk.</small>
+        </div>
+        <div class="card glass">
+          <h2>Base</h2>
+          <p>Arch Linux</p>
+          <small>Stock kernel and packages. No Windows app support or Windows installer replacement yet.</small>
+        </div>
+      </div>
+      <div class="card glass">
+        <h2>What is missing</h2>
+        <p>A verified image, a native NITRO Linux shell, signed ISO downloads and real hardware testing.</p>
+        <small>Status is tracked honestly in <code>os/linux/README.md</code> and <code>docs/NITRO_LINUX_AND_PC_OS.md</code>.</small>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>NITRO Linux 0.4.0 scaffold · Arch Linux + Openbox + Chromium</span>
+    <span>Not affiliated with Microsoft Windows or Google</span>
+  </footer>
+
+<script>
+  (function () {
+    var clock = document.getElementById('clock');
+    var date = document.getElementById('date');
+    function tick() {
+      var now = new Date();
+      var h = String(now.getHours()).padStart(2, '0');
+      var m = String(now.getMinutes()).padStart(2, '0');
+      clock.textContent = h + ':' + m;
+      try {
+        date.textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+      } catch (e) {
+        date.textContent = now.toDateString();
+      }
+    }
+    tick();
+    setInterval(tick, 10000);
+  })();
+</script>
+</body>
+</html>

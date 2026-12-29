@@ -165,7 +165,7 @@ internal fun NitroIslandView.islandButton(
         text = label
         textSize = 13f
         gravity = Gravity.CENTER
-        typeface = android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL)
+        typeface = NitroFonts.typeface(context, medium = true)
         setTextColor(if (primary) palette.onAccent else Color.WHITE)
         includeFontPadding = false
         maxLines = 1

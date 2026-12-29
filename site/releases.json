@@ -1,7 +1,7 @@
 {
   "project": "NITRO",
-  "version": "0.3.1",
-  "codename": "Glass Remaster",
+  "version": "0.4.0",
+  "codename": "Smart Home",
   "date": "2026-12-28",
   "items": [
     {
@@ -12,24 +12,25 @@
       "tone": "cyan",
       "badge": "Release-signed APK",
       "badgeTone": "release",
-      "version": "0.3.1-remaster",
-      "file": "NITRO-Mobile-0.3.1-remaster-release.apk",
+      "version": "0.4.0-remaster",
+      "file": "NITRO-Mobile-0.4.0-remaster-release.apk",
       "ctaLabel": "Download APK",
-      "description": "The full glass launcher for Android phones and tablets: Dynamic Island-style live capsule, glass widgets, app library, dialer, settings and the native Kotlin motion engine. <strong>On a television it automatically opens the NITRO TV screen instead.</strong>",
+      "description": "The full glass launcher for Android phones and tablets. <strong>0.4.0</strong> adds Smart Home (wallpaper-first home with a big clock, live weather, next alarm and a 4-column app grid), bundled Metropolis typography, Glass icons, a rebuilt control centre with real brightness and media-volume sliders, shared transitions, and an in-app update centre that verifies every APK by SHA-256. <strong>On a television it automatically opens the NITRO TV screen instead.</strong>",
       "specs": [
         { "label": "Android", "value": "8.0+ (API 26)" },
-        { "label": "Package", "value": "dev.nitroos" },
-        { "label": "Channel", "value": "Release" }
+        { "label": "Package", "value": "dev.nitroos · versionCode 6" },
+        { "label": "Updates", "value": "Direct · SHA-256 verified" }
       ],
       "steps": [
         "Download the APK and open it from your <strong>Downloads</strong> notification or Files app.",
-        "If Android asks, allow <strong>Install unknown apps</strong> for that app (Settings → Apps → Special access).",
-        "Tap <strong>Install</strong>, then <strong>Open</strong>. On first launch NITRO walks you through theme, layout and icon style, then offers the Home role.",
-        "If you do not want NITRO as your Home app, skip the role prompt - it still works as a normal app, app library, dialer and widget suite."
+        "If Android asks, allow <strong>Install unknown apps</strong> for that app (Settings → Apps → Special access). No app store is involved.",
+        "Tap <strong>Install</strong>, then <strong>Open</strong>. On first launch NITRO walks you through theme, layout, icon style and optional live weather, then offers the Home role.",
+        "After setup, NITRO starts in <strong>Smart</strong> home style. Switch to Classic, change the typeface to Metropolis, or try Glass icons from <strong>Settings → Home &amp; app library</strong>.",
+        "For future releases open <strong>Settings → Updates &amp; security</strong>: NITRO checks its manifest over HTTPS, downloads the APK for this edition, checks SHA-256 and opens Android's installer. This updates NITRO only — never Android itself or your device maker's security patches."
       ],
       "links": [
-        { "label": "Phone & PC install guide", "href": "guide.html?doc=install" },
-        { "label": "TV install & debloat guide", "href": "guide.html?doc=tv" }
+        { "label": "Install & device guide", "href": "guide.html?doc=install" },
+        { "label": "Release notes (0.4.0)", "href": "guide.html?doc=release" }
       ]
     },
     {
@@ -40,23 +41,25 @@
       "tone": "violet",
       "badge": "Release-signed APK",
       "badgeTone": "release",
-      "version": "0.3.1-tvlauncher",
-      "file": "NITRO-TV-Launcher-0.3.1-release.apk",
+      "version": "0.4.0-remaster-tvlauncher",
+      "file": "NITRO-TV-Launcher-0.4.0-release.apk",
       "ctaLabel": "Download TV APK",
-      "description": "A TV-only glass launcher built for the remote: D-pad focus choreography, a floating dock, live capsule, weather, quick controls and a full app row. <strong>No phone, dialer or telephony components</strong> ship in this APK.",
+      "description": "A TV-only glass launcher built for the remote: D-pad focus choreography, a floating dock, live capsule, weather, quick controls and a full app row. <strong>0.4.0</strong> brings the shared motion polish, local-only Metropolis typography where selected and the direct update centre to the TV build. <strong>No phone, dialer or telephony components</strong> ship in this APK.",
       "specs": [
         { "label": "Android TV", "value": "8.0+ (API 26)" },
-        { "label": "Build", "value": "TV-only" },
+        { "label": "Build", "value": "TV-only · versionCode 6" },
         { "label": "Home role", "value": "HOME + Leanback" }
       ],
       "steps": [
-        "Install on your TV with <strong>Downloader</strong> (enter the short link) or <strong>ADB</strong>: <code>adb install -r NITRO-TV-Launcher-0.3.1-release.apk</code>.",
+        "Install on your TV with <strong>Downloader</strong> (enter the short link) or <strong>ADB</strong>: <code>adb install -r NITRO-TV-Launcher-0.4.0-release.apk</code>.",
         "Open NITRO once from the TV's app list.",
-        "When prompted, choose <strong>NITRO TV Launcher</strong> as the Home app - or set it later from NITRO Settings → Home app.",
+        "When prompted, choose <strong>NITRO TV Launcher</strong> as the Home app — or set it later from NITRO Settings → Home app.",
+        "To update later, open <strong>Settings → Updates &amp; security</strong> on the TV, or reinstall the newer APK with Downloader or ADB. <strong>Settings → Home &amp; app library</strong> also lets you pick Metropolis.",
         "Press the Home button on your remote to return to NITRO at any time."
       ],
       "links": [
-        { "label": "TV install, debloat & webOS guide", "href": "guide.html?doc=tv" }
+        { "label": "TV install, debloat & webOS guide", "href": "guide.html?doc=tv" },
+        { "label": "Release notes (0.4.0)", "href": "guide.html?doc=release" }
       ]
     },
     {
@@ -67,24 +70,24 @@
       "tone": "amber",
       "badge": "Preview",
       "badgeTone": "preview",
-      "version": "0.3.1-tv-os-preview",
-      "file": "NITRO-TV-OS-Experience-0.3.1-preview.apk",
+      "version": "0.4.0-remaster-tv-os-preview",
+      "file": "NITRO-TV-OS-Experience-0.4.0-preview.apk",
       "ctaLabel": "Download TV OS preview",
-      "description": "The OS-style TV shell: an immersive, chrome-free presentation with a one-time welcome that explains exactly what it is. <strong>It is an app shell on Android TV - not a ROM, firmware or kernel replacement.</strong>",
+      "description": "The OS-style TV shell: an immersive, chrome-free presentation with a one-time welcome that explains exactly what it is, plus the 0.4.0 control centre, motion and direct update centre. <strong>It is an app shell on Android TV — not a ROM, firmware or kernel replacement.</strong>",
       "specs": [
         { "label": "Android TV", "value": "8.0+ (API 26)" },
-        { "label": "Build", "value": "TV-only preview" },
-        { "label": "Shell", "value": "Immersive" }
+        { "label": "Build", "value": "TV-only preview · versionCode 6" },
+        { "label": "Shell", "value": "Immersive app shell" }
       ],
       "steps": [
-        "Install exactly like the TV Launcher (Downloader, USB or <code>adb install -r</code>). All NITRO editions share <code>dev.nitroos</code>, so this replaces the launcher edition on that TV.",
+        "Install exactly like the TV Launcher (Downloader, USB or <code>adb install -r NITRO-TV-OS-Experience-0.4.0-preview.apk</code>). All NITRO editions share <code>dev.nitroos</code>, so this replaces the launcher edition on that TV.",
         "Open NITRO TV OS Preview and read the one-time shell welcome, then press <strong>OK</strong> / <strong>Start exploring</strong>.",
         "Set it as the Home app from the welcome or from NITRO Settings → Home app on the TV.",
-        "To go back to stock Android TV, open Android TV Settings → Apps → NITRO TV OS Preview → uninstall, or clear the Home role."
+        "To go back to stock Android TV, open Android TV Settings → Apps → NITRO TV OS Preview → uninstall, or clear the Home role. Updates are available in-app under Settings → Updates &amp; security."
       ],
       "links": [
         { "label": "TV install, debloat & webOS guide", "href": "guide.html?doc=tv" },
-        { "label": "Release notes & limitations", "href": "guide.html?doc=release" }
+        { "label": "Release notes (0.4.0)", "href": "guide.html?doc=release" }
       ]
     },
     {
@@ -93,23 +96,48 @@
       "title": "NITRO PC",
       "icon": "pc",
       "tone": "blue",
-      "badge": "In development",
+      "badge": "Source only · not built",
       "badgeTone": "pending",
       "version": "0.4.0-dev",
       "file": null,
       "ctaLabel": "Download PC app",
       "pendingCta": "PC build not available yet",
-      "pendingNote": "<b>Honest status:</b> there is no verified PC installer to download yet. The PC companion is a Tauri 2 + TypeScript desktop launcher in <code>desktop/</code>; the Rust/Tauri host build currently fails on the build machine, so publishing an .exe or .msi now would mean shipping something unverified. This card gets a real, hashed download the moment a build is verified.",
-      "description": "The planned PC companion is a <strong>native-feeling glass launcher that runs on top of Windows, macOS or Linux</strong> - a device-like Home surface, app discovery and honest host controls. It is not a Linux distribution, replacement OS or fake system controller.",
+      "pendingNote": "<b>Honest status:</b> there is still no verified PC installer to download. The 0.4.0 work updated the glass UI source in <code>desktop/</code> (Tauri 2 + TypeScript, vitest tests), but the Rust/Tauri host build fails on the release machine (<code>rustc</code> crashes compiling <code>tauri-build</code> and there is no MSVC linker). Publishing an .exe or .msi now would mean shipping something unverified, so this card stays disabled until a build is produced, smoke-tested and hashed.",
+      "description": "The planned PC companion is a <strong>native-feeling glass launcher that runs on top of Windows, macOS or Linux</strong> — a device-like Home surface, app discovery and honest host controls. It is not a Linux distribution, replacement OS or fake system controller. See the separate card for the experimental NITRO Linux scaffold.",
       "specs": [
-        { "label": "Stack", "value": "Tauri 2 · Rust · TS" },
-        { "label": "Status", "value": "In development" },
+        { "label": "Stack", "value": "Tauri 2 · Rust · TypeScript" },
+        { "label": "Status", "value": "Source only · host unbuilt" },
         { "label": "Download", "value": "None yet" }
       ],
       "steps": [],
       "links": [
-        { "label": "Read the product direction", "href": "index.html#direction" },
-        { "label": "Install & PC status guide", "href": "guide.html?doc=install" }
+        { "label": "PC & NITRO Linux status", "href": "guide.html?doc=pc" },
+        { "label": "Release notes (0.4.0)", "href": "guide.html?doc=release" }
+      ]
+    },
+    {
+      "id": "linux",
+      "eyebrow": "X86-64 PC · EXPERIMENTAL",
+      "title": "NITRO Linux",
+      "icon": "linux",
+      "tone": "rose",
+      "badge": "Scaffold only · no ISO",
+      "badgeTone": "pending",
+      "version": "0.4.0-scaffold",
+      "file": null,
+      "ctaLabel": "Download ISO",
+      "pendingCta": "No ISO built or verified yet",
+      "pendingNote": "<b>Honest status:</b> there is no NITRO Linux ISO to download. 0.4.0 adds an Arch Linux + <code>archiso</code> profile overlay, an Openbox/Chromium live session that opens a NITRO glass start page, a Calamares installer <em>template</em> and a build script in <code>os/linux/</code>. It has never been built, booted in a VM or installed on hardware, and it cannot run Windows apps out of the box. Building needs an Arch Linux host; this release machine is Windows-only. Treat it as a starting point for Linux builders, not a replacement for Windows.",
+      "description": "The long-term direction for NITRO on a bare-metal PC: an <strong>Arch Linux remix</strong> with a NITRO live session and installer, eventually leading to a real NITRO desktop shell. It is a scaffold today — stock Arch kernel and packages, no custom OS stack, no Windows compatibility layer, no downloadable image.",
+      "specs": [
+        { "label": "Base", "value": "Arch Linux · archiso + Calamares" },
+        { "label": "Session", "value": "Openbox + Chromium start page" },
+        { "label": "Download", "value": "No ISO yet" }
+      ],
+      "steps": [],
+      "links": [
+        { "label": "PC & NITRO Linux status", "href": "guide.html?doc=pc" },
+        { "label": "Scaffold README (os/linux)", "href": "https://github.com/Augustine-Dabanka/Nitro-OS/blob/main/os/linux/README.md" }
       ]
     }
   ]

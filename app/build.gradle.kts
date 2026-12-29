@@ -7,8 +7,8 @@ val releaseKeystorePath = System.getenv("ANDROID_KEYSTORE_PATH")
 val releaseStorePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: ""
 val releaseKeyAlias = System.getenv("ANDROID_KEY_ALIAS") ?: ""
 val releaseKeyPassword = System.getenv("ANDROID_KEY_PASSWORD") ?: ""
-val buildVersionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 5
-val buildVersionName = System.getenv("VERSION_NAME") ?: "0.3.1-remaster"
+val buildVersionCode = System.getenv("VERSION_CODE")?.toIntOrNull() ?: 6
+val buildVersionName = System.getenv("VERSION_NAME") ?: "0.4.0-remaster"
 val robolectricDepsDir = System.getenv("NITRO_ROBOLECTRIC_DEPS")?.trim()
 
 android {

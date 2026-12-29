@@ -2,6 +2,7 @@ package dev.nitroos
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -37,7 +38,8 @@ object NitroTheme {
 
     fun signature(context: Context): String =
         NitroSetupPreferences.theme(context) + ":" + (if (isDark(context)) "dark" else "light") + ":" +
-            NitroSetupPreferences.accent(context)
+            NitroSetupPreferences.accent(context) + ":" + NitroSetupPreferences.font(context) + ":" +
+            NitroSetupPreferences.homeStyle(context)
 }
 
 abstract class NitroBaseActivity : Activity() {
@@ -61,6 +63,20 @@ abstract class NitroBaseActivity : Activity() {
         }
         config.uiMode = (config.uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or night
         super.attachBaseContext(newBase.createConfigurationContext(config))
+    }
+
+    /** Starts a NITRO screen (or any activity) with the shared rise + fade transition. */
+    protected fun openScreen(intent: Intent) {
+        NitroMotion.push(this, intent)
+    }
+
+    protected fun openScreenForResult(intent: Intent, requestCode: Int) {
+        NitroMotion.pushForResult(this, intent, requestCode)
+    }
+
+    override fun finish() {
+        super.finish()
+        NitroMotion.applyCloseTransition(this)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -279,11 +295,7 @@ object NitroUi {
         text = value
         textSize = sizeSp
         setTextColor(color)
-        typeface = when {
-            light -> Typeface.create("sans-serif-light", Typeface.NORMAL)
-            medium -> Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            else -> Typeface.create("sans-serif", Typeface.NORMAL)
-        }
+        typeface = NitroFonts.typeface(context, light = light, medium = medium)
         includeFontPadding = false
         this.gravity = gravity
     }
@@ -365,7 +377,7 @@ object NitroUi {
             this.text = text
             textSize = 14.5f
             gravity = Gravity.CENTER
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = NitroFonts.typeface(context, medium = true)
             setTextColor(if (primary) palette.onAccent else palette.ink)
             includeFontPadding = false
             minHeight = context.dp(48)
@@ -391,7 +403,7 @@ object NitroUi {
             this.text = text
             textSize = 13.5f
             gravity = Gravity.CENTER
-            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            typeface = NitroFonts.typeface(context, medium = true)
             setTextColor(if (selected) palette.onAccent else palette.ink)
             includeFontPadding = false
             setPadding(context.dp(16), context.dp(11), context.dp(16), context.dp(11))
@@ -410,25 +422,47 @@ object NitroUi {
 
 /** Blurred wallpaper backdrop plus a tint extracted from the wallpaper itself. */
 object NitroBackdrop {
-    data class Backdrop(val bitmap: Bitmap?, val tint: Int)
+    data class Backdrop(val bitmap: Bitmap?, val tint: Int, val crispBitmap: Bitmap? = null)
 
-    fun load(context: Context, dark: Boolean): Backdrop {
+    /**
+     * [crisp] keeps a sharp copy of the current system wallpaper for the wallpaper-first
+     * Smart Home style. The blurred sample is always kept for tint extraction and for the
+     * glass treatment used by every other screen.
+     */
+    fun load(context: Context, dark: Boolean, crisp: Boolean = false): Backdrop {
         val fallbackTint = if (dark) NitroUi.rgb(54, 104, 134) else NitroUi.rgb(128, 164, 194)
-        val bitmap = runCatching {
-            val wallpaper = android.app.WallpaperManager.getInstance(context).drawable
-            if (wallpaper != null) blur(wallpaper) else null
-        }.getOrNull()
-        return if (bitmap != null) Backdrop(bitmap, extractTint(bitmap)) else Backdrop(null, fallbackTint)
+        val wallpaper = runCatching { android.app.WallpaperManager.getInstance(context).drawable }.getOrNull()
+        val bitmap = runCatching { wallpaper?.let { blur(it) } }.getOrNull()
+        val crispBitmap = if (crisp && wallpaper != null) runCatching { crispCopy(wallpaper) }.getOrNull() else null
+        return if (bitmap != null) Backdrop(bitmap, extractTint(bitmap), crispBitmap) else Backdrop(null, fallbackTint, null)
     }
 
     fun applyTo(image: ImageView, backdrop: Backdrop, dark: Boolean) {
-        if (backdrop.bitmap != null) {
+        val crisp = backdrop.crispBitmap
+        if (crisp != null) {
+            image.scaleType = ImageView.ScaleType.CENTER_CROP
+            image.setImageBitmap(crisp)
+        } else if (backdrop.bitmap != null) {
             image.scaleType = ImageView.ScaleType.CENTER_CROP
             image.setImageBitmap(backdrop.bitmap)
         } else {
             image.scaleType = ImageView.ScaleType.FIT_XY
             image.setImageDrawable(fallbackGradient(dark))
         }
+    }
+
+    private fun crispCopy(drawable: Drawable): Bitmap {
+        val maxSide = 1440
+        val rawW = drawable.intrinsicWidth.takeIf { it > 0 } ?: 1080
+        val rawH = drawable.intrinsicHeight.takeIf { it > 0 } ?: 1920
+        val factor = min(1f, maxSide.toFloat() / maxOf(rawW, rawH))
+        val outW = (rawW * factor).toInt().coerceAtLeast(1)
+        val outH = (rawH * factor).toInt().coerceAtLeast(1)
+        val bitmap = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawable.setBounds(0, 0, outW, outH)
+        drawable.draw(canvas)
+        return bitmap
     }
 
     fun fallbackGradient(dark: Boolean): GradientDrawable =
@@ -524,7 +558,7 @@ enum class NitroIcon {
     SEARCH, SETTINGS, APPS, PHONE, MESSAGE, GLOBE, CAMERA, WIFI, BLUETOOTH, FLASHLIGHT,
     MOON, BRIGHTNESS, BATTERY, HOTSPOT, EDIT, CLOSE, BACK, DRAG, CHEVRON_RIGHT, CHEVRON_UP,
     CHEVRON_DOWN, PLUS, CHECK, LOCATION, REFRESH, SUN, CLOUD, PARTLY_CLOUDY, RAIN, SNOW,
-    THUNDER, FOG, UNKNOWN, MORE
+    THUNDER, FOG, UNKNOWN, MORE, VOLUME, ALARM, WALLPAPER
 }
 
 /** Dependency-free vector glyphs drawn on a 24-unit grid, tinted to the active palette. */
@@ -765,6 +799,32 @@ class NitroIconView(context: Context) : View(context) {
             NitroIcon.UNKNOWN -> drawCloud(c, 0f)
             NitroIcon.MORE -> {
                 circle(c, 5.5f, 12f, 1.5f, true); circle(c, 12f, 12f, 1.5f, true); circle(c, 18.5f, 12f, 1.5f, true)
+            }
+            NitroIcon.VOLUME -> {
+                val path = Path().apply {
+                    moveTo(4f, 9.4f); lineTo(8f, 9.4f); lineTo(13f, 5.2f); lineTo(13f, 18.8f)
+                    lineTo(8f, 14.6f); lineTo(4f, 14.6f); close()
+                }
+                c.drawPath(path, strokePaint)
+                tempRect.set(11.5f, 8.6f, 17.5f, 15.4f)
+                c.drawArc(tempRect, -52f, 104f, false, strokePaint)
+                tempRect.set(11.5f, 5.2f, 22.5f, 18.8f)
+                c.drawArc(tempRect, -50f, 100f, false, strokePaint)
+            }
+            NitroIcon.ALARM -> {
+                circle(c, 12f, 13.2f, 7f)
+                line(c, 12f, 13.2f, 12f, 9.2f); line(c, 12f, 13.2f, 15f, 14.8f)
+                line(c, 4.2f, 6.6f, 7.2f, 4f); line(c, 19.8f, 6.6f, 16.8f, 4f)
+                line(c, 6.6f, 20.2f, 9f, 18.6f); line(c, 17.4f, 20.2f, 15f, 18.6f)
+            }
+            NitroIcon.WALLPAPER -> {
+                rrect(c, 3.5f, 4.5f, 20.5f, 19.5f, 3.2f)
+                circle(c, 8.6f, 9.4f, 1.8f)
+                val path = Path().apply {
+                    moveTo(4.6f, 17.2f); lineTo(10f, 12.6f); lineTo(13.4f, 15.4f)
+                    lineTo(16.2f, 12.8f); lineTo(19.6f, 16.4f)
+                }
+                c.drawPath(path, strokePaint)
             }
         }
     }

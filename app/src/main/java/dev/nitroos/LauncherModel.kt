@@ -114,7 +114,8 @@ object AppSearch {
             .filter { item ->
                 needle.isEmpty() ||
                     item.label.lowercase(Locale.US).contains(needle) ||
-                    item.packageName.lowercase(Locale.US).contains(needle)
+                    item.packageName.lowercase(Locale.US).contains(needle) ||
+                    item.category.label.lowercase(Locale.US).contains(needle)
             }
             .sortedWith { a, b -> a.label.compareTo(b.label, ignoreCase = true) }
             .toList()

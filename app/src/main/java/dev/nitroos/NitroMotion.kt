@@ -101,6 +101,52 @@ object NitroMotion {
     }
 
     fun hex(color: Int): Int = color
+
+    /**
+     * Starts [intent] with NITRO's shared screen transition (rise + fade). Android's
+     * "remove animations" accessibility setting wins automatically because these are
+     * ordinary window animations.
+     */
+    fun push(activity: android.app.Activity, intent: android.content.Intent) {
+        activity.startActivity(intent)
+        applyOpenTransition(activity)
+    }
+
+    fun pushForResult(activity: android.app.Activity, intent: android.content.Intent, requestCode: Int) {
+        @Suppress("DEPRECATION")
+        activity.startActivityForResult(intent, requestCode)
+        applyOpenTransition(activity)
+    }
+
+    fun applyOpenTransition(activity: android.app.Activity) {
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 34) {
+                activity.overrideActivityTransition(
+                    android.app.Activity.OVERRIDE_TRANSITION_OPEN,
+                    R.anim.nitro_enter,
+                    R.anim.nitro_exit
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                activity.overridePendingTransition(R.anim.nitro_enter, R.anim.nitro_exit)
+            }
+        }
+    }
+
+    fun applyCloseTransition(activity: android.app.Activity) {
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 34) {
+                activity.overrideActivityTransition(
+                    android.app.Activity.OVERRIDE_TRANSITION_CLOSE,
+                    R.anim.nitro_pop_enter,
+                    R.anim.nitro_pop_exit
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                activity.overridePendingTransition(R.anim.nitro_pop_enter, R.anim.nitro_pop_exit)
+            }
+        }
+    }
 }
 
 /** Root container that watches gestures without ever consuming them. */

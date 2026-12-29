@@ -1093,7 +1093,7 @@ class NitroTvActivity : NitroBaseActivity() {
                 NitroUi.argb(if (darkTheme) 110 else 150, 255, 255, 255)
             )
         }
-        iconHolder.addView(appIconView(this, app, 60, false, darkTheme),
+        iconHolder.addView(appIconView(this, app, 60, NitroSetupPreferences.ICON_ADAPTIVE, darkTheme),
             FrameLayout.LayoutParams(dp(60), dp(60), Gravity.CENTER))
         tile.addView(iconHolder, LinearLayout.LayoutParams(dp(68), dp(68)))
         tile.addView(NitroUi.text(this, app.label, 12.5f, palette.ink, medium = true, gravity = Gravity.CENTER).apply {

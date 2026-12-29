@@ -1,0 +1,28 @@
+# NITRO Linux Calamares branding (template, unverified).
+---
+componentName: nitro-linux
+
+strings:
+  productName: NITRO Linux
+  shortProductName: NITRO Linux
+  version: 0.4.0-experimental
+  shortVersion: 0.4.0
+  versionedName: NITRO Linux 0.4.0-experimental
+  shortVersionedName: NITRO Linux 0.4.0
+  bootloaderEntryName: NITRO Linux
+  productUrl: https://github.com/Augustine-Dabanka/Nitro-OS
+  supportUrl: https://github.com/Augustine-Dabanka/Nitro-OS/issues
+  releaseNotesUrl: https://github.com/Augustine-Dabanka/Nitro-OS/blob/main/os/linux/README.md
+
+style:
+  sidebarBackground: "#0c1222"
+  sidebarText: "#ffffff"
+  sidebarTextSelect: "#8fd3ff"
+  sidebarTextHighlight: "#ffffff"
+  sidebarBackgroundSelect: "#3b6ea5"
+  sidebarBackgroundHighlight: "#3b6ea5"
+
+sidebar:
+  showOnAllPages: false
+
+slideshow: "none"

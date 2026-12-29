@@ -1,7 +1,9 @@
 package dev.nitroos
 
 import android.app.Activity
+import android.app.AlarmManager
 import android.app.AlertDialog
+import android.app.WallpaperManager
 import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
@@ -45,14 +47,27 @@ class NitroHomeActivity : NitroBaseActivity() {
     private lateinit var widgetColumn: LinearLayout
     private lateinit var pinnedSection: LinearLayout
     private lateinit var pinnedRow: LinearLayout
+    private lateinit var pinnedGrid: LinearLayout
+    private lateinit var pinnedScroll: HorizontalScrollView
+    private lateinit var pinnedHeaderTitle: TextView
+    private lateinit var pinnedHeaderHint: TextView
     private lateinit var homeLayer: LinearLayout
 
     private var clockTimeText: TextView? = null
     private var clockDateText: TextView? = null
     private var clockCard: LinearLayout? = null
     private var weatherContainer: LinearLayout? = null
+    private var smartHeroWeatherTemp: TextView? = null
+    private var smartHeroWeatherCondition: TextView? = null
+    private var smartHeroWeatherIcon: NitroIconView? = null
+    private var smartAlarmText: TextView? = null
     private var quickFlash: QuickItem? = null
     private var quickDnd: QuickItem? = null
+
+    private var smartStyle = true
+    private var pinnedGridSignature = ""
+    private var wallpaperId: Int = -1
+    private var entranceCounter = 0
 
     private var wallpaperTint: Int = NitroTints.clock
     private var apps: List<NitroApp> = emptyList()
@@ -93,7 +108,7 @@ class NitroHomeActivity : NitroBaseActivity() {
         }
 
         override fun onOpenSettings() {
-            startActivity(Intent(this@NitroHomeActivity, NitroSettingsActivity::class.java))
+            openScreen(Intent(this@NitroHomeActivity, NitroSettingsActivity::class.java))
         }
     }
 
@@ -121,10 +136,12 @@ class NitroHomeActivity : NitroBaseActivity() {
             return
         }
         NitroHostControls.init(applicationContext)
+        smartStyle = NitroSetupPreferences.homeStyle(this) == NitroSetupPreferences.HOME_SMART
+        wallpaperId = currentWallpaperId()
         weatherRepo = NitroWeatherRepository(this)
         weatherCity = NitroHomeStore.city(this)
         weatherSnapshot = NitroHomeStore.weather(this)
-        val backdrop = NitroBackdrop.load(this, darkTheme)
+        val backdrop = NitroBackdrop.load(this, darkTheme, crisp = smartStyle)
         wallpaperTint = backdrop.tint
         appliedThemeSignature = NitroTheme.signature(this)
         buildRoot(backdrop)
@@ -146,9 +163,14 @@ class NitroHomeActivity : NitroBaseActivity() {
             NitroTheme.signature(this),
             NitroSetupPreferences.layout(this),
             NitroSetupPreferences.iconStyle(this),
+            NitroSetupPreferences.homeStyle(this),
             widgets, pinned, hidden
         ).joinToString("#")
     }
+
+    private fun currentWallpaperId(): Int =
+        runCatching { WallpaperManager.getInstance(this).getWallpaperId(WallpaperManager.FLAG_SYSTEM) }
+            .getOrDefault(-1)
 
     private fun computeCitySignature(): String {
         val city = NitroHomeStore.city(this) ?: return "none"
@@ -166,7 +188,10 @@ class NitroHomeActivity : NitroBaseActivity() {
         root.addView(backdropImage, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
-        val scrim = View(this).apply { background = NitroBackdrop.scrimDrawable(darkTheme) }
+        val scrim = View(this).apply {
+            background = NitroBackdrop.scrimDrawable(darkTheme)
+            alpha = if (smartStyle) 0.58f else 1f
+        }
         root.addView(scrim, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT
         ))
@@ -235,7 +260,9 @@ class NitroHomeActivity : NitroBaseActivity() {
         top.addView(editButton, LinearLayout.LayoutParams(dp(48), dp(48)).apply { rightMargin = dp(6) })
         val controlsButton = NitroUi.iconButton(this, darkTheme, palette, NitroIcon.SETTINGS, "Open control panel") { openControls() }
         top.addView(controlsButton, LinearLayout.LayoutParams(dp(48), dp(48)))
+        top.alpha = 0f
         homeLayer.addView(top)
+        top.post { NitroMotion.enter(top, delay = 0L, fromY = -10f, fromScale = 1f, duration = 420L) }
 
         // Scroll area
         val scroll = ScrollView(this).apply {
@@ -262,11 +289,13 @@ class NitroHomeActivity : NitroBaseActivity() {
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(4), dp(2), dp(4), dp(8))
         }
-        pinnedHeader.addView(NitroUi.text(this, "Pinned", 13f, palette.soft, medium = true),
+        pinnedHeaderTitle = NitroUi.text(this, "Pinned", 13f, palette.soft, medium = true)
+        pinnedHeader.addView(pinnedHeaderTitle,
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        pinnedHeader.addView(NitroUi.text(this, "Library → long-press to edit", 11.5f, palette.faint))
+        pinnedHeaderHint = NitroUi.text(this, "Library → long-press to edit", 11.5f, palette.faint, gravity = Gravity.END)
+        pinnedHeader.addView(pinnedHeaderHint)
         pinnedSection.addView(pinnedHeader)
-        val pinnedScroll = HorizontalScrollView(this).apply {
+        pinnedScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             clipToPadding = false
         }
@@ -278,6 +307,13 @@ class NitroHomeActivity : NitroBaseActivity() {
             FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT
         ))
         pinnedSection.addView(pinnedScroll)
+        pinnedGrid = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            visibility = View.GONE
+        }
+        pinnedSection.addView(pinnedGrid, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
         body.addView(pinnedSection, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
         ).apply { topMargin = dp(2) })
@@ -298,7 +334,7 @@ class NitroHomeActivity : NitroBaseActivity() {
                 NitroUi.glass(this@NitroHomeActivity, darkTheme, palette.accent, 0.16f, 26, 1.0f),
                 NitroUi.withAlpha(palette.ink, 36)
             )
-            contentDescription = "Search apps in the library"
+            contentDescription = if (smartStyle) "Smart search: search apps and categories" else "Search apps in the library"
             isClickable = true
             isFocusable = true
             setOnClickListener { openLibrary(focusSearch = true) }
@@ -306,15 +342,17 @@ class NitroHomeActivity : NitroBaseActivity() {
         }
         searchPill.addView(NitroIconView(this).apply { icon = NitroIcon.SEARCH; tint = palette.soft },
             LinearLayout.LayoutParams(dp(20), dp(20)))
-        searchPill.addView(NitroUi.text(this, "Search apps", 14.5f, palette.soft).apply {
+        searchPill.addView(NitroUi.text(this, if (smartStyle) "Smart search" else "Search apps", 14.5f, palette.soft).apply {
             setPadding(dp(10), 0, 0, 0)
         }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        searchPill.addView(NitroUi.text(this, "Library", 12f, palette.soft, medium = true))
+        searchPill.addView(NitroUi.text(this, if (smartStyle) "Apps · Categories" else "Library", 12f, palette.soft, medium = true))
+        searchPill.alpha = 0f
         homeLayer.addView(searchPill, LinearLayout.LayoutParams(
             LinearLayout.LayoutParams.MATCH_PARENT, dp(48)
         ).apply {
             leftMargin = dp(18); rightMargin = dp(18); topMargin = dp(4)
         })
+        searchPill.post { NitroMotion.enter(searchPill, delay = 210L, fromY = 14f, fromScale = 0.98f, duration = 460L) }
 
         // Dock
         val dock = LinearLayout(this).apply {
@@ -355,7 +393,7 @@ class NitroHomeActivity : NitroBaseActivity() {
             weather = { weatherSnapshot }
             onChooseCity = { openWeatherCityPicker() }
             onOpenControls = { openControls() }
-            onOpenSettings = { runCatching { startActivity(Intent(this@NitroHomeActivity, NitroSettingsActivity::class.java)) } }
+            onOpenSettings = { runCatching { openScreen(Intent(this@NitroHomeActivity, NitroSettingsActivity::class.java)) } }
             onOpenLibrary = { openLibrary(focusSearch = false) }
             onOpenWidgetEditor = { openWidgetEditor() }
             onOpenDialer = { openDialer() }
@@ -417,6 +455,10 @@ class NitroHomeActivity : NitroBaseActivity() {
         clockDateText = null
         clockCard = null
         weatherContainer = null
+        smartHeroWeatherTemp = null
+        smartHeroWeatherCondition = null
+        smartHeroWeatherIcon = null
+        smartAlarmText = null
         quickFlash = null
         quickDnd = null
         val visible = WidgetLayout.visible(NitroHomeStore.widgetOrder(this), NitroHomeStore.disabledWidgets(this))
@@ -445,12 +487,18 @@ class NitroHomeActivity : NitroBaseActivity() {
             updateClockText()
             return
         }
-        visible.forEachIndexed { index, kind ->
-            val card = when (kind) {
-                WidgetKind.CLOCK -> buildClockWidget()
-                WidgetKind.WEATHER -> buildWeatherWidget()
-                WidgetKind.CONTROLS -> buildControlsWidget()
+        val cards = mutableListOf<View>()
+        if (smartStyle && WidgetKind.CLOCK in visible) {
+            // Smart Home: one wallpaper-first hero merges clock, date, weather and the next alarm.
+            cards.add(buildSmartHero(includeWeather = WidgetKind.WEATHER in visible))
+            visible.forEach { kind ->
+                if (kind == WidgetKind.CLOCK || kind == WidgetKind.WEATHER) return@forEach
+                cards.add(buildHomeWidget(kind))
             }
+        } else {
+            visible.forEach { kind -> cards.add(buildHomeWidget(kind)) }
+        }
+        cards.forEachIndexed { index, card ->
             card.alpha = 0f
             widgetColumn.addView(card, LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
@@ -459,6 +507,149 @@ class NitroHomeActivity : NitroBaseActivity() {
         }
         refreshQuickControls()
         updateClockText()
+        updateSmartHero()
+    }
+
+    private fun buildHomeWidget(kind: WidgetKind): View = when (kind) {
+        WidgetKind.CLOCK -> buildClockWidget()
+        WidgetKind.WEATHER -> buildWeatherWidget()
+        WidgetKind.CONTROLS -> buildControlsWidget()
+    }
+
+    /** Wallpaper-first Smart Launcher style hero: big clock + date, weather and next alarm. */
+    private fun buildSmartHero(includeWeather: Boolean): LinearLayout {
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(4), dp(2), dp(4), dp(4))
+        }
+        val topRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isBaselineAligned = false
+        }
+        val clockBlock = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Clock. Opens alarm clock."
+            background = NitroUi.rippleWrap(
+                NitroUi.solid(this@NitroHomeActivity, Color.TRANSPARENT, 24),
+                NitroUi.withAlpha(palette.ink, 30)
+            )
+            setPadding(dp(4), dp(2), dp(10), dp(2))
+            setOnClickListener { launchShortcut("Clock", Intent(AlarmClock.ACTION_SHOW_ALARMS)) }
+            NitroMotion.press(this, scale = 0.97f)
+        }
+        val time = NitroUi.text(this, "00:00", 72f, palette.ink, light = true).apply {
+            letterSpacing = -0.04f
+        }
+        val date = NitroUi.text(this, "", 15.5f, palette.ink, medium = true).apply {
+            setPadding(dp(4), dp(2), 0, 0)
+        }
+        clockBlock.addView(time)
+        clockBlock.addView(date)
+        clockCard = clockBlock
+        clockTimeText = time
+        clockDateText = date
+        topRow.addView(clockBlock, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+        if (includeWeather) {
+            topRow.addView(View(this), LinearLayout.LayoutParams(0, 1, 1f))
+            val weatherBlock = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.END
+                isClickable = true
+                isFocusable = true
+                background = NitroUi.rippleWrap(
+                    NitroUi.glass(this@NitroHomeActivity, darkTheme, wallpaperTint, 0.22f, 22, 0.95f),
+                    NitroUi.withAlpha(palette.ink, 30)
+                )
+                setPadding(dp(12), dp(8), dp(12), dp(8))
+                setOnClickListener { openWeatherCityPicker() }
+                NitroMotion.press(this, scale = 0.96f)
+            }
+            val tempRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                isBaselineAligned = false
+            }
+            val temp = NitroUi.text(this, "--°", 26f, palette.ink, medium = true)
+            val icon = NitroIconView(this).apply {
+                this.icon = NitroIcon.PARTLY_CLOUDY
+                tint = palette.ink
+            }
+            tempRow.addView(temp)
+            tempRow.addView(icon, LinearLayout.LayoutParams(dp(30), dp(30)).apply { leftMargin = dp(4) })
+            val condition = NitroUi.text(this, "", 11.5f, palette.soft, gravity = Gravity.END)
+            weatherBlock.addView(tempRow)
+            weatherBlock.addView(condition)
+            smartHeroWeatherTemp = temp
+            smartHeroWeatherCondition = condition
+            smartHeroWeatherIcon = icon
+            topRow.addView(weatherBlock)
+        }
+        hero.addView(topRow)
+
+        val alarmRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isClickable = true
+            isFocusable = true
+            background = NitroUi.rippleWrap(
+                NitroUi.glass(this@NitroHomeActivity, darkTheme, palette.accent, 0.14f, 22, 0.95f),
+                NitroUi.withAlpha(palette.ink, 30)
+            )
+            setPadding(dp(14), dp(7), dp(12), dp(7))
+            setOnClickListener { launchShortcut("Clock", Intent(AlarmClock.ACTION_SHOW_ALARMS)) }
+            NitroMotion.press(this, scale = 0.98f)
+        }
+        val dot = View(this).apply { background = NitroUi.solid(this@NitroHomeActivity, palette.accent, 4) }
+        alarmRow.addView(dot, LinearLayout.LayoutParams(dp(8), dp(8)).apply { rightMargin = dp(8) })
+        val alarm = NitroUi.text(this, "No alarm set", 12.5f, palette.ink, medium = true)
+        alarmRow.addView(alarm, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        alarmRow.addView(NitroUi.text(this, "Alarms ›", 12f, palette.soft, medium = true))
+        smartAlarmText = alarm
+        hero.addView(alarmRow, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { topMargin = dp(10) })
+        return hero
+    }
+
+    private fun updateSmartHero() {
+        val temp = smartHeroWeatherTemp
+        if (temp == null) {
+            updateAlarmText()
+            return
+        }
+        val snapshot = weatherSnapshot
+        val city = weatherCity
+        val condition = snapshot?.let { WeatherCodes.condition(it.weatherCode) }
+        temp.text = if (snapshot != null) WeatherCodes.temperature(snapshot.temperatureC) else "--°"
+        smartHeroWeatherCondition?.text = when {
+            snapshot != null -> (condition?.label ?: "Weather") + if (weatherLoading) " · updating" else ""
+            city == null -> "Add city"
+            weatherLoading -> "Updating…"
+            else -> "Tap to update"
+        }
+        smartHeroWeatherIcon?.icon = condition?.let { weatherIcon(it) } ?: NitroIcon.PARTLY_CLOUDY
+        updateAlarmText()
+    }
+
+    private fun updateAlarmText() {
+        val alarm = smartAlarmText ?: return
+        val trigger = runCatching {
+            (getSystemService(Context.ALARM_SERVICE) as? AlarmManager)?.nextAlarmClock?.triggerTime
+        }.getOrNull()
+        if (trigger != null) {
+            val pattern = if (DateFormat.is24HourFormat(this)) "HH:mm" else "h:mm a"
+            val label = SimpleDateFormat(pattern, Locale.getDefault()).format(Date(trigger))
+            alarm.text = "Next alarm · $label"
+            alarm.contentDescription = "Next alarm at $label. Opens alarm clock."
+        } else {
+            alarm.text = "No alarm set · tap to add"
+            alarm.contentDescription = "No alarm set. Opens alarm clock."
+        }
     }
 
     private fun buildClockWidget(): LinearLayout {
@@ -787,6 +978,7 @@ class NitroHomeActivity : NitroBaseActivity() {
         clockTimeText?.text = time
         clockDateText?.text = date
         clockCard?.contentDescription = "Clock. $time, $date. Opens alarm clock."
+        updateAlarmText()
     }
 
     // ---------------------------------------------------------------------------------
@@ -823,11 +1015,12 @@ class NitroHomeActivity : NitroBaseActivity() {
 
     private fun renderWeatherOnly() {
         weatherContainer?.let { renderWeatherInto(it) }
+        updateSmartHero()
         island?.refresh()
     }
 
     private fun openWeatherCityPicker() {
-        startActivityForResult(Intent(this, NitroWeatherCityActivity::class.java), REQUEST_CITY)
+        openScreenForResult(Intent(this, NitroWeatherCityActivity::class.java), REQUEST_CITY)
     }
 
     @Deprecated("Activity result for the weather city picker and role requests")
@@ -870,6 +1063,16 @@ class NitroHomeActivity : NitroBaseActivity() {
 
     private fun renderPinnedSection() {
         val pinned = NitroHomeStore.pinned(this)
+        val hidden = NitroHomeStore.hidden(this)
+        val iconStyle = NitroSetupPreferences.iconStyle(this)
+        if (smartStyle) {
+            renderSmartGrid(pinned, hidden, iconStyle)
+            return
+        }
+        pinnedGrid.visibility = View.GONE
+        pinnedScroll.visibility = View.VISIBLE
+        pinnedHeaderTitle.text = "Pinned"
+        pinnedHeaderHint.text = "Library → long-press to edit"
         if (pinned.isEmpty()) {
             pinnedSection.visibility = View.GONE
             return
@@ -898,7 +1101,6 @@ class NitroHomeActivity : NitroBaseActivity() {
             pinnedRow.addView(wrap)
             return
         }
-        val hidden = NitroHomeStore.hidden(this)
         val visibleApps = pinned.mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg } }
             .filterNot { it.packageName in hidden }
         if (visibleApps.isEmpty()) {
@@ -907,7 +1109,6 @@ class NitroHomeActivity : NitroBaseActivity() {
             })
             return
         }
-        val circular = NitroSetupPreferences.iconStyle(this) == NitroSetupPreferences.ICON_CIRCULAR
         visibleApps.forEach { app ->
             val tile = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
@@ -924,7 +1125,7 @@ class NitroHomeActivity : NitroBaseActivity() {
                 setOnLongClickListener { showAppActions(this@NitroHomeActivity, app) { renderPinnedSection() }; true }
                 NitroMotion.press(this, scale = 0.86f)
             }
-            tile.addView(appIconView(this, app, 46, circular, darkTheme))
+            tile.addView(appIconView(this, app, 46, iconStyle, darkTheme))
             tile.addView(NitroUi.text(this, app.label, 11.5f, palette.ink, medium = true, gravity = Gravity.CENTER).apply {
                 setPadding(0, dp(5), 0, 0)
                 maxLines = 1
@@ -942,6 +1143,130 @@ class NitroHomeActivity : NitroBaseActivity() {
         }
     }
 
+    /** Smart Home: pinned apps (or a suggested starter set) in a 4-column icon grid. */
+    private fun renderSmartGrid(pinned: Set<String>, hidden: Set<String>, iconStyle: String) {
+        pinnedSection.visibility = View.VISIBLE
+        pinnedScroll.visibility = View.GONE
+        pinnedGrid.visibility = View.VISIBLE
+        pinnedGrid.removeAllViews()
+        val suggested = pinned.isEmpty()
+        pinnedHeaderTitle.text = if (suggested) "Suggested apps" else "Home apps"
+        pinnedHeaderHint.text = if (suggested) "Long-press to pin" else "4 columns · long-press to edit"
+        if (appsLoading && apps.isEmpty()) {
+            pinnedGridSignature = ""
+            pinnedGrid.addView(NitroUi.text(this, "Loading apps…", 12.5f, palette.soft).apply {
+                setPadding(dp(6), dp(10), 0, dp(10))
+            })
+            return
+        }
+        val error = appsError
+        if (error != null && apps.isEmpty()) {
+            pinnedGridSignature = ""
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setPadding(dp(6), dp(6), dp(2), dp(6))
+            }
+            row.addView(NitroUi.text(this, "Couldn't load apps.", 12.5f, palette.ink).apply {
+                setPadding(0, dp(8), dp(10), dp(8))
+            }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            row.addView(NitroUi.pillButton(this, darkTheme, palette, "Retry", primary = false) { loadApps() },
+                LinearLayout.LayoutParams(dp(92), dp(44)))
+            pinnedGrid.addView(row)
+            return
+        }
+        val gridApps = if (suggested) suggestedApps(hidden) else pinned
+            .mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg } }
+            .filterNot { it.packageName in hidden }
+        if (gridApps.isEmpty()) {
+            pinnedGridSignature = ""
+            val empty = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(16), dp(14), dp(16), dp(14))
+                background = NitroUi.glass(this@NitroHomeActivity, darkTheme, wallpaperTint, 0.2f, 26, 0.98f)
+            }
+            empty.addView(NitroUi.text(this, "Your home grid is ready for apps.", 15f, palette.ink, medium = true))
+            empty.addView(NitroUi.text(this, "Pin apps from the library and they appear here in a 4-column grid.", 12f, palette.soft).apply {
+                setPadding(0, dp(4), 0, dp(10))
+                setLineSpacing(dpF(2f), 1f)
+            })
+            empty.addView(NitroUi.pillButton(this, darkTheme, palette, "Open app library", primary = true) {
+                openLibrary(focusSearch = false)
+            }, LinearLayout.LayoutParams(dp(176), dp(44)))
+            pinnedGrid.addView(empty)
+            return
+        }
+        val signature = (if (suggested) "suggested:" else "pinned:") +
+            gridApps.joinToString(",") { it.packageName } + "#" + iconStyle
+        val animate = signature != pinnedGridSignature
+        pinnedGridSignature = signature
+        val tiles = mutableListOf<View>()
+        gridApps.chunked(4).forEach { rowApps ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                isBaselineAligned = false
+            }
+            rowApps.forEach { app ->
+                val tile = buildGridTile(app, iconStyle)
+                row.addView(tile, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+                tiles.add(tile)
+            }
+            repeat(4 - rowApps.size) {
+                row.addView(View(this).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO },
+                    LinearLayout.LayoutParams(0, dp(1), 1f))
+            }
+            pinnedGrid.addView(row)
+        }
+        if (animate) {
+            pinnedGrid.post {
+                tiles.forEachIndexed { index, tile ->
+                    NitroMotion.pop(tile, delay = 40L + index * 28L)
+                }
+            }
+        }
+    }
+
+    private fun suggestedApps(hidden: Set<String>): List<NitroApp> {
+        val counts = NitroHomeStore.launchCounts(this)
+        val ranked = LaunchCounts.top(counts, 8).mapNotNull { pkg -> apps.firstOrNull { it.packageName == pkg } }
+        val fallback = apps.sortedBy { it.label.lowercase(Locale.getDefault()) }
+        return (ranked + fallback).distinctBy { it.packageName }
+            .filterNot { it.packageName in hidden }
+            .take(8)
+    }
+
+    private fun buildGridTile(app: NitroApp, iconStyle: String): LinearLayout {
+        val tile = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(dp(4), dp(10), dp(4), dp(8))
+            isClickable = true
+            isFocusable = true
+            contentDescription = "Open ${app.label}. Long press for options."
+            background = NitroUi.rippleWrap(
+                NitroUi.solid(this@NitroHomeActivity, Color.TRANSPARENT, 24),
+                NitroUi.withAlpha(palette.ink, 36)
+            )
+            setOnClickListener { launchApp(app) }
+            setOnLongClickListener { showAppActions(this@NitroHomeActivity, app) { renderPinnedSection() }; true }
+            NitroMotion.press(this, scale = 0.86f)
+        }
+        val holder = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(56), dp(56))
+        }
+        holder.addView(appIconView(this, app, 54, iconStyle, darkTheme),
+            FrameLayout.LayoutParams(dp(54), dp(54), Gravity.CENTER))
+        tile.addView(holder)
+        tile.addView(NitroUi.text(this, app.label, 11.5f, palette.ink, medium = true, gravity = Gravity.CENTER).apply {
+            setPadding(0, dp(6), 0, 0)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+        return tile
+    }
+
     private fun launchApp(app: NitroApp) {
         NitroApps.launch(this, app).onSuccess {
             NitroHomeStore.recordLaunch(this, app.packageName)
@@ -957,14 +1282,14 @@ class NitroHomeActivity : NitroBaseActivity() {
     }
 
     private fun openDialer() {
-        runCatching { startActivity(Intent(this, NitroDialerActivity::class.java)) }
+        runCatching { openScreen(Intent(this, NitroDialerActivity::class.java)) }
             .onFailure { toastMessage("Couldn't open the dialer.") }
     }
 
     private fun openLibrary(focusSearch: Boolean) {
         val intent = Intent(this, NitroLibraryActivity::class.java)
         if (focusSearch) intent.putExtra(NitroLibraryActivity.EXTRA_FOCUS_SEARCH, true)
-        runCatching { startActivity(intent) }.onFailure { toastMessage("Couldn't open the app library.") }
+        runCatching { openScreen(intent) }.onFailure { toastMessage("Couldn't open the app library.") }
     }
 
     // ---------------------------------------------------------------------------------
@@ -1008,6 +1333,10 @@ class NitroHomeActivity : NitroBaseActivity() {
         super.onResume()
         if (!NitroSetupPreferences.isComplete(this)) return
         if (NitroTheme.signature(this) != appliedThemeSignature) {
+            recreate()
+            return
+        }
+        if (currentWallpaperId() != wallpaperId) {
             recreate()
             return
         }
@@ -1071,22 +1400,39 @@ class NitroHomeActivity : NitroBaseActivity() {
     }
 }
 
-/** Shared app icon treatment that respects the Adaptive / Circular icon preference. */
-internal fun appIconView(context: Context, app: NitroApp, sizeDp: Int, circular: Boolean, dark: Boolean): ImageView {
+/** Shared app icon treatment that respects the Adaptive / Circular / Glass icon preference. */
+internal fun appIconView(context: Context, app: NitroApp, sizeDp: Int, iconStyle: String, dark: Boolean): ImageView {
     val fallback = context.getDrawable(android.R.drawable.sym_def_app_icon)
     val view = ImageView(context).apply {
         scaleType = ImageView.ScaleType.FIT_CENTER
         setImageDrawable(app.icon ?: fallback)
         contentDescription = null
     }
-    if (circular) {
-        view.background = GradientDrawable().apply {
-            shape = GradientDrawable.OVAL
-            setColor(NitroUi.argb(if (dark) 72 else 210, 255, 255, 255))
-            setStroke(context.dp(1), NitroUi.argb(140, 255, 255, 255))
+    when (iconStyle) {
+        NitroSetupPreferences.ICON_CIRCULAR -> {
+            view.background = GradientDrawable().apply {
+                shape = GradientDrawable.OVAL
+                setColor(NitroUi.argb(if (dark) 72 else 210, 255, 255, 255))
+                setStroke(context.dp(1), NitroUi.argb(140, 255, 255, 255))
+            }
+            view.clipToOutline = true
+            view.setPadding(context.dp(6), context.dp(6), context.dp(6), context.dp(6))
         }
-        view.clipToOutline = true
-        view.setPadding(context.dp(6), context.dp(6), context.dp(6), context.dp(6))
+        NitroSetupPreferences.ICON_GLASS -> {
+            view.background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(
+                    NitroUi.argb(if (dark) 96 else 236, 255, 255, 255),
+                    NitroUi.argb(if (dark) 40 else 190, 232, 240, 255)
+                )
+            ).apply {
+                cornerRadius = context.dpF(sizeDp * 0.27f)
+                setStroke(context.dp(1), NitroUi.argb(if (dark) 92 else 172, 255, 255, 255))
+            }
+            view.clipToOutline = true
+            val inset = context.dp((sizeDp * 0.16f).roundToInt().coerceAtLeast(4))
+            view.setPadding(inset, inset, inset, inset)
+        }
     }
     view.layoutParams = LinearLayout.LayoutParams(context.dp(sizeDp), context.dp(sizeDp))
     return view

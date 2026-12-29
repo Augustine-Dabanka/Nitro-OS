@@ -1,0 +1,9 @@
+#!/bin/sh
+# Launches Calamares with the NITRO Linux template from /etc/calamares.
+# Template only: never verified on a booted image.
+set -u
+if ! command -v calamares >/dev/null 2>&1; then
+  echo "Calamares is not installed in this image. Add 'calamares' to packages.x86_64 and rebuild."
+  exit 1
+fi
+exec calamares -d

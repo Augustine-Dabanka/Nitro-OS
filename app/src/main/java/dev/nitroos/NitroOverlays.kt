@@ -1,10 +1,17 @@
 package dev.nitroos
 
 import android.content.ClipData
+import android.content.Intent
+import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.media.AudioManager
 import android.os.Build
+import android.provider.AlarmClock
+import android.text.TextUtils
+import android.text.format.DateFormat
 import android.view.DragEvent
 import android.view.Gravity
 import android.view.View
@@ -16,6 +23,9 @@ import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.math.min
 
 /** Colour accents derived from the reference glass aesthetic; always blended into translucent glass. */
@@ -33,6 +43,7 @@ object NitroTints {
     val clock = NitroUi.rgb(88, 118, 148)
     val weather = NitroUi.rgb(96, 160, 202)
     val controls = NitroUi.rgb(106, 146, 176)
+    val volume = NitroUi.rgb(124, 164, 236)
     val weatherAmber = NitroUi.rgb(246, 169, 74)
     val weatherNight = NitroUi.rgb(78, 92, 168)
     val weatherCloud = NitroUi.rgb(124, 136, 154)
@@ -68,25 +79,46 @@ interface OverlayCallbacks {
     fun onOpenSettings()
 }
 
-/** Expandable control panel with real host integrations and honest access states. */
+/**
+ * Control centre on glass: live clock header, large Wi-Fi / Bluetooth cards, eight round
+ * quick toggles and real brightness + media-volume sliders. Every toggle either calls a real
+ * Android API or opens the system surface that owns the protected setting; nothing is faked.
+ */
 class NitroControlsPanel(
     private val activity: NitroBaseActivity,
     private val dark: Boolean,
     private val p: NitroPalette,
     private val callback: OverlayCallbacks
 ) : FrameLayout(activity) {
-    private lateinit var flashTile: LinearLayout
-    private lateinit var flashGlyph: NitroIconView
-    private lateinit var flashSub: TextView
-    private lateinit var dndTile: LinearLayout
-    private lateinit var dndGlyph: NitroIconView
-    private lateinit var dndSub: TextView
+    private class OrbToggle(
+        val root: LinearLayout,
+        val orb: FrameLayout,
+        val glyph: NitroIconView,
+        val tint: Int
+    )
+
+    private var flashToggle: OrbToggle? = null
+    private var dndToggle: OrbToggle? = null
     private lateinit var brightnessCard: LinearLayout
     private lateinit var brightnessSeek: SeekBar
     private lateinit var brightnessValue: TextView
     private lateinit var brightnessHint: TextView
+    private lateinit var volumeCard: LinearLayout
+    private lateinit var volumeSeek: SeekBar
+    private lateinit var volumeValue: TextView
+    private lateinit var volumeHint: TextView
+    private lateinit var clockLabel: TextView
+    private val entranceTargets = mutableListOf<View>()
+    private var entrancePlayed = false
     private var closing = false
     private val torchListener: () -> Unit = { refreshTorch() }
+    private val ticker = object : Runnable {
+        override fun run() {
+            updateClock()
+            removeCallbacks(this)
+            postDelayed(this, 30_000L)
+        }
+    }
 
     init {
         isClickable = true
@@ -126,9 +158,21 @@ class NitroControlsPanel(
         super.onAttachedToWindow()
         NitroHostControls.addTorchListener(torchListener)
         refreshAll()
+        updateClock()
+        removeCallbacks(ticker)
+        postDelayed(ticker, 30_000L)
+        if (!entrancePlayed) {
+            entrancePlayed = true
+            post {
+                entranceTargets.forEachIndexed { index, view ->
+                    NitroMotion.pop(view, delay = 70L + index * 32L)
+                }
+            }
+        }
     }
 
     override fun onDetachedFromWindow() {
+        removeCallbacks(ticker)
         NitroHostControls.removeTorchListener(torchListener)
         super.onDetachedFromWindow()
     }
@@ -141,7 +185,7 @@ class NitroControlsPanel(
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             minimumHeight = screenHeight
-            setPadding(0, activity.dp(64), 0, activity.dp(8))
+            setPadding(0, activity.dp(56), 0, activity.dp(8))
         }
         holder.addView(sheet, LinearLayout.LayoutParams(width, LinearLayout.LayoutParams.WRAP_CONTENT))
         return ScrollView(activity).apply {
@@ -154,10 +198,11 @@ class NitroControlsPanel(
     }
 
     private fun buildSheet(): LinearLayout {
+        entranceTargets.clear()
         val sheet = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
             background = NitroUi.glass(activity, dark, null, 0f, 32, if (dark) 1.24f else 1.06f)
-            setPadding(activity.dp(18), activity.dp(10), activity.dp(18), activity.dp(18))
+            setPadding(activity.dp(18), activity.dp(10), activity.dp(18), activity.dp(16))
             isClickable = true
         }
         val handle = View(activity).apply {
@@ -171,21 +216,269 @@ class NitroControlsPanel(
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
-        header.addView(NitroUi.text(activity, "Control panel", 22f, p.ink, medium = true),
+        header.addView(NitroUi.text(activity, "Control centre", 22f, p.ink, medium = true),
             LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        header.addView(NitroUi.iconButton(activity, dark, p, NitroIcon.CLOSE, "Close control panel") { dismiss() })
+        header.addView(NitroUi.iconButton(activity, dark, p, NitroIcon.CLOSE, "Close control centre") { dismiss() })
         sheet.addView(header)
+        clockLabel = NitroUi.text(activity, "", 12.5f, p.soft).apply {
+            setPadding(0, activity.dp(4), 0, activity.dp(12))
+        }
+        sheet.addView(clockLabel)
+        updateClock()
+
+        // Large connectivity cards (Wi-Fi & Bluetooth open Android's own panels).
+        val wifiCard = buildConnectCard(
+            "Wi-Fi",
+            if (Build.VERSION.SDK_INT >= 29) "Open system Wi-Fi panel" else "Open Wi-Fi settings",
+            NitroIcon.WIFI,
+            NitroTints.wifi
+        ) {
+            NitroHostControls.openWifi(activity).onFailure { toast(activity, "Couldn't open Wi-Fi controls.") }
+        }
+        val bluetoothCard = buildConnectCard(
+            "Bluetooth",
+            if (Build.VERSION.SDK_INT >= 33) "Open system Bluetooth panel" else "Open Bluetooth settings",
+            NitroIcon.BLUETOOTH,
+            NitroTints.bluetooth
+        ) {
+            NitroHostControls.openBluetooth(activity).onFailure { toast(activity, "Couldn't open Bluetooth controls.") }
+        }
+        sheet.addView(connectRow(wifiCard, bluetoothCard))
+
+        sheet.addView(sectionLabel("QUICK TOGGLES"))
+        val grid = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        val flash = buildOrb("Flashlight", NitroIcon.FLASHLIGHT, NitroTints.flashlight) {
+            if (!NitroHostControls.torchAvailable) {
+                toast(activity, "This device has no available flashlight.")
+            } else {
+                NitroHostControls.setTorch(!NitroHostControls.torchOn).onFailure {
+                    toast(activity, it.message ?: "Couldn't switch the flashlight.")
+                }
+                refreshTorch()
+            }
+        }
+        flashToggle = flash
+        val dnd = buildOrb("Do Not Disturb", NitroIcon.MOON, NitroTints.dnd) {
+            if (!NitroHostControls.dndAccessGranted(activity)) {
+                NitroHostControls.openDndAccessSettings(activity).onFailure {
+                    toast(activity, "Couldn't open notification access settings.")
+                }
+                toast(activity, "Allow NITRO notification access, then return here.")
+            } else {
+                val enable = !NitroHostControls.dndActive(activity)
+                NitroHostControls.setDnd(activity, enable).onFailure {
+                    toast(activity, it.message ?: "Couldn't change Do Not Disturb.")
+                }
+                refreshDnd()
+            }
+        }
+        dndToggle = dnd
+        val battery = buildOrb("Battery", NitroIcon.BATTERY, NitroTints.battery) {
+            NitroHostControls.openBatterySettings(activity).onFailure { toast(activity, "Couldn't open battery settings.") }
+        }
+        val network = buildOrb("Network", NitroIcon.HOTSPOT, NitroTints.network) {
+            NitroHostControls.openNetworkSettings(activity).onFailure { toast(activity, "Couldn't open network settings.") }
+        }
+        val alarm = buildOrb("Alarm", NitroIcon.ALARM, NitroTints.clock) {
+            launchOrExplain(Intent(AlarmClock.ACTION_SHOW_ALARMS), "No alarm clock app is available on this device.")
+        }
+        val wallpaper = buildOrb("Wallpaper", NitroIcon.WALLPAPER, NitroTints.browser) {
+            launchOrExplain(Intent(Intent.ACTION_SET_WALLPAPER), "No wallpaper picker is available on this device.")
+        }
+        val edit = buildOrb("Edit widgets", NitroIcon.EDIT, NitroTints.controls) {
+            dismiss()
+            callback.onEditWidgets()
+        }
+        val settings = buildOrb("Settings", NitroIcon.SETTINGS, NitroTints.weather) {
+            dismiss()
+            callback.onOpenSettings()
+        }
+        grid.addView(orbRow(listOf(flash, dnd, battery, network)))
+        grid.addView(orbRow(listOf(alarm, wallpaper, edit, settings)))
+        sheet.addView(grid)
+
+        sheet.addView(sectionLabel("SLIDERS"))
+        brightnessCard = buildBrightnessCard()
+        volumeCard = buildVolumeCard()
+        sheet.addView(brightnessCard, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { bottomMargin = activity.dp(8) })
+        sheet.addView(volumeCard, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+
         sheet.addView(NitroUi.text(
             activity,
-            "Real Android controls. Protected settings open the right system screen.",
-            12f, p.soft
-        ).apply { setPadding(0, activity.dp(4), 0, activity.dp(12)) })
+            "Real Android controls only. Wi-Fi, Bluetooth, battery, network, alarm and wallpaper open the system surfaces that own those settings.",
+            11f, p.soft
+        ).apply {
+            setPadding(activity.dp(4), activity.dp(10), activity.dp(4), 0)
+            setLineSpacing(activity.dpF(2f), 1f)
+        })
+        return sheet
+    }
 
-        // Brightness
-        brightnessCard = LinearLayout(activity).apply {
+    private fun sectionLabel(label: String): TextView = NitroUi.text(activity, label, 11f, p.soft, medium = true).apply {
+        letterSpacing = 0.12f
+        setPadding(activity.dp(4), activity.dp(8), 0, activity.dp(4))
+    }
+
+    private fun buildConnectCard(
+        titleText: String,
+        subtitleText: String,
+        icon: NitroIcon,
+        tint: Int,
+        onClick: () -> Unit
+    ): LinearLayout {
+        val card = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(activity.dp(12), activity.dp(10), activity.dp(12), activity.dp(10))
+            background = NitroUi.rippleWrap(
+                NitroUi.glass(activity, dark, tint, 0.34f, 26, 1.0f),
+                NitroUi.withAlpha(if (dark) Color.WHITE else Color.BLACK, 46)
+            )
+            isClickable = true
+            isFocusable = true
+            contentDescription = "$titleText. $subtitleText"
+            setOnClickListener { onClick() }
+        }
+        NitroMotion.press(card, scale = 0.95f)
+        val orb = FrameLayout(activity).apply { background = orbDrawable(tint, true) }
+        orb.addView(NitroIconView(activity).apply { this.icon = icon; this.tint = Color.WHITE },
+            FrameLayout.LayoutParams(activity.dp(22), activity.dp(22), Gravity.CENTER))
+        card.addView(orb, LinearLayout.LayoutParams(activity.dp(40), activity.dp(40)).apply {
+            rightMargin = activity.dp(10)
+        })
+        val texts = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
+        texts.addView(NitroUi.text(activity, titleText, 15f, p.ink, medium = true))
+        texts.addView(NitroUi.text(activity, subtitleText, 11f, p.soft).apply {
+            setPadding(0, activity.dp(2), 0, 0)
+            maxLines = 2
+        })
+        card.addView(texts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        card.alpha = 0f
+        entranceTargets.add(card)
+        return card
+    }
+
+    private fun connectRow(left: View, right: View): LinearLayout {
+        val row = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            isBaselineAligned = false
+        }
+        row.addView(left, LinearLayout.LayoutParams(0, activity.dp(80), 1f).apply {
+            rightMargin = activity.dp(5)
+            bottomMargin = activity.dp(2)
+        })
+        row.addView(right, LinearLayout.LayoutParams(0, activity.dp(80), 1f).apply {
+            leftMargin = activity.dp(5)
+            bottomMargin = activity.dp(2)
+        })
+        return row
+    }
+
+    private fun buildOrb(label: String, icon: NitroIcon, tint: Int, onClick: () -> Unit): OrbToggle {
+        val root = LinearLayout(activity).apply {
             orientation = LinearLayout.VERTICAL
-            background = NitroUi.glass(activity, dark, NitroTints.flashlight, 0.12f, 24, 0.95f)
-            setPadding(activity.dp(14), activity.dp(12), activity.dp(14), activity.dp(8))
+            gravity = Gravity.CENTER_HORIZONTAL
+            setPadding(activity.dp(2), activity.dp(6), activity.dp(2), activity.dp(6))
+            background = NitroUi.rippleWrap(
+                NitroUi.solid(activity, Color.TRANSPARENT, 20),
+                NitroUi.withAlpha(p.ink, 36)
+            )
+            isClickable = true
+            isFocusable = true
+            contentDescription = label
+            setOnClickListener { onClick() }
+        }
+        NitroMotion.press(root, scale = 0.90f)
+        val orb = FrameLayout(activity).apply { background = orbDrawable(tint, false) }
+        val glyph = NitroIconView(activity).apply {
+            this.icon = icon
+            this.tint = p.ink
+        }
+        orb.addView(glyph, FrameLayout.LayoutParams(activity.dp(24), activity.dp(24), Gravity.CENTER))
+        root.addView(orb, LinearLayout.LayoutParams(activity.dp(52), activity.dp(52)))
+        val caption = NitroUi.text(activity, label, 11f, p.ink, medium = true, gravity = Gravity.CENTER).apply {
+            setPadding(0, activity.dp(5), 0, 0)
+            maxLines = 2
+            ellipsize = TextUtils.TruncateAt.END
+            minHeight = activity.dp(30)
+        }
+        root.addView(caption, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
+        ))
+        root.alpha = 0f
+        entranceTargets.add(root)
+        return OrbToggle(root, orb, glyph, tint)
+    }
+
+    private fun orbRow(orbs: List<OrbToggle>): LinearLayout {
+        val row = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            isBaselineAligned = false
+        }
+        orbs.forEach { toggle ->
+            row.addView(toggle.root, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        return row
+    }
+
+    private fun orbDrawable(tint: Int, active: Boolean): Drawable {
+        val drawable = if (active) {
+            NitroUi.glass(activity, dark, tint, 0.82f, 28, 1.25f, stroke = NitroUi.withAlpha(Color.WHITE, 170))
+        } else {
+            NitroUi.glass(activity, dark, tint, 0.16f, 28, 0.98f)
+        }
+        return drawable.apply { shape = GradientDrawable.OVAL }
+    }
+
+    private fun applyOrbState(toggle: OrbToggle, active: Boolean) {
+        toggle.orb.background = orbDrawable(toggle.tint, active)
+        toggle.glyph.tint = if (active) Color.WHITE else p.ink
+    }
+
+    private fun launchOrExplain(intent: Intent, missing: String) {
+        runCatching {
+            if (intent.resolveActivity(activity.packageManager) == null) {
+                toast(activity, missing)
+            } else {
+                activity.startActivity(intent)
+            }
+        }.onFailure { toast(activity, missing) }
+    }
+
+    private fun sliderCard(tint: Int): LinearLayout = LinearLayout(activity).apply {
+        orientation = LinearLayout.VERTICAL
+        background = NitroUi.glass(activity, dark, tint, 0.14f, 24, 0.98f)
+        setPadding(activity.dp(14), activity.dp(10), activity.dp(14), activity.dp(6))
+        alpha = 0f
+        entranceTargets.add(this)
+    }
+
+    private fun sliderHeader(icon: NitroIcon, title: TextView, value: TextView): LinearLayout {
+        val top = LinearLayout(activity).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        top.addView(NitroIconView(activity).apply { this.icon = icon; tint = p.ink },
+            LinearLayout.LayoutParams(activity.dp(20), activity.dp(20)).apply { rightMargin = activity.dp(10) })
+        top.addView(title, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        top.addView(value)
+        return top
+    }
+
+    private fun styleSeek(seek: SeekBar) {
+        seek.splitTrack = false
+        seek.minimumHeight = activity.dp(36)
+        seek.progressTintList = ColorStateList.valueOf(p.ink)
+        seek.thumbTintList = ColorStateList.valueOf(p.ink)
+        seek.progressBackgroundTintList = ColorStateList.valueOf(NitroUi.withAlpha(p.ink, 55))
+    }
+
+    private fun buildBrightnessCard(): LinearLayout {
+        val card = sliderCard(NitroTints.flashlight).apply {
             isClickable = true
             isFocusable = true
             setOnClickListener {
@@ -195,26 +488,12 @@ class NitroControlsPanel(
                 }
             }
         }
-        val brightnessTop = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        brightnessTop.addView(NitroIconView(activity).apply { icon = NitroIcon.BRIGHTNESS; tint = p.ink },
-            LinearLayout.LayoutParams(activity.dp(22), activity.dp(22)).apply { rightMargin = activity.dp(10) })
-        val brightnessTexts = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL }
-        brightnessHint = NitroUi.text(activity, "Brightness", 14.5f, p.ink, medium = true)
-        brightnessTexts.addView(brightnessHint)
-        brightnessTop.addView(brightnessTexts, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        brightnessValue = NitroUi.text(activity, "", 13.5f, p.soft, medium = true)
-        brightnessTop.addView(brightnessValue)
-        brightnessCard.addView(brightnessTop)
+        brightnessHint = NitroUi.text(activity, "Brightness", 14f, p.ink, medium = true)
+        brightnessValue = NitroUi.text(activity, "", 13f, p.soft, medium = true)
+        card.addView(sliderHeader(NitroIcon.BRIGHTNESS, brightnessHint, brightnessValue))
         brightnessSeek = SeekBar(activity).apply {
             max = 255
-            minimumHeight = activity.dp(40)
-            splitTrack = false
-            progressTintList = android.content.res.ColorStateList.valueOf(p.ink)
-            thumbTintList = android.content.res.ColorStateList.valueOf(p.ink)
-            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(NitroUi.withAlpha(p.ink, 55))
+            styleSeek(this)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
                     if (!fromUser) return
@@ -229,164 +508,74 @@ class NitroControlsPanel(
                 override fun onStopTrackingTouch(seekBar: SeekBar?) {}
             })
         }
-        brightnessCard.addView(brightnessSeek, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, activity.dp(40)
-        ))
-        sheet.addView(brightnessCard, LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-        ).apply { bottomMargin = activity.dp(10) })
-
-        // Tiles
-        flashTile = buildTile("Flashlight", "Off", NitroTints.flashlight) { flashGlyph = it }
-        flashSub = flashTile.getChildAt(2) as TextView
-        flashTile.setOnClickListener {
-            if (!NitroHostControls.torchAvailable) {
-                toast(activity, "This device has no available flashlight.")
-                return@setOnClickListener
-            }
-            NitroHostControls.setTorch(!NitroHostControls.torchOn).onFailure {
-                toast(activity, it.message ?: "Couldn't switch the flashlight.")
-                refreshTorch()
-            }
-        }
-        dndTile = buildTile("Do Not Disturb", "Off", NitroTints.dnd) { dndGlyph = it }
-        dndSub = dndTile.getChildAt(2) as TextView
-        dndTile.setOnClickListener {
-            if (!NitroHostControls.dndAccessGranted(activity)) {
-                NitroHostControls.openDndAccessSettings(activity).onFailure { toast(activity, "Couldn't open notification access settings.") }
-                toast(activity, "Allow NITRO notification access, then return here.")
-                return@setOnClickListener
-            }
-            val enable = !NitroHostControls.dndActive(activity)
-            NitroHostControls.setDnd(activity, enable).onFailure { toast(activity, it.message ?: "Couldn't change Do Not Disturb.") }
-            refreshDnd()
-        }
-
-        val wifi = buildTile("Wi-Fi", if (Build.VERSION.SDK_INT >= 29) "Open Wi-Fi panel" else "Open Wi-Fi settings", NitroTints.wifi) {}
-        wifi.setOnClickListener {
-            NitroHostControls.openWifi(activity).onFailure { toast(activity, "Couldn't open Wi-Fi controls.") }
-        }
-        val bluetooth = buildTile("Bluetooth", if (Build.VERSION.SDK_INT >= 33) "Open Bluetooth panel" else "Open Bluetooth settings", NitroTints.bluetooth) {}
-        bluetooth.setOnClickListener {
-            NitroHostControls.openBluetooth(activity).onFailure { toast(activity, "Couldn't open Bluetooth controls.") }
-        }
-        val battery = buildTile("Battery", "Battery settings", NitroTints.battery) {}
-        battery.setOnClickListener {
-            NitroHostControls.openBatterySettings(activity).onFailure { toast(activity, "Couldn't open battery settings.") }
-        }
-        val network = buildTile("Network", "Network settings", NitroTints.network) {}
-        network.setOnClickListener {
-            NitroHostControls.openNetworkSettings(activity).onFailure { toast(activity, "Couldn't open network settings.") }
-        }
-        val edit = buildTile("Edit widgets", "Reorder & hide", NitroTints.controls) {}
-        edit.setOnClickListener { dismiss(); callback.onEditWidgets() }
-        val settings = buildTile("NITRO Settings", "Appearance & roles", NitroTints.clock) {}
-        settings.setOnClickListener { dismiss(); callback.onOpenSettings() }
-
-        sheet.addView(tileRow(wifi, bluetooth))
-        sheet.addView(tileRow(flashTile, dndTile))
-        sheet.addView(tileRow(battery, network))
-        sheet.addView(tileRow(edit, settings))
-        return sheet
+        card.addView(brightnessSeek, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, activity.dp(36)))
+        return card
     }
 
-    private fun buildTile(
-        titleText: String,
-        subtitleText: String,
-        tint: Int,
-        captureGlyph: (NitroIconView) -> Unit
-    ): LinearLayout {
-        val tile = LinearLayout(activity).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding(activity.dp(12), activity.dp(10), activity.dp(12), activity.dp(10))
-            isClickable = true
-            isFocusable = true
-            contentDescription = "$titleText. $subtitleText"
+    private fun buildVolumeCard(): LinearLayout {
+        val card = sliderCard(NitroTints.volume)
+        volumeHint = NitroUi.text(activity, "Media volume", 14f, p.ink, medium = true)
+        volumeValue = NitroUi.text(activity, "", 13f, p.soft, medium = true)
+        card.addView(sliderHeader(NitroIcon.VOLUME, volumeHint, volumeValue))
+        val audio = activity.getSystemService(AudioManager::class.java)
+        val maxVolume = (audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 1).coerceAtLeast(1)
+        volumeSeek = SeekBar(activity).apply {
+            max = maxVolume
+            styleSeek(this)
+            setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+                    if (!fromUser) return
+                    val manager = activity.getSystemService(AudioManager::class.java) ?: return
+                    val target = progress.coerceIn(0, maxVolume)
+                    runCatching { manager.setStreamVolume(AudioManager.STREAM_MUSIC, target, 0) }
+                        .onFailure { toast(activity, "This device doesn't allow apps to change media volume.") }
+                    volumeValue.text = "${target * 100 / maxVolume}%"
+                }
+                override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+                override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+            })
         }
-        val glyph = NitroIconView(activity).apply { icon = glyphFor(titleText); this.tint = p.ink }
-        captureGlyph(glyph)
-        tile.addView(glyph, LinearLayout.LayoutParams(activity.dp(24), activity.dp(24)))
-        tile.addView(NitroUi.text(activity, titleText, 14f, p.ink, medium = true).apply {
-            setPadding(0, activity.dp(7), 0, 0)
-        })
-        tile.addView(NitroUi.text(activity, subtitleText, 11.5f, p.soft).apply {
-            setPadding(0, activity.dp(2), 0, 0)
-            maxLines = 2
-        })
-        applyTileStyle(tile, glyph, tint, false)
-        NitroMotion.press(tile, scale = 0.93f)
-        return tile
+        card.addView(volumeSeek, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, activity.dp(36)))
+        return card
     }
 
-    private fun glyphFor(title: String): NitroIcon = when (title) {
-        "Flashlight" -> NitroIcon.FLASHLIGHT
-        "Do Not Disturb" -> NitroIcon.MOON
-        "Wi-Fi" -> NitroIcon.WIFI
-        "Bluetooth" -> NitroIcon.BLUETOOTH
-        "Battery" -> NitroIcon.BATTERY
-        "Network" -> NitroIcon.HOTSPOT
-        "Edit widgets" -> NitroIcon.EDIT
-        else -> NitroIcon.SETTINGS
-    }
-
-    private fun applyTileStyle(tile: LinearLayout, glyph: NitroIconView, tint: Int, active: Boolean) {
-        val background = if (active) {
-            NitroUi.glass(activity, dark, tint, 0.72f, 24, 1.2f, stroke = NitroUi.withAlpha(Color.WHITE, 150))
-        } else {
-            NitroUi.glass(activity, dark, tint, 0.10f, 24, 0.94f)
-        }
-        tile.background = NitroUi.rippleWrap(background, NitroUi.withAlpha(if (dark) Color.WHITE else Color.BLACK, 44))
-        glyph.tint = if (active) Color.WHITE else p.ink
-    }
-
-    private fun tileRow(left: View, right: View): LinearLayout {
-        val row = LinearLayout(activity).apply {
-            orientation = LinearLayout.HORIZONTAL
-            isBaselineAligned = false
-        }
-        row.addView(left, LinearLayout.LayoutParams(0, activity.dp(98), 1f).apply {
-            rightMargin = activity.dp(5)
-            bottomMargin = activity.dp(10)
-        })
-        row.addView(right, LinearLayout.LayoutParams(0, activity.dp(98), 1f).apply {
-            leftMargin = activity.dp(5)
-            bottomMargin = activity.dp(10)
-        })
-        return row
+    private fun updateClock() {
+        if (!::clockLabel.isInitialized) return
+        val pattern = if (DateFormat.is24HourFormat(activity)) "EEE d MMM · HH:mm" else "EEE d MMM · h:mm a"
+        clockLabel.text = SimpleDateFormat(pattern, Locale.getDefault()).format(Date())
     }
 
     private fun refreshAll() {
         refreshTorch()
         refreshDnd()
         refreshBrightness()
+        refreshVolume()
     }
 
     private fun refreshTorch() {
-        if (!::flashTile.isInitialized) return
+        val toggle = flashToggle ?: return
         val supported = NitroHostControls.torchAvailable
         val on = supported && NitroHostControls.torchOn
-        flashSub.text = when {
+        val state = when {
             !supported -> "Unavailable on this device"
             on -> "On"
             else -> "Off"
         }
-        flashTile.contentDescription = "Flashlight. ${flashSub.text}"
-        flashTile.alpha = if (supported) 1f else 0.62f
-        applyTileStyle(flashTile, flashGlyph, NitroTints.flashlight, on)
+        toggle.root.contentDescription = "Flashlight. $state"
+        applyOrbState(toggle, on)
     }
 
     private fun refreshDnd() {
-        if (!::dndTile.isInitialized) return
+        val toggle = dndToggle ?: return
         val granted = NitroHostControls.dndAccessGranted(activity)
         val active = granted && NitroHostControls.dndActive(activity)
-        dndSub.text = when {
-            !granted -> "Needs access — tap to allow"
+        val state = when {
+            !granted -> "Needs access. Tap to allow."
             active -> "On"
             else -> "Off"
         }
-        dndTile.contentDescription = "Do Not Disturb. ${dndSub.text}"
-        applyTileStyle(dndTile, dndGlyph, NitroTints.dnd, active)
+        toggle.root.contentDescription = "Do Not Disturb. $state"
+        applyOrbState(toggle, active)
     }
 
     private fun refreshBrightness() {
@@ -398,9 +587,31 @@ class NitroControlsPanel(
         brightnessSeek.progress = value
         brightnessValue.text = if (canWrite) "${value * 100 / 255}%" else "Locked"
         brightnessHint.text = if (canWrite) "Brightness" else "Needs system settings access — tap to allow"
-        brightnessCard.background = NitroUi.glass(activity, dark, NitroTints.flashlight, 0.12f, 24, 0.95f)
-        brightnessCard.contentDescription = if (canWrite) "Brightness ${value * 100 / 255} percent"
-        else "Brightness. Needs system settings access. Tap to open settings."
+        brightnessCard.background = NitroUi.glass(activity, dark, NitroTints.flashlight, 0.14f, 24, 0.98f)
+        brightnessCard.contentDescription = if (canWrite) {
+            "Brightness ${value * 100 / 255} percent"
+        } else {
+            "Brightness. Needs system settings access. Tap to open settings."
+        }
+    }
+
+    private fun refreshVolume() {
+        if (!::volumeSeek.isInitialized) return
+        val audio = activity.getSystemService(AudioManager::class.java)
+        val fixed = audio == null || (Build.VERSION.SDK_INT >= 28 && audio.isVolumeFixed)
+        val maxVolume = (audio?.getStreamMaxVolume(AudioManager.STREAM_MUSIC) ?: 1).coerceAtLeast(1)
+        val current = (audio?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: 0).coerceIn(0, maxVolume)
+        volumeSeek.max = maxVolume
+        volumeSeek.isEnabled = !fixed
+        volumeSeek.alpha = if (fixed) 0.45f else 1f
+        volumeSeek.progress = current
+        volumeValue.text = if (fixed) "Fixed" else "${current * 100 / maxVolume}%"
+        volumeHint.text = if (fixed) "Media volume — controlled by this device" else "Media volume"
+        volumeCard.contentDescription = if (fixed) {
+            "Media volume is controlled by this device or remote."
+        } else {
+            "Media volume ${current * 100 / maxVolume} percent"
+        }
     }
 }
 

@@ -1,6 +1,6 @@
 # NITRO TV guide: install, launcher vs OS shell, debloat, and moving on from webOS
 
-This guide goes with NITRO 0.3.1. It covers the two Android TV downloads, how to install them with a remote or ADB, how to safely remove bloat from Android TV / Google TV, what is (and is not) possible on LG webOS, and how to move from webOS to Android TV without bricking your TV.
+This guide goes with NITRO 0.4.0. It covers the two Android TV downloads, how to install them with a remote or ADB, how to safely remove bloat from Android TV / Google TV, what is (and is not) possible on LG webOS, and how to move from webOS to Android TV without bricking your TV.
 
 > **The short truth:** NITRO TV is an Android app (APK), not firmware. It can replace your TV's **Home app / launcher** after you grant that role. It cannot replace the TV's operating system, kernel, tuner drivers or bootloader. "Install as an OS" on a stock TV is not something an APK can do; the realistic route is NITRO TV as the Home shell, or a real custom ROM built for your exact TV hardware (NITRO does not ship one).
 
@@ -10,7 +10,7 @@ This guide goes with NITRO 0.3.1. It covers the two Android TV downloads, how to
 
 | | NITRO TV Launcher | NITRO TV OS Experience (Preview) |
 |---|---|---|
-| File | `NITRO-TV-Launcher-0.3.1-release.apk` | `NITRO-TV-OS-Experience-0.3.1-preview.apk` |
+| File | `NITRO-TV-Launcher-0.4.0-release.apk` | `NITRO-TV-OS-Experience-0.4.0-preview.apk` |
 | What it is | A D-pad-first glass launcher for Android TV, Google TV and TV boxes: Home with live clock, weather, app row, real quick controls and floating dock. | The same engine packaged as a TV-only, immersive "OS-style" shell: first-run shell welcome, OS-shell branding, TV-only manifest. |
 | What it is not | Not a ROM, firmware or system replacement. | **Still not a ROM, firmware or system replacement.** The "OS Experience" is an app-shell preview, clearly labelled inside the UI. |
 | Package | `dev.nitroos` | `dev.nitroos` |
@@ -20,7 +20,7 @@ This guide goes with NITRO 0.3.1. It covers the two Android TV downloads, how to
 
 Both TV editions share the package name `dev.nitroos`, so installing one replaces the other (and replaces NITRO Mobile if you installed it on the same device). You can switch editions later without losing setup data.
 
-The **mobile** download (`NITRO-Mobile-0.3.1-remaster-release.apk`) still works on phones and tablets and still contains the TV screen, but the two TV editions above are the TV-optimised packages.
+The **mobile** download (`NITRO-Mobile-0.4.0-remaster-release.apk`) still works on phones and tablets and still contains the TV screen, but the two TV editions above are the TV-optimised packages.
 
 ### What NITRO TV does that is real
 
@@ -60,9 +60,9 @@ You need: the APK, an Android TV / Google TV device or Android TV box on Android
 
 ```powershell
 adb devices
-adb install -r "NITRO-TV-Launcher-0.3.1-release.apk"
+adb install -r "NITRO-TV-Launcher-0.4.0-release.apk"
 # or:
-adb install -r "NITRO-TV-OS-Experience-0.3.1-preview.apk"
+adb install -r "NITRO-TV-OS-Experience-0.4.0-preview.apk"
 adb shell monkey -p dev.nitroos -c android.intent.category.LEANBACK_LAUNCHER 1
 ```
 

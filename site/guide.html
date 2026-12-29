@@ -23,6 +23,7 @@
       <a href="guide.html?doc=install" data-doc-link="install">Install guide</a>
       <a href="guide.html?doc=tv" data-doc-link="tv">TV, debloat &amp; webOS</a>
       <a href="guide.html?doc=release" data-doc-link="release">Release notes</a>
+      <a href="guide.html?doc=pc" data-doc-link="pc">PC &amp; Linux status</a>
     </nav>
     <a class="btn btn-ghost btn-small nav-cta" href="index.html#platforms">Downloads</a>
   </header>
@@ -48,7 +49,7 @@
         <p>A glass-led launcher and app suite — not a ROM or firmware replacement. Apache-2.0.</p>
       </div>
     </div>
-    <div class="footer-meta">Guides reflect the 0.3.1 builds. Verify device-specific steps on your own hardware.</div>
+    <div class="footer-meta">Guides reflect the 0.4.0 builds. Verify device-specific steps on your own hardware.</div>
   </footer>
 
   <script>
@@ -57,7 +58,8 @@
     const DOCS = {
       install: { file: 'INSTALL_AND_DEVICE_GUIDE.md', title: 'Install & Device Guide' },
       tv: { file: 'TV_INSTALL_DEBLOAT_GUIDE.md', title: 'TV Install, Debloat & webOS Guide' },
-      release: { file: 'NITRO_0_3_1_RELEASE_NOTES.md', title: 'NITRO 0.3.1 Release Notes' },
+      release: { file: 'NITRO_0_4_0_RELEASE_NOTES.md', title: 'NITRO 0.4.0 Release Notes' },
+      pc: { file: 'NITRO_LINUX_AND_PC_OS.md', title: 'PC & NITRO Linux Status' },
     };
     const params = new URLSearchParams(location.search);
     const key = DOCS[params.get('doc')] ? params.get('doc') : 'install';

@@ -96,4 +96,21 @@ class StartupRenderTest {
         completeSetup(NitroSetupPreferences.THEME_SYSTEM)
         launch(NitroDialerActivity::class.java)
     }
+
+    @Test
+    fun smartHomeRendersWithGlassIconsAndMetropolis() {
+        completeSetup(NitroSetupPreferences.THEME_DARK)
+        assertTrue(NitroSetupPreferences.setIconStyle(context, NitroSetupPreferences.ICON_GLASS))
+        assertTrue(NitroSetupPreferences.setFont(context, NitroFonts.METROPOLIS))
+        assertTrue(NitroSetupPreferences.setHomeStyle(context, NitroSetupPreferences.HOME_SMART))
+        launch(NitroHomeActivity::class.java)
+    }
+
+    @Test
+    fun classicHomeRendersWithCircularIcons() {
+        completeSetup(NitroSetupPreferences.THEME_LIGHT)
+        assertTrue(NitroSetupPreferences.setIconStyle(context, NitroSetupPreferences.ICON_CIRCULAR))
+        assertTrue(NitroSetupPreferences.setHomeStyle(context, NitroSetupPreferences.HOME_CLASSIC))
+        launch(NitroHomeActivity::class.java)
+    }
 }

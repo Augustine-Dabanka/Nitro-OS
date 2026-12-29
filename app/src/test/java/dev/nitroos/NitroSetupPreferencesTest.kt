@@ -19,10 +19,26 @@ class NitroSetupPreferencesTest {
     }
 
     @Test
-    fun iconStyleNormalizesToAdaptiveUnlessCircular() {
+    fun iconStyleNormalizesSupportedStyles() {
         assertEquals(NitroSetupPreferences.ICON_ADAPTIVE, NitroSetupPreferences.normalizeIconStyle(null))
         assertEquals(NitroSetupPreferences.ICON_ADAPTIVE, NitroSetupPreferences.normalizeIconStyle("Original"))
         assertEquals(NitroSetupPreferences.ICON_CIRCULAR, NitroSetupPreferences.normalizeIconStyle("Circular"))
+        assertEquals(NitroSetupPreferences.ICON_GLASS, NitroSetupPreferences.normalizeIconStyle("Glass"))
+    }
+
+    @Test
+    fun homeStyleDefaultsToSmartAndKeepsClassic() {
+        assertEquals(NitroSetupPreferences.HOME_SMART, NitroSetupPreferences.normalizeHomeStyle(null))
+        assertEquals(NitroSetupPreferences.HOME_SMART, NitroSetupPreferences.normalizeHomeStyle("Unknown"))
+        assertEquals(NitroSetupPreferences.HOME_CLASSIC, NitroSetupPreferences.normalizeHomeStyle("Classic"))
+        assertEquals(NitroSetupPreferences.HOME_SMART, NitroSetupPreferences.normalizeHomeStyle("Smart"))
+    }
+
+    @Test
+    fun fontNormalizesToSystemUnlessMetropolis() {
+        assertEquals(NitroFonts.SYSTEM, NitroFonts.normalize(null))
+        assertEquals(NitroFonts.SYSTEM, NitroFonts.normalize("Comic Sans"))
+        assertEquals(NitroFonts.METROPOLIS, NitroFonts.normalize("Metropolis"))
     }
 
     @Test
@@ -36,9 +52,14 @@ class NitroSetupPreferencesTest {
             NitroSetupPreferences.layouts
         )
         assertEquals(
-            listOf(NitroSetupPreferences.ICON_ADAPTIVE, NitroSetupPreferences.ICON_CIRCULAR),
+            listOf(NitroSetupPreferences.ICON_ADAPTIVE, NitroSetupPreferences.ICON_CIRCULAR, NitroSetupPreferences.ICON_GLASS),
             NitroSetupPreferences.iconStyles
         )
+        assertEquals(
+            listOf(NitroSetupPreferences.HOME_SMART, NitroSetupPreferences.HOME_CLASSIC),
+            NitroSetupPreferences.homeStyles
+        )
+        assertEquals(listOf(NitroFonts.SYSTEM, NitroFonts.METROPOLIS), NitroSetupPreferences.fonts)
     }
 
     @Test

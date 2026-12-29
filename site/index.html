@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>NITRO — Download for phone, TV and PC</title>
-  <meta name="description" content="NITRO is a glass-led launcher and app suite for Android phones, tablets and Android TV, with separate downloads for every platform and a PC companion in development.">
+  <title>NITRO 0.4.0 — Download for phone and TV</title>
+  <meta name="description" content="NITRO 0.4.0 adds Smart Home, Metropolis typography, a rebuilt control centre and a SHA-256-verified direct update channel. Separate APKs for phones, tablets and Android TV, with honest PC and Linux status — no stores.">
   <meta name="theme-color" content="#060812">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -36,17 +36,18 @@
     <!-- ───────────────────────────── HERO ───────────────────────────── -->
     <section class="hero">
       <div class="hero-copy">
-        <p class="eyebrow"><span class="pulse-dot"></span> GLASS-LED LAUNCHER · ANDROID &amp; TV · PC COMPANION IN DEVELOPMENT</p>
+        <p class="eyebrow"><span class="pulse-dot"></span> VERSION 0.4.0 · SMART HOME · DIRECT UPDATES · ANDROID &amp; TV</p>
         <h1>One glass layer.<br><span class="grad-text">Every screen you own.</span></h1>
-        <p class="lede">NITRO is a glass-led launcher and app suite for Android phones, tablets and Android TV — with a PC companion in the works. Every platform gets its own build, its own file and its own honest label.</p>
+        <p class="lede">NITRO 0.4.0 is a glass-led launcher and app suite for Android phones, tablets and Android TV. Smart Home puts your wallpaper first, Metropolis typography and the rebuilt control centre carry the glass, and the app can now check, verify and install its own direct updates. PC and Linux remain honestly labelled as unbuilt — no fake installer, no ISO.</p>
         <div class="hero-cta">
           <a class="btn btn-primary" id="heroPrimary" href="#platforms">Choose your platform</a>
           <a class="btn btn-ghost" href="#preview"><span class="play-dot" aria-hidden="true">▶</span> Try the live preview</a>
         </div>
         <ul class="trust-row">
-          <li>Android 8.0+</li>
-          <li>Signed APKs</li>
+          <li>Android 8.0+ · Android TV</li>
+          <li>Release-signed APKs</li>
           <li>SHA-256 on every file</li>
+          <li>No app stores · direct only</li>
           <li>Open source · Apache-2.0</li>
         </ul>
       </div>
@@ -112,15 +113,16 @@
       <div class="section-head">
         <p class="eyebrow">SEPARATE DOWNLOADS. NO GUESSWORK.</p>
         <h2>Pick your platform.</h2>
-        <p class="section-lede">Four separate cards: phone &amp; tablet, TV launcher, TV OS-style preview, and PC. This browser looks like <strong id="detectedPlatform">being checked…</strong>.</p>
+        <p class="section-lede">Five separate cards: phone &amp; tablet, TV launcher, TV OS-style preview, PC and the NITRO Linux scaffold. The first three are real APK downloads; PC and Linux show a disabled label until a build is verified. This browser looks like <strong id="detectedPlatform">being checked…</strong>.</p>
       </div>
       <div class="platform-grid" id="platformGrid" aria-live="polite">
         <div class="loading-card glass">Loading current builds…</div>
         <div class="loading-card glass"></div>
         <div class="loading-card glass"></div>
         <div class="loading-card glass"></div>
+        <div class="loading-card glass"></div>
       </div>
-      <p class="grid-foot">All Android builds share the package name <code>dev.nitroos</code>, so installing one NITRO edition replaces another on the same device. Your saved preferences are kept.</p>
+      <p class="grid-foot">All Android builds share the package name <code>dev.nitroos</code>, so installing one NITRO edition replaces another on the same device. Your saved preferences are kept. Inside the app, Settings → Updates &amp; security checks a signed manifest, downloads the APK for your edition over HTTPS and verifies its SHA-256 before opening Android&rsquo;s installer.</p>
     </section>
 
     <!-- ─────────────────────────── VERIFY ─────────────────────────── -->
@@ -130,7 +132,7 @@
           <p class="eyebrow">CHECK YOUR DOWNLOAD</p>
           <h2 class="h3">Every file has a fingerprint.</h2>
           <p>Each artifact is listed below with its exact size and SHA-256. After downloading, compare the hash on your machine before installing. If it does not match, do not install the file.</p>
-          <pre class="code-block" id="verifySnippet"><code>Get-FileHash .\NITRO-Mobile-0.3.1-remaster-release.apk -Algorithm SHA256</code></pre>
+          <pre class="code-block" id="verifySnippet"><code>Get-FileHash .\NITRO-Mobile-0.4.0-remaster-release.apk -Algorithm SHA256</code></pre>
           <button class="btn btn-ghost btn-small" id="copySnippet" type="button">Copy PowerShell command</button>
         </div>
         <div class="verify-table-wrap">
@@ -159,40 +161,45 @@
     <!-- ─────────────────────────── INSIDE ─────────────────────────── -->
     <section id="inside" class="section">
       <div class="section-head">
-        <p class="eyebrow">WHAT SHIPPED IN 0.3.1</p>
-        <h2>What&rsquo;s inside the remaster.</h2>
-        <p class="section-lede">Six things worth knowing — and the limits that come with each of them.</p>
+        <p class="eyebrow">WHAT SHIPPED IN 0.4.0</p>
+        <h2>Smart Home, rebuilt control centre, real updates.</h2>
+        <p class="section-lede">Seven things worth knowing in 0.4.0 — and the limits that come with each of them.</p>
       </div>
       <div class="feature-grid">
         <article class="feature-card glass tone-cyan">
           <span class="f-icon" aria-hidden="true">◐</span>
-          <h3>Live capsule &amp; motion</h3>
-          <p>A Dynamic Island-style capsule and a native Kotlin motion engine (spring curves, layered aura, Magic Portal transitions) on every phone screen.</p>
+          <h3>Smart Home, wallpaper first</h3>
+          <p>The new default home style keeps your wallpaper crisp, merges the clock, date, live weather and your <strong>next alarm</strong> into one hero, and puts apps in a 4-column grid with a Smart search pill. Classic style keeps the old separate glass widgets.</p>
         </article>
         <article class="feature-card glass tone-violet">
           <span class="f-icon" aria-hidden="true">◇</span>
-          <h3>Glass widgets, real data</h3>
-          <p>Clock, live weather from Open-Meteo, quick controls and a widget editor on Home. No location permission is ever requested.</p>
+          <h3>Metropolis &amp; Glass icons</h3>
+          <p>The public-domain <strong>Metropolis</strong> geometric typeface is bundled and selectable in Settings (System stays the default). A new <strong>Glass</strong> icon treatment joins Adaptive and Circular — NITRO still never redraws app logos.</p>
         </article>
         <article class="feature-card glass tone-mint">
           <span class="f-icon" aria-hidden="true">▦</span>
-          <h3>Library, dialer, settings</h3>
-          <p>A categorised app library, a working dialer and settings that write real preferences and request real Android roles.</p>
+          <h3>Rebuilt control centre</h3>
+          <p>A live clock header, large Wi-Fi and Bluetooth cards, eight round quick toggles (Flashlight, Do Not Disturb, Battery, Network, Alarm, Wallpaper, Edit widgets, Settings) and two real sliders: <strong>brightness</strong> and <strong>media volume</strong>. Every control calls a real Android API or opens the system surface that owns it.</p>
         </article>
         <article class="feature-card glass tone-amber">
           <span class="f-icon" aria-hidden="true">✛</span>
-          <h3>TV-first D-pad launcher</h3>
-          <p>A dedicated TV screen with a floating dock, focus choreography, large colour cards, live capsule and a proper home-role experience for Android TV and Google TV.</p>
+          <h3>Motion &amp; transitions everywhere</h3>
+          <p>Shared rise-and-fade screen transitions, staggered card and tile entrances, springy press feedback and a new glass sheet. Animations use platform animators, so Android&rsquo;s reduce-motion setting is respected. Wallpaper changes are picked up as soon as you return home.</p>
         </article>
         <article class="feature-card glass tone-rose">
-          <span class="f-icon" aria-hidden="true">◫</span>
-          <h3>Two TV editions</h3>
-          <p><strong>TV Launcher</strong> for everyday use and <strong>TV OS Experience</strong> as a labelled preview with a one-time shell welcome and immersive presentation. Both are TV-only APKs without phone or dialer parts.</p>
+          <span class="f-icon" aria-hidden="true">⇩</span>
+          <h3>In-app update centre</h3>
+          <p>Settings → <strong>Updates &amp; security</strong> checks <code>update/manifest.json</code> over HTTPS, downloads the APK for this exact edition, verifies its <strong>SHA-256</strong> and hands it to Android&rsquo;s own installer. It updates NITRO only — never Android itself or your maker&rsquo;s security patches. No app store required.</p>
         </article>
         <article class="feature-card glass tone-blue">
           <span class="f-icon" aria-hidden="true">▣</span>
-          <h3>Honest host integration</h3>
-          <p>Protected actions open Android&rsquo;s own surfaces. Anything a launcher cannot do is explained, not faked. Device-only paths still need verification on real hardware.</p>
+          <h3>Honest PC &amp; Linux status</h3>
+          <p><strong>PC:</strong> the Tauri 2 desktop launcher source lives in <code>desktop/</code>, but the host build still fails on the release machine, so there is no installer. <strong>Linux:</strong> <code>os/linux/</code> holds an Arch + <code>archiso</code> + Calamares scaffold with no ISO. Both cards stay disabled until verified.</p>
+        </article>
+        <article class="feature-card glass tone-cyan">
+          <span class="f-icon" aria-hidden="true">◫</span>
+          <h3>Three Android editions, one package</h3>
+          <p>Mobile (phones &amp; tablets), TV Launcher (TV-only, no phone or dialer code) and TV OS Experience preview (an app shell, never firmware or a ROM). All three ship from the same 0.4.0 code and share <code>dev.nitroos</code>.</p>
         </article>
       </div>
     </section>
@@ -202,7 +209,7 @@
       <div class="section-head">
         <p class="eyebrow">STRAIGHT ANSWER</p>
         <h2>Is NITRO a launcher or an OS?</h2>
-        <p class="section-lede">Today, NITRO is a launcher and app suite on Android plus a PC companion in development. It is not a ROM, firmware or kernel replacement — and an APK cannot become one, no matter what it is called.</p>
+        <p class="section-lede">Today, NITRO is a launcher and app suite on Android, with a PC companion in development and an experimental Arch Linux distribution scaffold on paper. It is not a ROM, firmware or kernel replacement — and an APK cannot become one, no matter what it is called.</p>
       </div>
       <div class="direction-grid">
         <article class="direction-card glass tone-cyan">
@@ -226,13 +233,13 @@
           </ul>
         </article>
         <article class="direction-card glass tone-mint">
-          <span class="d-tag">LATER · SEPARATELY SCOPED</span>
-          <h3>A real standalone OS</h3>
-          <p>A genuine NITRO OS would need its own system image, kernel and driver work, update system, security model and hardware support. That is a separate programme, not something an APK update can deliver.</p>
+          <span class="d-tag">EXPERIMENTAL · NOT BUILT</span>
+          <h3>PC companion &amp; NITRO Linux scaffold</h3>
+          <p>A genuine NITRO OS would need its own system image, installer, update system and hardware testing. 0.4.0 only starts that path honestly — with source code and an unbuilt Arch Linux scaffold. No PC installer and no ISO exist yet.</p>
           <ul>
-            <li>PC companion first: native home surface over Windows, macOS and Linux</li>
-            <li>Shared identity, not fake system privileges</li>
-            <li>Standalone OS only after the launchers are mature</li>
+            <li><strong>PC:</strong> Tauri 2 source in <code>desktop/</code>; host build unverified, no download</li>
+            <li><strong>NITRO Linux:</strong> Arch + <code>archiso</code> + Calamares template in <code>os/linux/</code>; never built or booted</li>
+            <li>No Windows-app compatibility bundled; not a Windows replacement yet</li>
           </ul>
         </article>
       </div>
@@ -263,10 +270,16 @@
           <span class="text-link">Open guide →</span>
         </a>
         <a class="guide-card glass tone-mint" href="guide.html?doc=release">
-          <span class="g-kicker">VERSION 0.3.1 · GLASS REMASTER</span>
+          <span class="g-kicker">VERSION 0.4.0 · SMART HOME &amp; UPDATES</span>
           <h3>Release Notes</h3>
-          <p>What changed in 0.3.1: the instant-close investigation, TV editions, build status, checksums and known limitations.</p>
+          <p>What changed in 0.4.0: Smart Home, Metropolis, control centre, update centre, PC/Linux status, build record, checksums and known limitations.</p>
           <span class="text-link">Open notes →</span>
+        </a>
+        <a class="guide-card glass tone-amber" href="guide.html?doc=pc">
+          <span class="g-kicker">PC APP · NITRO LINUX SCAFFOLD</span>
+          <h3>PC &amp; Linux Status</h3>
+          <p>The straight answer on the unbuilt Tauri PC app, the Arch Linux + Calamares scaffold, what would unblock each one, and what “replacing Windows” does not mean yet.</p>
+          <span class="text-link">Read the status →</span>
         </a>
       </div>
     </section>

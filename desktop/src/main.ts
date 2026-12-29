@@ -1,135 +1,926 @@
 import "./style.css";
+import {
+  errorMessage,
+  host,
+  isTauriHost,
+  PREVIEW_HOST_NOTICE,
+} from "./bridge";
+import {
+  ACCENT_IDS,
+  MAX_PINNED,
+  THEME_IDS,
+  WALLPAPER_IDS,
+  baseName,
+  cityDisplayName,
+  defaultSettings,
+  formatClock,
+  greeting,
+  indexApps,
+  normalizeSettings,
+  recordRecent,
+  resolveTheme,
+  togglePinned,
+  type AccentId,
+  type CategoryId,
+  type DesktopSettings,
+  type ThemeMode,
+  type WallpaperId,
+  type WeatherCity,
+} from "./domain";
+import { sceneDataUri } from "./scenes";
+import {
+  SAMPLE_APPS,
+  initialState,
+  type AppView,
+  type Overlay,
+  type SettingsTab,
+  type ToastTone,
+  type ViewState,
+} from "./state";
+import { fetchForecast, searchCities } from "./weather";
+import { bootHtml, overlayHtml, shellHtml, toastsHtml } from "./ui/chrome";
+import { homeView } from "./ui/home";
+import { libraryView } from "./ui/library";
+import { ONBOARDING_STEPS, onboardingView } from "./ui/onboarding";
+import { settingsView } from "./ui/settings";
+import { workspaceView } from "./ui/workspace";
 
-type Section = "Home" | "Applications" | "Files" | "Calendar" | "Devices" | "Settings" | "Design Studio";
-type StudioTab = "Sitemap" | "Wireframes" | "Visual preview";
-const sections: Section[] = ["Home", "Applications", "Files", "Calendar", "Devices", "Settings", "Design Studio"];
-const screens = ["Home", "App launcher", "Workspace", "Quick settings", "Notifications", "File manager", "Calendar", "Device hub", "Companion display", "Settings"];
-let active: Section = "Home";
-let studioTab: StudioTab = "Sitemap";
-let selectedScreen = "Home";
-let selectedNode = "Home";
-let wireframeMode = "Low fidelity";
-let mode: "Desktop" | "Focus" = "Desktop";
-let search = "";
-let startupChoice = "Home workspace";
-let restoreSession = true;
-let startupPrompt = false;
-let windowMode: "Hybrid" | "Freeform" | "Snap assist" = "Hybrid";
-let companionMode: "Extended workspace" | "Mirror screen" | "Companion controls" = "Extended workspace";
-let connectedDevices = ["Phone", "Tablet"];
-let clipboardSync = true;
-let devicePermission = false;
-let toastTimer: number | undefined;
-const icons: Record<Section,string> = {Home:"⌂",Applications:"▦",Files:"▤",Calendar:"▣",Devices:"⌘",Settings:"◉","Design Studio":"⌘"};
-const descriptions: Record<Section,string> = {
-  Home:"A calm starting point for everything you do.",
-  Applications:"Your apps, arranged around the way you work.",
-  Files:"A clear home for local files and recent work.",
-  Calendar:"Your time, without the noise.",
-  Devices:"Bring your phone, tablet and PC into one connected workspace.",
-  Settings:"Shape NITRO around your device and habits.",
-  "Design Studio":"Map the experience, test the structure, then inspect the visual direction."
-};
-function esc(value:string){return value.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]!));}
-function toast(message:string){let el=document.querySelector<HTMLDivElement>(".toast");if(!el){el=document.createElement("div");el.className="toast";document.body.append(el);}el.textContent=message;if(toastTimer)window.clearTimeout(toastTimer);toastTimer=window.setTimeout(()=>el?.remove(),2600);}
-function navButton(item:Section){return `<button class="nav-item ${active===item?"selected":""}" data-section="${item}"><span class="nav-icon">${icons[item]}</span><span>${item}</span></button>`;}
-function shell(content:string){const current=active;return `
-<div class="shell ${mode==="Focus"?"focus-mode":""}">
- <aside class="rail"><div class="brand"><span class="brand-mark">N</span><span>NITRO</span></div>
- <div class="rail-label">YOUR SPACE</div><nav>${sections.map(navButton).join("")}</nav>
- <div class="rail-bottom"><div class="profile"><div class="avatar">N</div><div><strong>Local profile</strong><small>Personal workspace</small></div><span class="more">···</span></div></div></aside>
- <main class="main"><header class="topbar"><div class="crumb"><span>NITRO</span><i>/</i><strong>${current}</strong></div>
- <div class="top-actions"><label class="search"><span>⌕</span><input id="global-search" placeholder="Search NITRO" value="${esc(search)}"/><kbd>Ctrl K</kbd></label><button class="icon-button" id="quick" title="Quick settings">☷</button><button class="icon-button" id="bell" title="Notifications">◌</button></div></header>
- <section class="content">${content}</section>
- <footer class="taskbar"><button class="task-home" id="task-home">N</button><div class="task-apps">${sections.slice(0,5).map(x=>`<button class="task-app ${active===x?"task-active":""}" data-section="${x}" title="${x}">${icons[x]}</button>`).join("")}</div><div class="task-status"><span class="status-dot"></span> All systems ready <i></i><span id="clock"></span></div></footer>
-</main></div>`;}
-function home(){return `
-<div class="page-heading"><div><div class="eyebrow">NITRO DESKTOP · EXPERIENCE PREVIEW</div><h1>Make room<br/>for what matters.</h1><p>A flexible workspace that feels natural with touch, mouse, keyboard and trackpad.</p></div><div class="heading-meta"><span class="live-dot"></span> Local preview</div></div>
-<div class="home-hero"><div class="hero-copy"><div class="eyebrow">A MORE PERSONAL DESKTOP</div><h2>Your work,<br/>in its place.</h2><p>Move between a spacious home, focused applications and flexible windows without losing your flow.</p><button class="primary" data-go="Applications">Explore your apps <span>↗</span></button></div><div class="hero-art"><div class="art-ring ring-a"></div><div class="art-ring ring-b"></div><div class="art-window"><div class="art-window-top"><i></i><i></i><i></i></div><div class="art-window-lines"><b></b><span></span><span></span><span></span></div></div><div class="art-disc">N</div></div></div>
-<div class="section-head"><div><h2>Pick up where you left off</h2><p>Your everyday spaces, one step away.</p></div><button class="text-button" data-go="Design Studio">Shape the experience ↗</button></div>
-<div class="launch-grid">${["Applications","Files","Calendar","Settings"].map(x=>`<button class="launch-card" data-go="${x}"><span class="launch-icon">${icons[x as Section]}</span><strong>${x}</strong><small>Open workspace <b>↗</b></small></button>`).join("")}</div>
-<div class="home-footnote"><span class="info-mark">i</span><div><strong>Design foundation in progress</strong><p>This build focuses on navigation, responsive layout and an interactive design studio. Native app launching, filesystem access and OS-level integrations are not connected yet.</p></div></div>`;}
-const sitemap = [
- {name:"Home",desc:"Personal starting point",children:["Pinned apps","Recent work","Widgets & glanceable info"]},
- {name:"Applications",desc:"Find and launch tools",children:["All apps","Categories","Pinned & frequent","Search"]},
- {name:"Workspace",desc:"Freeform windows with optional intelligent snap layouts",children:["Freeform window canvas","Snap assist layouts","Window overview","Keyboard & touch shortcuts","Virtual desktops","Multi-display"]},
- {name:"Devices",desc:"Connect phones and tablets to extend your NITRO workspace",children:["Nearby devices","Extended workspace","Screen mirroring","Companion controls","Shared clipboard","Cross-device file transfer","App and task handoff","Privacy & permissions"]},
- {name:"Quick settings",desc:"Fast device controls",children:["Connectivity","Display & sound","Power","Accessibility"]},
- {name:"Notifications",desc:"Prioritised activity",children:["Priority inbox","Quiet delivery","Action centre"]},
- {name:"File manager",desc:"Browse local content",children:["Locations","Recent","Favourites","Transfers"]},
- {name:"Calendar",desc:"Time and commitments",children:["Agenda","Week","Month","Tasks"]},
- {name:"Settings",desc:"Personalise and maintain",children:["Startup & sign-in","Appearance","Input & touch","Display","Privacy","About NITRO"]}
-];
-function sitemapView(){return `<div class="studio-head"><div><div class="eyebrow">STRUCTURE · INFORMATION ARCHITECTURE</div><h1>Product sitemap</h1><p>Choose a destination to inspect its child screens. This is the proposed navigation map, not a fixed implementation.</p></div><span class="status-pill">Editable concept</span></div>
-<div class="sitemap-layout"><div class="map-root"><div class="map-root-node"><span class="map-symbol">N</span><div><strong>NITRO Desktop</strong><small>Root experience</small></div></div><div class="map-branches">${sitemap.map((node,i)=>`<button class="map-node ${selectedNode===node.name?"node-active":""}" data-node="${node.name}"><span class="node-index">0${i+1}</span><span class="node-copy"><strong>${node.name}</strong><small>${node.desc}</small></span><span class="node-count">${node.children.length}</span><span class="node-arrow">›</span></button>`).join("")}</div></div>
-<div class="map-detail"><div class="detail-top"><span class="eyebrow">SELECTED SECTION</span><span class="detail-count">${(sitemap.find(x=>x.name===selectedNode)?.children.length||0)} destinations</span></div><h2>${selectedNode}</h2><p>${sitemap.find(x=>x.name===selectedNode)?.desc}</p><div class="child-list">${(sitemap.find(x=>x.name===selectedNode)?.children||[]).map((x,i)=>`<button class="child-node" data-screen="${x}"><span>0${i+1}</span>${x}<b>↗</b></button>`).join("")}</div><div class="detail-note">Select a destination to open it in the wireframe and visual preview stages.</div><button class="secondary" data-tab="Wireframes">Inspect wireframes <span>↗</span></button></div></div>`;}
-function frameFor(screen:string,low:boolean){const items:Record<string,string[]> = {
- "Home":["Welcome / identity","Pinned application grid","Recent work","Contextual glance cards"],
- "App launcher":["Search and filters","Pinned apps","Category navigation","Frequent applications"],
- "Workspace":["Freeform window canvas","Snap assist layouts","Window switcher","Keyboard & touch shortcuts"],
- "Quick settings":["Connectivity controls","Brightness & sound","Power profile","Accessibility shortcuts"],
- "Notifications":["Priority messages","Quiet notifications","Inline actions","Notification history"],
- "File manager":["Locations sidebar","Recent files","File list / grid","Preview and details"],
- "Calendar":["Mini calendar","Agenda timeline","Event details","Create event"],
- "Settings":["Settings categories","Search settings","Preference controls","Device information"],
- "Device hub":["Nearby device discovery","Paired phone and tablet","Connection permissions","Device activity"],
- "Companion display":["Extended workspace","Mirror screen","Companion controls","Disconnect and privacy"]
- };return `<div class="device-frame ${low?"lofi":""}"><div class="frame-top"><span>NITRO</span><span>${screen}</span><span>•••</span></div><div class="frame-body"><div class="frame-side"><b></b><i></i><i></i><i></i><i></i></div><div class="frame-main"><div class="frame-title"><span></span><b></b></div><div class="frame-feature"><div class="feature-copy"><b></b><i></i><i></i><span></span></div><div class="feature-shape"></div></div><div class="frame-cards">${(items[screen]||items.Home).map((x,i)=>`<div class="frame-card"><span>0${i+1}</span><b>${low?"":x}</b><i></i></div>`).join("")}</div><div class="frame-bottom"><span></span><span></span><span></span></div></div></div></div>`;}
-function wireframes(){return `<div class="studio-head"><div><div class="eyebrow">LAYOUT · INTERACTION CONCEPTS</div><h1>Wireframe lab</h1><p>Switch screens and inspect structure before visual styling. The preview is responsive and selectable.</p></div><div class="segmented"><button class="${wireframeMode==="Low fidelity"?"active":""}" data-wire="Low fidelity">Low fidelity</button><button class="${wireframeMode==="High fidelity"?"active":""}" data-wire="High fidelity">High fidelity</button></div></div>
-<div class="wire-layout"><aside class="screen-list"><span class="eyebrow">SCREENS · 08</span>${screens.map((s,i)=>`<button class="${selectedScreen===s?"screen-active":""}" data-screen-select="${s}"><span>0${i+1}</span>${s}</button>`).join("")}</aside><div class="wire-stage"><div class="stage-toolbar"><span><b>${selectedScreen}</b><small>Desktop · 1440 × 900 concept</small></span><span class="status-pill">${wireframeMode}</span></div>${frameFor(selectedScreen,wireframeMode==="Low fidelity")}<div class="stage-caption"><span>STRUCTURE PREVIEW</span><p>Layout blocks are representative. Exact spacing, component behaviour and touch targets will be refined during visual design.</p></div></div></div>`;}
-function workspaceDemo(){return `<section class="workspace-demo"><div class="workspace-demo-head"><div><span class="eyebrow">WINDOW MANAGEMENT · INTERACTIVE CONCEPT</span><h3>One workspace. Your way.</h3><p>Move windows freely, or let Snap Assist arrange them into useful layouts.</p></div><div class="window-mode-switch">${(["Freeform","Snap assist","Hybrid"] as const).map(x=>`<button class="${windowMode===x?"active":""}" data-window-mode="${x}">${x}</button>`).join("")}</div></div><div class="workspace-canvas ${windowMode==="Snap assist"?"snap-view":windowMode==="Freeform"?"free-view":"hybrid-view"}"><div class="canvas-toolbar"><span>WORKSPACE 01</span><span>${windowMode==="Freeform"?"FREE POSITIONING":windowMode==="Snap assist"?"SNAP LAYOUT":"FREEFORM + SNAP ASSIST"}</span></div><div class="window-card window-browser"><div class="window-chrome"><span>◉  Browser</span><span>—　□　×</span></div><div class="window-content"><b>Research & explore</b><i></i><i></i><i></i><div class="window-mini-row"><span></span><span></span><span></span></div></div></div><div class="window-card window-notes"><div class="window-chrome"><span>◉  Notes</span><span>—　□　×</span></div><div class="window-content"><b>Project notes</b><i></i><i></i><i></i></div></div><div class="window-card window-files"><div class="window-chrome"><span>◉  Files</span><span>—　□　×</span></div><div class="window-content"><b>Recent files</b><div class="file-lines"><span></span><span></span><span></span></div></div></div><div class="snap-hint">${windowMode==="Freeform"?"Windows stay where you place them.":windowMode==="Snap assist"?"Choose a zone to arrange the active window.":"Snap suggestions appear when useful. You stay in control."}</div></div><div class="workspace-demo-foot"><span><b>Touch:</b> drag title bars · resize from edges</span><span><b>Keyboard:</b> Win + arrow for snap suggestions</span></div></section>`;}
-function visualPreview(){return `<div class="studio-head"><div><div class="eyebrow">VISUAL DIRECTION · TITANIUM FROST</div><h1>See the experience.</h1><p>Proposed high-fidelity direction using the custom graphite, titanium and porcelain palette.</p></div><span class="status-pill">Concept · not final</span></div>
-<div class="visual-controls"><span>Preview screen</span>${screens.map(s=>`<button class="${selectedScreen===s?"active":""}" data-screen-select="${s}">${s}</button>`).join("")}</div>
-<div class="visual-device"><div class="visual-sidebar"><div class="visual-brand"><span>N</span>NITRO</div><div class="visual-side-label">WORKSPACE</div>${["Home","Applications","Files","Calendar","Devices","Settings"].map((s,i)=>`<div class="visual-side-item ${(selectedScreen==="Home"&&s==="Home")?"on":""}"><i>${["⌂","▦","▤","▣","⌘","◉"][i]}</i>${s}</div>`).join("")}<div class="visual-user"><span>N</span><div>Local profile<small>Personal workspace</small></div></div></div><div class="visual-screen"><div class="visual-top"><span>Workspace / ${selectedScreen}</span><span>⌕　☷　◌</span></div><div class="visual-inner"><div class="eyebrow">NITRO DESKTOP</div><h2>${selectedScreen==="Home"?"Make room for what matters.":selectedScreen}</h2><p>A considered space that adapts to your work and your device.</p><div class="visual-feature"><div><small>YOUR SPACE, IN BALANCE</small><h3>Clarity in<br/>every detail.</h3><p>Spacious by default. Flexible when you need it.</p></div><div class="visual-emblem">N</div></div><div class="visual-tiles"><div><span>01</span><b>Focused</b><small>Less noise, more flow</small></div><div><span>02</span><b>Adaptive</b><small>Touch and desktop ready</small></div><div><span>03</span><b>Personal</b><small>Your space, your rules</small></div></div></div><div class="visual-dock"><span>N</span><i>⌂</i><i>▦</i><i>▤</i><i>▣</i><small>23:41</small></div></div></div>${selectedScreen==="Workspace"?workspaceDemo():""}<div class="identity-system"><div class="identity-intro"><span class="eyebrow">THE NITRO DESIGN LANGUAGE</span><h2>One identity. Many influences.</h2><p>NITRO is the source of truth. Inspiration informs the craft, never the brand. Every surface follows the same visual grammar across desktop, touch and connected devices.</p></div><div class="identity-principles"><article><span class="identity-index">01</span><b>Architectural clarity</b><p>Strong alignment, deliberate negative space and confident typography. Surfaces feel designed, not decorated.</p></article><article><span class="identity-index">02</span><b>Quiet precision</b><p>Restrained depth, crisp edges and purposeful contrast. Motion is brief, useful and interruptible.</p></article><article><span class="identity-index">03</span><b>Adaptive by nature</b><p>One component language scales from touch-first layouts to keyboard-driven desktop workspaces.</p></article><article><span class="identity-index">04</span><b>Personal, not patched</b><p>Customisation changes density, layout and behaviour without fragmenting the NITRO identity.</p></article></div><div class="identity-signature"><div class="signature-mark">N<span></span></div><div><small>CORE SIGNATURE</small><strong>The NITRO Frame</strong><p>A consistent alignment grid, framed content regions and a compact circular action vocabulary. The signature should be recognisable without relying on colour.</p></div><div class="signature-stamp">N / 01<br/>NITRO SYSTEM</div></div></div><div class="palette-row">${[["Titanium","#AEB6BE"],["Porcelain","#F0F0EC"],["Steel","#68737D"],["Graphite","#343A40"],["Obsidian","#15191E"],["Muted copper","#A77C62"]].map(([n,c])=>`<div><span style="background:${c}"></span><small>${n}</small><code>${c}</code></div>`).join("")}</div><p class="concept-note">Titanium Frost remains a working palette proposal, not an approved final palette. Copper is an occasional accent only. The NITRO identity must remain recognisable in monochrome; final colour approval is still yours.</p>`;}
-function studio(){return `<div class="studio-tabs">${(["Sitemap","Wireframes","Visual preview"] as StudioTab[]).map(t=>`<button class="${studioTab===t?"tab-active":""}" data-tab="${t}">${t}</button>`).join("")}</div>${studioTab==="Sitemap"?sitemapView():studioTab==="Wireframes"?wireframes():visualPreview()}`;}
-function devices(){return `
-<div class="studio-head"><div><div class="eyebrow">CONNECTED ECOSYSTEM · DEVICE HUB</div><h1>Your devices, working together.</h1><p>Extend your PC with a phone or tablet. Choose how each device contributes to the workspace, with explicit permissions and a clear disconnect control.</p></div><span class="status-pill">Concept · simulated devices</span></div>
-<div class="device-hub-grid"><section class="device-hub-main"><div class="device-hub-head"><div><span class="eyebrow">NEARBY & PAIRED</span><h2>Device hub</h2><p>Illustrative devices only — discovery and pairing are not connected yet.</p></div><button class="secondary" id="scan-devices">Scan nearby</button></div>
-${["Phone","Tablet"].map((name,i)=>`<div class="paired-device"><span class="paired-glyph">${i===0?"▯":"▱"}</span><div class="paired-copy"><strong>${name} companion</strong><small>${connectedDevices.includes(name)?"Available · trusted device":"Not connected"}</small></div><span class="device-state ${connectedDevices.includes(name)?"device-online":""}">${connectedDevices.includes(name)?"READY":"OFFLINE"}</span><button class="device-connect" data-connect="${name}">${connectedDevices.includes(name)?"Disconnect":"Connect"}</button></div>`).join("")}
-<div class="device-hub-divider"></div><span class="eyebrow">HOW SHOULD THIS DEVICE HELP?</span><div class="companion-modes">${(["Extended workspace","Mirror screen","Companion controls"] as const).map((mode,i)=>`<button class="companion-mode ${companionMode===mode?"chosen":""}" data-companion-mode="${mode}"><span>${["▱","▣","⌘"][i]}</span><strong>${mode}</strong><small>${["Use a tablet as an additional workspace or display.","Show a device screen in a resizable PC window.","Use the phone or tablet as a control surface."][i]}</small><i>${companionMode===mode?"●":"○"}</i></button>`).join("")}</div>
-<div class="device-hub-divider"></div><div class="setting-row"><div><strong>Shared clipboard</strong><small>Allow text copied on an approved device to be pasted on another.</small></div><button class="toggle ${clipboardSync?"toggle-on":""}" id="clipboard-toggle" aria-pressed="${clipboardSync}"><span></span></button></div>
-<div class="setting-row"><div><strong>Require approval for new devices</strong><small>Never accept a new device connection silently.</small></div><button class="toggle ${devicePermission?"toggle-on":""}" id="permission-toggle" aria-pressed="${devicePermission}"><span></span></button></div>
-<div class="device-hub-foot"><span>● Privacy-first preview</span><button class="secondary" id="disconnect-all">Disconnect all</button></div></section>
-<aside class="device-companion-preview"><span class="eyebrow">WORKSPACE PREVIEW</span><div class="companion-scene"><div class="companion-monitor"><div class="companion-topline">NITRO PC</div><div class="companion-desktop"><div class="companion-window"><b>${companionMode==="Extended workspace"?"Extended workspace":companionMode==="Mirror screen"?"Mirrored device":"Companion controls"}</b><i></i><i></i><i></i></div><span class="companion-dock">N　⌂　▦　▤</span></div></div><div class="companion-mobile"><div class="mobile-speaker"></div><div class="mobile-screen"><span>${companionMode==="Extended workspace"?"SECOND DISPLAY":companionMode==="Mirror screen"?"LIVE MIRROR":"REMOTE CONTROL"}</span><b>${companionMode==="Extended workspace"?"Canvas":companionMode==="Mirror screen"?"Phone screen":"Controls"}</b><i></i><i></i></div></div></div><h3>${companionMode}</h3><p>${companionMode==="Extended workspace"?"A compatible tablet can become extra screen space or a companion workspace.":companionMode==="Mirror screen"?"View and interact with a compatible device in a window on your PC.":"Keep useful controls close while your main work stays on the PC."}</p><small>Concept only. Actual display extension, mirroring and remote input need native host integration and compatible companion software.</small></aside></div>`;}
-function settings(){return `
-<div class="studio-head"><div><div class="eyebrow">PERSONALISATION · STARTUP</div><h1>Choose how NITRO begins.</h1><p>Your computer should open into the kind of workspace that suits the moment. You can change this whenever you like.</p></div><span class="status-pill">Customisable startup</span></div>
-<div class="settings-layout"><section class="settings-card"><div class="settings-card-head"><div><span class="eyebrow">STARTUP EXPERIENCE</span><h2>When you sign in</h2><p>Choose the first screen NITRO should show.</p></div><span class="settings-symbol">◉</span></div>
-<div class="startup-options">
-${[["Home workspace","A clean home with pinned apps and recent work.","⌂"],["Restore last session","Reopen your previous workspace and active windows.","↶"],["Ask me each time","Choose your starting point at every sign-in.","◇"]].map(([name,desc,icon])=>`<button class="startup-option ${startupChoice===name?"option-selected":""}" data-startup="${name}"><span class="option-icon">${icon}</span><span class="option-copy"><strong>${name}</strong><small>${desc}</small></span><span class="option-radio">${startupChoice===name?"●":"○"}</span></button>`).join("")}
-</div>
-<div class="settings-divider"></div>
-<div class="setting-row"><div><strong>Restore app windows</strong><small>Bring back supported applications after sign-in.</small></div><button class="toggle ${restoreSession?"toggle-on":""}" id="restore-toggle" aria-pressed="${restoreSession}"><span></span></button></div>
-<div class="setting-row"><div><strong>Show startup chooser</strong><small>Display a short choice screen before opening your workspace.</small></div><button class="toggle ${startupPrompt?"toggle-on":""}" id="prompt-toggle" aria-pressed="${startupPrompt}"><span></span></button></div>
-<div class="settings-save"><span class="save-indicator">● Preview settings</span><button class="secondary" id="reset-startup">Reset choices</button></div>
-</section>
-<aside class="startup-preview"><span class="eyebrow">STARTUP PREVIEW</span><div class="preview-screen"><div class="preview-top"><span>N</span><small>NITRO DESKTOP</small></div><div class="preview-center"><div class="preview-orb">N</div><strong>${startupChoice==="Ask me each time"?"Where would you like to begin?":startupChoice==="Restore last session"?"Welcome back.":"Your space is ready."}</strong><small>${startupChoice==="Ask me each time"?"Choose your starting workspace.":startupChoice==="Restore last session"?"Your previous workspace will be restored.":"A fresh workspace, ready when you are."}</small><div class="preview-choice">${startupChoice}</div></div><div class="preview-bottom">PERSONALISED STARTUP</div></div><p>These controls currently demonstrate the intended experience. Persistent preferences and actual session restoration require native desktop integration.</p></aside></div>`;}
-function generic(){return `<div class="page-heading"><div><div class="eyebrow">NITRO DESKTOP</div><h1>${active}</h1><p>${descriptions[active]}</p></div></div><div class="generic-panel"><div class="generic-icon">${icons[active]}</div><h2>${active} is taking shape.</h2><p>This destination is mapped in the product structure. Its detailed interactions and native integrations will be implemented after the experience is approved.</p><button class="secondary" data-go="Design Studio">Open Design Studio <span>↗</span></button></div>`;}
-function render(){const content=active==="Home"?home():active==="Design Studio"?studio():active==="Settings"?settings():active==="Devices"?devices():generic();document.querySelector<HTMLDivElement>("#app")!.innerHTML=shell(content);
- const root=document.querySelector("#app")!;
- root.querySelectorAll<HTMLElement>("[data-section]").forEach(b=>b.addEventListener("click",()=>{active=b.dataset.section as Section;render();}));
- root.querySelectorAll<HTMLElement>("[data-go]").forEach(b=>b.addEventListener("click",()=>{active=b.dataset.go as Section;render();}));
- root.querySelectorAll<HTMLElement>("[data-tab]").forEach(b=>b.addEventListener("click",()=>{studioTab=b.dataset.tab as StudioTab;active="Design Studio";render();}));
- root.querySelectorAll<HTMLElement>("[data-node]").forEach(b=>b.addEventListener("click",()=>{selectedNode=b.dataset.node!;render();}));
- root.querySelectorAll<HTMLElement>("[data-screen]").forEach(b=>b.addEventListener("click",()=>{selectedScreen=b.dataset.screen!;studioTab="Wireframes";render();}));
- root.querySelectorAll<HTMLElement>("[data-screen-select]").forEach(b=>b.addEventListener("click",()=>{selectedScreen=b.dataset.screenSelect!;render();}));
- root.querySelectorAll<HTMLElement>("[data-wire]").forEach(b=>b.addEventListener("click",()=>{wireframeMode=b.dataset.wire!;render();}));
- root.querySelectorAll<HTMLElement>("[data-window-mode]").forEach(b=>b.addEventListener("click",()=>{windowMode=b.dataset.windowMode as typeof windowMode;render();}));
- root.querySelectorAll<HTMLElement>("[data-connect]").forEach(b=>b.addEventListener("click",()=>{const name=b.dataset.connect!;connectedDevices=connectedDevices.includes(name)?connectedDevices.filter(x=>x!==name):[...connectedDevices,name];render();toast(name+" connection preview updated.");}));
- root.querySelectorAll<HTMLElement>("[data-companion-mode]").forEach(b=>b.addEventListener("click",()=>{companionMode=b.dataset.companionMode as typeof companionMode;render();}));
- root.querySelector<HTMLButtonElement>("#clipboard-toggle")?.addEventListener("click",()=>{clipboardSync=!clipboardSync;render();});
- root.querySelector<HTMLButtonElement>("#permission-toggle")?.addEventListener("click",()=>{devicePermission=!devicePermission;render();});
- root.querySelector<HTMLButtonElement>("#scan-devices")?.addEventListener("click",()=>toast("Device discovery is a preview. Native discovery is not connected."));
- root.querySelector<HTMLButtonElement>("#disconnect-all")?.addEventListener("click",()=>{connectedDevices=[];render();toast("All preview devices disconnected.");});
- root.querySelector<HTMLButtonElement>("#task-home")?.addEventListener("click",()=>{active="Home";render();});
- root.querySelectorAll<HTMLElement>("[data-startup]").forEach(b=>b.addEventListener("click",()=>{startupChoice=b.dataset.startup!;render();}));
- root.querySelector<HTMLButtonElement>("#restore-toggle")?.addEventListener("click",()=>{restoreSession=!restoreSession;render();});
- root.querySelector<HTMLButtonElement>("#prompt-toggle")?.addEventListener("click",()=>{startupPrompt=!startupPrompt;render();});
- root.querySelector<HTMLButtonElement>("#reset-startup")?.addEventListener("click",()=>{startupChoice="Home workspace";restoreSession=true;startupPrompt=false;render();toast("Startup preview reset.");});
- root.querySelector<HTMLButtonElement>("#quick")?.addEventListener("click",()=>toast("Quick settings panel is mapped; device controls are not connected yet."));
- root.querySelector<HTMLButtonElement>("#bell")?.addEventListener("click",()=>toast("You're all caught up."));
- const input=root.querySelector<HTMLInputElement>("#global-search");input?.addEventListener("input",()=>search=input.value);
- input?.addEventListener("keydown",e=>{if(e.key==="Enter"){const hit=sections.find(s=>s.toLowerCase().includes(search.toLowerCase()));if(hit){active=hit;render();}else toast("No matching destination.");}});
- updateClock();
+// ---------------------------------------------------------------------------
+// Constants & element refs
+// ---------------------------------------------------------------------------
+
+const PREVIEW_STORAGE_KEY = "nitro-pc-preview-settings-v1";
+const rootElement = document.getElementById("app");
+if (!rootElement) throw new Error("NITRO PC couldn't find its root element.");
+const root: HTMLElement = rootElement;
+
+const state: ViewState = initialState(isTauriHost());
+const darkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+
+const VIEWS: readonly AppView[] = ["home", "library", "workspace", "settings"];
+const SETTINGS_TABS: readonly SettingsTab[] = ["appearance", "home", "apps", "weather", "system"];
+const CATEGORIES: readonly CategoryId[] = ["all", "frequent", "social", "games", "media", "work", "tools", "other"];
+const BOOLEAN_KEYS = [
+  "reduceTransparency",
+  "clock24h",
+  "homeClock",
+  "homeWeather",
+  "homeControls",
+  "homeDock",
+] as const;
+type BooleanKey = (typeof BOOLEAN_KEYS)[number];
+
+function isOneOf<T extends string>(list: readonly T[], value: string | undefined): value is T {
+  return value !== undefined && (list as readonly string[]).includes(value);
 }
-function updateClock(){const el=document.querySelector("#clock");if(el)el.textContent=new Intl.DateTimeFormat(undefined,{hour:"2-digit",minute:"2-digit"}).format(new Date());}
-render();window.setInterval(updateClock,30000);
+
+// ---------------------------------------------------------------------------
+// Toasts
+// ---------------------------------------------------------------------------
+
+let toastSeq = 1;
+const toastTimers = new Map<number, number>();
+
+function syncToasts(): void {
+  const existing = root.querySelector(".toast-stack");
+  if (existing) {
+    existing.outerHTML = toastsHtml(state);
+  } else {
+    root.insertAdjacentHTML("beforeend", toastsHtml(state));
+  }
+}
+
+function toast(message: string, tone: ToastTone = "info", duration?: number): void {
+  const id = toastSeq++;
+  state.toasts = [...state.toasts.slice(-3), { id, message, tone }];
+  syncToasts();
+  const ms = duration ?? (tone === "error" ? 7000 : 4500);
+  toastTimers.set(id, window.setTimeout(() => dismissToast(id), ms));
+}
+
+function dismissToast(id: number): void {
+  const timer = toastTimers.get(id);
+  if (timer !== undefined) {
+    window.clearTimeout(timer);
+    toastTimers.delete(id);
+  }
+  if (!state.toasts.some((t) => t.id === id)) return;
+  state.toasts = state.toasts.filter((t) => t.id !== id);
+  syncToasts();
+}
+
+function previewBlocked(): void {
+  toast(PREVIEW_HOST_NOTICE, "info", 6500);
+}
+
+// ---------------------------------------------------------------------------
+// Settings persistence
+// ---------------------------------------------------------------------------
+
+let saveTimer: number | undefined;
+let saveVersion = 0;
+
+function persist(): void {
+  const version = ++saveVersion;
+  if (!state.host) {
+    try {
+      window.localStorage.setItem(PREVIEW_STORAGE_KEY, JSON.stringify(state.settings));
+    } catch {
+      /* Storage can be blocked in private windows; the preview still works in memory. */
+    }
+    return;
+  }
+  window.clearTimeout(saveTimer);
+  saveTimer = window.setTimeout(() => {
+    saveTimer = undefined;
+    const snapshot = state.settings;
+    void host
+      .saveSettings(snapshot)
+      .then(() => {
+        if (version === saveVersion) saveTimer = undefined;
+      })
+      .catch((error: unknown) => {
+        toast(`Couldn't save settings: ${errorMessage(error)}`, "error");
+      });
+  }, 250);
+}
+
+function loadPreviewSettings(): DesktopSettings {
+  try {
+    const raw = window.localStorage.getItem(PREVIEW_STORAGE_KEY);
+    if (raw) return normalizeSettings(JSON.parse(raw) as unknown);
+  } catch {
+    /* Corrupted or blocked localStorage falls back to defaults. */
+  }
+  return defaultSettings();
+}
+
+function commitSettings(next: DesktopSettings): void {
+  state.settings = normalizeSettings(next);
+  persist();
+}
+
+// ---------------------------------------------------------------------------
+// Appearance, backdrop and live clock
+// ---------------------------------------------------------------------------
+
+function applyTheme(): void {
+  const html = document.documentElement;
+  const resolved = resolveTheme(state.settings.theme, darkQuery.matches);
+  html.dataset.theme = resolved;
+  html.dataset.wallpaper = state.settings.wallpaper;
+  html.dataset.accent = state.settings.accent;
+  html.dataset.glass = state.settings.reduceTransparency ? "solid" : "glass";
+  const backdrop = document.getElementById("backdrop-image");
+  if (backdrop) backdrop.style.backgroundImage = sceneDataUri(state.settings.wallpaper);
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute("content", resolved === "dark" ? "#08111f" : "#dbe8f7");
+}
+
+function tick(): void {
+  state.now = new Date();
+  if (!state.ready) return;
+  const clock = formatClock(state.now, state.settings.clock24h);
+  const setText = (selector: string, text: string) => {
+    root.querySelectorAll<HTMLElement>(selector).forEach((el) => {
+      if (el.textContent !== text) el.textContent = text;
+    });
+  };
+  setText('[data-clock="time"]', clock.time);
+  setText('[data-clock="period"]', clock.period);
+  root.querySelectorAll<HTMLElement>('[data-clock="period"]').forEach((el) => {
+    el.hidden = !clock.period;
+  });
+  setText('[data-clock="date"]', clock.date);
+  setText('[data-clock="greeting"]', greeting(state.now));
+  setText('[data-clock="mini"]', clock.period ? `${clock.time} ${clock.period}` : clock.time);
+}
+
+// ---------------------------------------------------------------------------
+// Render: full template swap with focus / caret / scroll preservation
+// ---------------------------------------------------------------------------
+
+let renderedViewKey = "";
+
+function currentViewHtml(): string {
+  switch (state.view) {
+    case "library":
+      return libraryView(state);
+    case "workspace":
+      return workspaceView(state);
+    case "settings":
+      return settingsView(state);
+    default:
+      return homeView(state);
+  }
+}
+
+function render(): void {
+  if (!state.ready) {
+    root.innerHTML = bootHtml();
+    return;
+  }
+  const onboarded = state.settings.onboarded;
+  const viewKey = onboarded ? `view:${state.view}` : `onboarding:${state.onboardingStep}`;
+  const sameView = viewKey === renderedViewKey;
+
+  const active = document.activeElement;
+  const focusKey = active instanceof HTMLElement ? active.dataset.focus ?? null : null;
+  let selStart: number | null = null;
+  let selEnd: number | null = null;
+  if (focusKey && active instanceof HTMLInputElement) {
+    selStart = active.selectionStart;
+    selEnd = active.selectionEnd;
+  }
+  const previousScroller = root.querySelector<HTMLElement>(".stage, .onboarding-body");
+  const scrollTop = sameView ? previousScroller?.scrollTop ?? 0 : 0;
+
+  if (onboarded) {
+    root.innerHTML = shellHtml(state, currentViewHtml());
+  } else {
+    root.innerHTML = onboardingView(state) + overlayHtml(state) + toastsHtml(state);
+  }
+  renderedViewKey = viewKey;
+  applyTheme();
+
+  const scroller = root.querySelector<HTMLElement>(".stage, .onboarding-body");
+  if (scroller && scrollTop > 0) scroller.scrollTop = scrollTop;
+
+  if (focusKey) {
+    const next = root.querySelector<HTMLElement>(`[data-focus="${focusKey}"]`);
+    if (next) {
+      next.focus({ preventScroll: true });
+      if (next instanceof HTMLInputElement && selStart !== null) {
+        const start = Math.min(selStart, next.value.length);
+        const end = Math.min(selEnd ?? selStart, next.value.length);
+        try {
+          next.setSelectionRange(start, end);
+        } catch {
+          /* Some input types do not support selection ranges. */
+        }
+      }
+    }
+  }
+}
+
+darkQuery.addEventListener("change", () => {
+  if (state.settings.theme === "auto") applyTheme();
+});
+
+// ---------------------------------------------------------------------------
+// Boot
+// ---------------------------------------------------------------------------
+
+async function boot(): Promise<void> {
+  state.now = new Date();
+  if (!state.host) {
+    state.settings = loadPreviewSettings();
+    state.apps = indexApps(SAMPLE_APPS);
+    state.appsStatus = "preview";
+    state.ready = true;
+    render();
+  } else {
+    const [settingsResult, platformResult] = await Promise.allSettled([host.loadSettings(), host.getPlatformInfo()]);
+    if (settingsResult.status === "fulfilled") {
+      state.settings = normalizeSettings(settingsResult.value);
+    }
+    if (platformResult.status === "fulfilled") {
+      state.platform = platformResult.value;
+    }
+    state.ready = true;
+    render();
+    if (settingsResult.status === "rejected") {
+      toast(`Couldn't load saved settings, so NITRO started with defaults. ${errorMessage(settingsResult.reason)}`, "error", 8000);
+    }
+    void loadApps(false);
+    void loadAutostart();
+  }
+  window.setInterval(tick, 1000);
+}
+
+window.addEventListener("beforeunload", () => {
+  if (state.host && saveTimer !== undefined) {
+    window.clearTimeout(saveTimer);
+    void host.saveSettings(state.settings).catch(() => undefined);
+  }
+});
+
+// ---------------------------------------------------------------------------
+// Navigation & overlays
+// ---------------------------------------------------------------------------
+
+let citySearchTimer: number | undefined;
+let citySearchSeq = 0;
+let folderRequest = 0;
+
+function focusLibrarySearch(select: boolean): void {
+  const input = root.querySelector<HTMLInputElement>("#library-search");
+  if (!input) return;
+  input.focus({ preventScroll: true });
+  if (select) input.select();
+}
+
+function navigate(view: AppView, tab?: SettingsTab): void {
+  state.view = view;
+  state.overlay = "none";
+  if (tab) state.settingsTab = tab;
+  if (view === "workspace" && state.host) void ensureWorkspace();
+  else render();
+  if (view === "library") focusLibrarySearch(false);
+}
+
+function openOverlay(overlay: Overlay): void {
+  if (overlay === "none") {
+    closeOverlay();
+    return;
+  }
+  state.overlay = overlay;
+  if (overlay === "city") {
+    window.clearTimeout(citySearchTimer);
+    citySearchSeq += 1;
+    state.cityQuery = "";
+    state.cityResults = [];
+    state.cityError = null;
+    state.cityBusy = false;
+    state.citySearched = false;
+  }
+  render();
+  if (overlay === "city") root.querySelector<HTMLInputElement>("#city-search")?.focus();
+}
+
+function closeOverlay(): void {
+  if (state.overlay === "none") return;
+  window.clearTimeout(citySearchTimer);
+  citySearchSeq += 1;
+  state.cityBusy = false;
+  state.overlay = "none";
+  render();
+}
+
+// ---------------------------------------------------------------------------
+// App library & launching
+// ---------------------------------------------------------------------------
+
+async function loadApps(announce: boolean): Promise<void> {
+  if (!state.host || state.appsRefreshing) return;
+  state.appsRefreshing = true;
+  if (state.appsStatus !== "ready") state.appsStatus = "loading";
+  state.appsError = null;
+  render();
+  try {
+    const list = await host.listApps(true);
+    state.apps = indexApps(list);
+    state.appsStatus = "ready";
+    state.appsError = null;
+    if (announce) {
+      toast(`Found ${state.apps.length} Start Menu app${state.apps.length === 1 ? "" : "s"}.`, "success", 3000);
+    }
+  } catch (error) {
+    const message = errorMessage(error, "Windows didn't return a Start Menu app list.");
+    state.appsError = message;
+    if (state.apps.length === 0) state.appsStatus = "error";
+    if (announce || state.apps.length > 0) toast(`Couldn't refresh apps: ${message}`, "error");
+  } finally {
+    state.appsRefreshing = false;
+    render();
+  }
+}
+
+async function launchApp(id: string): Promise<void> {
+  const app = state.apps.find((entry) => entry.id === id);
+  if (!app) return;
+  if (!state.host) {
+    previewBlocked();
+    return;
+  }
+  if (state.launchingId) return;
+  state.launchingId = id;
+  render();
+  try {
+    await host.launchApp(id);
+    commitSettings({ ...state.settings, recentApps: recordRecent(state.settings.recentApps, id) });
+    toast(`Opening ${app.name}…`, "success", 2400);
+  } catch (error) {
+    toast(errorMessage(error, `Couldn't open ${app.name}.`), "error");
+  } finally {
+    state.launchingId = null;
+    render();
+  }
+}
+
+function togglePin(id: string, locked: boolean): void {
+  const clean = id.trim();
+  if (!clean) return;
+  const pinned = state.settings.pinnedApps;
+  const isPinned = pinned.includes(clean);
+  if (!isPinned && (locked || pinned.length >= MAX_PINNED)) {
+    toast(`Home holds up to ${MAX_PINNED} pinned apps. Unpin one first.`, "info", 3800);
+    return;
+  }
+  const next = togglePinned(pinned, clean);
+  const app = state.apps.find((entry) => entry.id === clean);
+  commitSettings({ ...state.settings, pinnedApps: next });
+  render();
+  if (app) {
+    toast(next.includes(clean) ? `Pinned ${app.name} to Home.` : `Unpinned ${app.name}.`, "success", 2200);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Weather & city picker
+// ---------------------------------------------------------------------------
+
+async function refreshWeather(announce: boolean): Promise<void> {
+  const city = state.settings.city;
+  if (!city) {
+    openOverlay("city");
+    return;
+  }
+  if (state.weatherBusy) return;
+  state.weatherBusy = true;
+  render();
+  try {
+    const forecast = await fetchForecast(city);
+    const still = state.settings.city;
+    if (still && still.name === city.name && still.latitude === city.latitude && still.longitude === city.longitude) {
+      commitSettings({ ...state.settings, weather: forecast });
+      if (announce) toast(`Forecast updated for ${cityDisplayName(city)}.`, "success", 2800);
+    }
+  } catch (error) {
+    toast(errorMessage(error, "Couldn't fetch the forecast."), "error");
+  } finally {
+    state.weatherBusy = false;
+    render();
+  }
+}
+
+async function runCitySearch(query: string, seq: number): Promise<void> {
+  if (seq !== citySearchSeq) return;
+  state.cityBusy = true;
+  state.cityError = null;
+  state.citySearched = true;
+  render();
+  try {
+    const results = await searchCities(query);
+    if (seq !== citySearchSeq) return;
+    state.cityResults = results;
+  } catch (error) {
+    if (seq !== citySearchSeq) return;
+    state.cityResults = [];
+    state.cityError = errorMessage(error, "Couldn't search for cities. Check your connection and try again.");
+  } finally {
+    if (seq === citySearchSeq) {
+      state.cityBusy = false;
+      render();
+    }
+  }
+}
+
+function onCityQueryInput(value: string): void {
+  window.clearTimeout(citySearchTimer);
+  citySearchSeq += 1;
+  const seq = citySearchSeq;
+  state.cityQuery = value;
+  state.cityError = null;
+  state.cityResults = [];
+  state.cityBusy = false;
+  state.citySearched = false;
+  const trimmed = value.trim();
+  render();
+  if (trimmed.length < 2) return;
+  citySearchTimer = window.setTimeout(() => {
+    void runCitySearch(trimmed, seq);
+  }, 450);
+}
+
+function submitCitySearch(): void {
+  const query = state.cityQuery.trim();
+  if (query.length < 2 || state.cityBusy) return;
+  window.clearTimeout(citySearchTimer);
+  citySearchSeq += 1;
+  void runCitySearch(query, citySearchSeq);
+}
+
+function pickCity(city: WeatherCity): void {
+  window.clearTimeout(citySearchTimer);
+  citySearchSeq += 1;
+  state.overlay = "none";
+  state.cityBusy = false;
+  state.cityError = null;
+  state.cityResults = [];
+  state.citySearched = false;
+  state.cityQuery = "";
+  commitSettings({ ...state.settings, city, weather: null });
+  render();
+  void refreshWeather(true);
+}
+
+// ---------------------------------------------------------------------------
+// Workspace (host folder browsing)
+// ---------------------------------------------------------------------------
+
+async function ensureWorkspace(): Promise<void> {
+  if (!state.host) return;
+  if (state.places.length === 0) {
+    try {
+      state.places = await host.knownPlaces();
+    } catch (error) {
+      state.folderError = errorMessage(error, "Couldn't read your user folders.");
+      render();
+      return;
+    }
+  }
+  if (!state.folder && !state.folderBusy && !state.folderPath) {
+    const start = state.places.find((place) => place.id === "home") ?? state.places[0];
+    if (start) await openFolder(start.path);
+    else render();
+  } else {
+    render();
+  }
+}
+
+async function openFolder(path: string): Promise<void> {
+  if (!state.host) {
+    previewBlocked();
+    return;
+  }
+  if (!path) return;
+  const token = ++folderRequest;
+  state.folderBusy = true;
+  state.folderError = null;
+  state.folderPath = path;
+  render();
+  try {
+    const listing = await host.listFolder(path);
+    if (token !== folderRequest) return;
+    state.folder = listing;
+    state.folderPath = listing.path;
+    state.folderError = null;
+  } catch (error) {
+    if (token !== folderRequest) return;
+    state.folder = null;
+    state.folderError = errorMessage(error, "Couldn't read that folder.");
+  } finally {
+    if (token === folderRequest) {
+      state.folderBusy = false;
+      render();
+    }
+  }
+}
+
+async function openFile(path: string): Promise<void> {
+  if (!state.host) {
+    previewBlocked();
+    return;
+  }
+  try {
+    await host.openPath(path);
+  } catch (error) {
+    toast(errorMessage(error, `Couldn't open ${baseName(path)}.`), "error");
+  }
+}
+
+function workspaceUp(): void {
+  const parent = state.folder?.parent;
+  if (parent) void openFolder(parent);
+}
+
+function workspaceRefresh(): void {
+  if (!state.host) {
+    previewBlocked();
+    return;
+  }
+  if (state.folderPath) void openFolder(state.folderPath);
+  else void ensureWorkspace();
+}
+
+async function openCurrentFolder(): Promise<void> {
+  const current = state.folder?.path;
+  if (!state.host) {
+    previewBlocked();
+    return;
+  }
+  if (!current) return;
+  try {
+    await host.openPath(current);
+  } catch (error) {
+    toast(errorMessage(error, "Couldn't open that folder in Explorer."), "error");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Host integration: settings pages, autostart, config folder
+// ---------------------------------------------------------------------------
+
+async function loadAutostart(): Promise<void> {
+  if (!state.host) return;
+  try {
+    state.autostart = await host.autostartStatus();
+    if (state.ready && state.view === "settings" && state.settingsTab === "system") render();
+  } catch {
+    state.autostart = null;
+  }
+}
+
+async function toggleAutostart(): Promise<void> {
+  if (!state.host) {
+    previewBlocked();
+    return;
+  }
+  if (state.autostartBusy) return;
+  const target = !(state.autostart?.enabled ?? false);
+  state.autostartBusy = true;
+  render();
+  try {
+    const status = await host.setAutostart(target);
+    state.autostart = status;
+    toast(status.enabled ? "NITRO PC will now start with Windows." : "NITRO PC won't start with Windows anymore.", "success", 3600);
+  } catch (error) {
+    toast(errorMessage(error, "Couldn't change autostart."), "error");
+  } finally {
+    state.autostartBusy = false;
+    render();
+  }
+}
+
+async function openHostPage(page: string): Promise<void> {
+  if (!state.host) {
+    previewBlocked();
+    return;
+  }
+  try {
+    await host.openHostSettings(page);
+    toast("Opened Windows Settings.", "success", 2200);
+  } catch (error) {
+    toast(errorMessage(error, "Couldn't open that Windows settings page."), "error");
+  }
+}
+
+async function openConfigDir(): Promise<void> {
+  if (!state.host) {
+    previewBlocked();
+    return;
+  }
+  try {
+    await host.openConfigDir();
+  } catch (error) {
+    toast(errorMessage(error, "Couldn't open the config folder."), "error");
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Onboarding & settings mutations
+// ---------------------------------------------------------------------------
+
+function onboardingNext(): void {
+  state.onboardingStep = Math.min(state.onboardingStep + 1, ONBOARDING_STEPS - 1);
+  render();
+}
+
+function onboardingBack(): void {
+  state.onboardingStep = Math.max(0, state.onboardingStep - 1);
+  render();
+}
+
+function completeOnboarding(): void {
+  state.onboardingStep = 0;
+  state.overlay = "none";
+  state.view = "home";
+  commitSettings({ ...state.settings, onboarded: true });
+  render();
+}
+
+function replayOnboarding(): void {
+  state.view = "home";
+  state.overlay = "none";
+  window.clearTimeout(citySearchTimer);
+  citySearchSeq += 1;
+  state.cityBusy = false;
+  state.onboardingStep = 0;
+  commitSettings({ ...state.settings, onboarded: false });
+  render();
+}
+
+function setWallpaper(value: string | undefined): void {
+  if (!isOneOf(WALLPAPER_IDS, value) || state.settings.wallpaper === value) return;
+  commitSettings({ ...state.settings, wallpaper: value });
+  render();
+}
+
+function setTheme(value: string | undefined): void {
+  if (!isOneOf(THEME_IDS, value) || state.settings.theme === value) return;
+  commitSettings({ ...state.settings, theme: value });
+  render();
+}
+
+function setAccent(value: string | undefined): void {
+  if (!isOneOf(ACCENT_IDS, value) || state.settings.accent === value) return;
+  commitSettings({ ...state.settings, accent: value });
+  render();
+}
+
+function toggleSetting(key: string | undefined): void {
+  if (!isOneOf(BOOLEAN_KEYS, key)) return;
+  const next: DesktopSettings = { ...state.settings };
+  next[key] = !next[key];
+  commitSettings(next);
+  render();
+}
+
+function clearPins(): void {
+  if (state.settings.pinnedApps.length === 0) return;
+  commitSettings({ ...state.settings, pinnedApps: [] });
+  render();
+  toast("Cleared all pinned apps.", "success", 2400);
+}
+
+function clearRecents(): void {
+  if (state.settings.recentApps.length === 0) return;
+  commitSettings({ ...state.settings, recentApps: [] });
+  render();
+  toast("Cleared recent apps.", "success", 2400);
+}
+
+// ---------------------------------------------------------------------------
+// Action dispatch
+// ---------------------------------------------------------------------------
+
+function handleAction(action: string | undefined, el: HTMLElement): void {
+  const data = el.dataset;
+  switch (action) {
+    case "nav":
+      if (isOneOf(VIEWS, data.view)) navigate(data.view);
+      break;
+    case "open-settings":
+      navigate("settings", isOneOf(SETTINGS_TABS, data.tab) ? data.tab : "appearance");
+      break;
+    case "open-overlay":
+      if (data.overlay === "controls" || data.overlay === "city") openOverlay(data.overlay);
+      break;
+    case "close-overlay":
+      closeOverlay();
+      break;
+    case "launch":
+      void launchApp(data.id ?? "");
+      break;
+    case "toggle-pin":
+      togglePin(data.id ?? "", data.locked === "true");
+      break;
+    case "refresh-apps":
+      if (state.host) void loadApps(true);
+      else previewBlocked();
+      break;
+    case "set-category":
+      if (isOneOf(CATEGORIES, data.category)) {
+        state.category = data.category;
+        render();
+      }
+      break;
+    case "clear-search":
+      state.query = "";
+      render();
+      focusLibrarySearch(false);
+      break;
+    case "set-wallpaper":
+      setWallpaper(data.id);
+      break;
+    case "set-theme":
+      setTheme(data.value);
+      break;
+    case "set-accent":
+      setAccent(data.value);
+      break;
+    case "toggle-setting":
+      toggleSetting(data.key);
+      break;
+    case "settings-tab":
+      if (isOneOf(SETTINGS_TABS, data.tab)) {
+        state.settingsTab = data.tab;
+        render();
+      }
+      break;
+    case "clear-pins":
+      clearPins();
+      break;
+    case "clear-recents":
+      clearRecents();
+      break;
+    case "refresh-weather":
+      void refreshWeather(true);
+      break;
+    case "pick-city": {
+      const picked = state.cityResults[Number(data.index)];
+      if (picked) pickCity(picked);
+      break;
+    }
+    case "workspace-place": {
+      const place = state.places.find((entry) => entry.id === data.id);
+      if (place) void openFolder(place.path);
+      break;
+    }
+    case "workspace-open":
+      if (data.dir === "true") void openFolder(data.path ?? "");
+      else void openFile(data.path ?? "");
+      break;
+    case "workspace-up":
+      workspaceUp();
+      break;
+    case "workspace-refresh":
+      workspaceRefresh();
+      break;
+    case "workspace-open-current":
+      void openCurrentFolder();
+      break;
+    case "host-page":
+      void openHostPage(data.page ?? "");
+      break;
+    case "toggle-autostart":
+      void toggleAutostart();
+      break;
+    case "open-config-dir":
+      void openConfigDir();
+      break;
+    case "onboarding-next":
+      onboardingNext();
+      break;
+    case "onboarding-back":
+      onboardingBack();
+      break;
+    case "onboarding-skip":
+    case "finish-onboarding":
+      completeOnboarding();
+      break;
+    case "replay-onboarding":
+      replayOnboarding();
+      break;
+    case "dismiss-toast":
+      dismissToast(Number(data.id));
+      break;
+    default:
+      break;
+  }
+}
+
+root.addEventListener("click", (event) => {
+  const target = event.target;
+  if (!(target instanceof Element)) return;
+  const el = target.closest<HTMLElement>("[data-action]");
+  if (!el || !root.contains(el)) return;
+  const action = el.dataset.action;
+  if (action === "overlay-backdrop") {
+    if (event.target === el) closeOverlay();
+    return;
+  }
+  handleAction(action, el);
+});
+
+root.addEventListener("input", (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement)) return;
+  if (event instanceof InputEvent && event.isComposing) return;
+  if (target.dataset.search === "apps") {
+    state.query = target.value;
+    render();
+  } else if (target.dataset.search === "city") {
+    onCityQueryInput(target.value);
+  }
+});
+
+root.addEventListener("submit", (event) => {
+  const form = event.target;
+  if (form instanceof HTMLFormElement && form.dataset.form === "city") {
+    event.preventDefault();
+    submitCitySearch();
+  }
+});
+
+window.addEventListener("keydown", (event) => {
+  const key = event.key.toLowerCase();
+  const mod = event.ctrlKey || event.metaKey;
+  if (mod && key === "k") {
+    event.preventDefault();
+    if (!state.ready || !state.settings.onboarded) return;
+    navigate("library");
+    focusLibrarySearch(true);
+    return;
+  }
+  if (mod && event.key === ",") {
+    event.preventDefault();
+    if (!state.ready || !state.settings.onboarded) return;
+    navigate("settings");
+    return;
+  }
+  if (mod && ["1", "2", "3", "4"].includes(event.key)) {
+    if (!state.ready || !state.settings.onboarded) return;
+    event.preventDefault();
+    const target: AppView[] = ["home", "library", "workspace", "settings"];
+    navigate(target[Number(event.key) - 1]);
+    return;
+  }
+  if (event.key === "Escape" && state.overlay !== "none") {
+    event.preventDefault();
+    closeOverlay();
+  }
+});
+
+void boot();

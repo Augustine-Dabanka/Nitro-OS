@@ -1,0 +1,37 @@
+#!/bin/sh
+# NITRO Linux live session (experimental scaffold).
+# Starts Openbox (with the NITRO keybindings/menu) and opens the static NITRO
+# glass start page in a Chromium app window. This is a live-session convenience,
+# not a finished desktop shell.
+set -u
+
+export XDG_SESSION_TYPE=x11
+export XDG_CURRENT_DESKTOP=NITRO
+export XDG_CONFIG_DIRS=/etc/xdg
+
+xsetroot -solid "#0c1222" 2>/dev/null || true
+
+if command -v openbox >/dev/null 2>&1; then
+  openbox --config-file /etc/xdg/openbox/rc.xml &
+fi
+
+SHELL_URL="file:///opt/nitro/index.html"
+CHROMIUM_PROFILE="/tmp/nitro-chromium"
+
+if command -v chromium >/dev/null 2>&1; then
+  chromium \
+    --no-sandbox \
+    --disable-gpu \
+    --no-first-run \
+    --no-default-browser-check \
+    --disable-features=Translate \
+    --user-data-dir="$CHROMIUM_PROFILE" \
+    --app="$SHELL_URL" \
+    --start-fullscreen &
+elif command -v firefox >/dev/null 2>&1; then
+  firefox --kiosk "$SHELL_URL" &
+else
+  xterm -maximized -e sh -c 'echo "NITRO Linux shell: no browser found. Install chromium and rerun nitro-session."; sleep 30' &
+fi
+
+wait

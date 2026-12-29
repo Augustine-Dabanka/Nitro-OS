@@ -29,4 +29,31 @@ class DeviceLayoutPolicyTest {
         assertEquals(3, DeviceLayoutPolicy.columnsForLayout("Balanced", 340))
         assertEquals(5, DeviceLayoutPolicy.columnsForLayout("Balanced", 440))
     }
+
+    @Test fun balancedLayoutChangesAtEveryWidthBreakpoint() {
+        assertEquals(3, DeviceLayoutPolicy.columnsForLayout("Balanced", 359))
+        assertEquals(4, DeviceLayoutPolicy.columnsForLayout("Balanced", 360))
+        assertEquals(4, DeviceLayoutPolicy.columnsForLayout("Balanced", 419))
+        assertEquals(5, DeviceLayoutPolicy.columnsForLayout("Balanced", 420))
+        assertEquals(5, DeviceLayoutPolicy.columnsForLayout("Balanced", 599))
+        assertEquals(6, DeviceLayoutPolicy.columnsForLayout("Balanced", 600))
+        assertEquals(6, DeviceLayoutPolicy.columnsForLayout("Balanced", 839))
+        assertEquals(7, DeviceLayoutPolicy.columnsForLayout("Balanced", 840))
+    }
+
+    @Test fun narrowAndInvalidWidthsUseTheSafeMinimumTier() {
+        assertEquals(3, DeviceLayoutPolicy.columnsForLayout("Balanced", 0))
+        assertEquals(3, DeviceLayoutPolicy.columnsForLayout("Balanced", -100))
+        assertEquals(3, DeviceLayoutPolicy.columnsForLayout("Balanced", 280))
+    }
+
+    @Test fun layoutDensityRemainsConsistentAcrossResponsiveTiers() {
+        assertEquals(3, DeviceLayoutPolicy.columnsForLayout("Minimal", 360))
+        assertEquals(4, DeviceLayoutPolicy.columnsForLayout("Minimal", 420))
+        assertEquals(6, DeviceLayoutPolicy.columnsForLayout("Minimal", 840))
+
+        assertEquals(5, DeviceLayoutPolicy.columnsForLayout("Dense", 360))
+        assertEquals(6, DeviceLayoutPolicy.columnsForLayout("Dense", 420))
+        assertEquals(8, DeviceLayoutPolicy.columnsForLayout("Dense", 840))
+    }
 }

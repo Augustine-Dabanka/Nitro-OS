@@ -1,46 +1,74 @@
 # NITRO on PC and the NITRO Linux direction — honest status (0.4.0)
 
-Last updated: 2026-12-28 · Applies to NITRO 0.4.0
+Last updated: 2026-12-29 · Applies to NITRO 0.4.0
 
 NITRO started as a glass-led Android launcher. Two PC-related questions keep coming up:
 
 1. "Where is the PC app?" — a NITRO desktop surface for Windows, macOS and Linux.
 2. "Can NITRO replace Windows with its own Linux distribution?" — a NITRO OS you can install on a PC.
 
-This page states exactly what exists in 0.4.0, what does not, and why. No download link on the
-site points to a PC installer or an ISO, because neither has been built and verified.
+This page states exactly what exists in 0.4.0, what does not, and why. The Windows PC companion
+MSI is real, hash-published, CI-built and smoke-launched. The NITRO Linux ISO does not exist
+because the scaffold has never been built, booted or verified.
 
-## 1. NITRO PC (desktop companion app) — source only, no installer
+## 1. NITRO PC (desktop companion app) — Windows x64 MSI (unsigned)
 
 **What exists**
 
-- Source code in [`desktop/`](../desktop): a Tauri 2 + TypeScript launcher with a glass UI,
-  scenes, host bridge, domain logic and tests (`vitest` suite).
-- A Vite web build of the UI that runs in a browser for development.
+- Source code in [`desktop/`](../desktop): a Tauri 2 + Rust + TypeScript/Vite glass launcher
+  with a Home surface, app library, Files workspace, onboarding, settings, scenes and domain
+  logic, covered by 106 `vitest` tests.
+- Windows host commands in `desktop/src-tauri/src/lib.rs`:
+  - Start Menu app discovery (PowerShell `Get-StartApps`, falling back to Start Menu `.lnk`
+    files) and launching through `explorer.exe`.
+  - A Files workspace restricted to the signed-in user's home folder (path-traversal checked).
+  - Launch at login through the per-user `HKCU\...\Run` key (no administrator rights).
+  - Opening allowlisted Windows Settings pages instead of faking Wi-Fi/Bluetooth toggles.
+  - Config-folder shortcut; weather uses Open-Meteo over HTTPS (internet required).
+- A **Windows x64 MSI**: `NITRO-PC-0.4.0-windows-x64.msi` — **2,977,792 bytes**, SHA-256
+  `FD54A928321D6D8AD2B3A7A40A8C650789E5E1086FAD123F455B69B60F5A8BA1`. It is attached to the
+  [v0.4.0 release](https://github.com/Augustine-Dabanka/Nitro-OS/releases/tag/v0.4.0) and listed
+  on the download centre.
 
-**What does not exist**
+**How it was built**
 
-- No signed `.exe`, `.msi`, `.dmg`, `.deb`, `.rpm` or AppImage.
-- No public PC download. The download centre shows a **"PC build not available yet"** card.
+- GitHub Actions CI workflow [`.github/workflows/desktop.yml`](../.github/workflows/desktop.yml)
+  built the frontend on `ubuntu-latest` and the MSI on `windows-latest` (MSVC Rust toolchain,
+  `tauri-apps/tauri-action@v0`, `--bundles msi`) from commit `c89e75f`.
+- The local build machine's GNU `rustc` toolchain crashes with `STATUS_ACCESS_VIOLATION` inside
+  Tauri's own build script, so CI is the supported build path for now. The MSI in the release
+  is the downloaded CI artifact, re-hashed and verified locally.
 
-**Why**
+**What was actually verified on the release machine**
 
-- The release machine is a Windows host without an MSVC linker, and `rustc` crashes while
-  compiling `tauri-build 2.8.1` with `STATUS_ACCESS_VIOLATION`. Building a Tauri host here
-  produces untrusted or no output, so nothing is published.
-- The browser web build is **not** a PC app: it has no native host APIs, no tray/start menu
-  integration and no installer. It is not offered as a substitute download.
+- The public release asset downloads with the same size and SHA-256 shown above.
+- MSI property table: `ProductName=NITRO PC`, `ProductVersion=0.4.0`, `ProductLanguage=1033`,
+  `ALLUSERS=1`, `UpgradeCode={6EE8418D-5986-5ACE-9B06-5287574AEF8C}`.
+- `msiexec /a` (administrative extraction) succeeded and unpacked
+  `PFiles\NITRO PC\nitro-desktop.exe` (8,642,048 bytes, FileVersion/ProductVersion `0.4.0`).
+- A 10-second smoke launch of that extracted `nitro-desktop.exe` opened a window titled
+  "NITRO PC", started WebView2 processes, stayed running and was then closed by hand; no crash
+  event was recorded. The test machine already had Microsoft Edge WebView2 Runtime 159.
+
+**What is not verified / the honest limits**
+
+- **The installer is not code-signed.** `Get-AuthenticodeSignature` reports `NotSigned`; there
+  is no code-signing certificate. Windows SmartScreen may warn when the MSI is run. Compare the
+  SHA-256 before choosing "More info → Run anyway".
+- The **full MSI wizard was not completed** on a clean Windows machine, so Start Menu
+  shortcuts, the uninstall entry and the WebView2 bootstrapper download have not been observed
+  end-to-end. The smoke test ran the extracted `.exe` directly.
+- Only **Windows 10/11 x64** is built. macOS and Linux PC bundles are not published.
+- There is **no PC auto-updater** yet; a newer build must be downloaded and installed manually.
+- NITRO PC **runs on top of Windows** as a companion launcher. It does not replace
+  `explorer.exe`, the Windows shell, the kernel or Windows Update, and it does not deliver
+  Windows security patches. It has no tray icon or native notifications yet.
 
 **What it is meant to be**
 
 - A native-feeling glass launcher that runs **on top of** Windows, macOS or Linux: a device-like
   home surface, app discovery and honest host controls. It is not a replacement OS and never
   claims to be one.
-
-**What would unblock it**
-
-- A working Rust + MSVC (or cross-compilation) toolchain, `npm run tauri build` succeeding, a
-  smoke test on a clean VM, then a SHA-256 hash published next to the installer.
 
 ## 2. NITRO Linux (experimental distribution scaffold) — no ISO
 
@@ -111,7 +139,7 @@ troubleshooting.
 | --- | --- | --- | --- |
 | Android phone / tablet | Release-signed APK (`dev.nitroos`, 0.4.0) | No. It is a launcher/app; Android stays underneath. It cannot replace Android or deliver OEM security patches. | No physical device attached; Robolectric/unit tests and APK signature/alignment checks only. |
 | Android TV / Google TV | TV-only Launcher APK + TV OS preview APK | No. Needs an Android TV / Google TV box. TV OS is an app shell, not firmware/ROM. | No physical TV/box attached. |
-| Windows / macOS / Linux PC | Desktop source only (`desktop/`), unbuilt | No. Companion launcher when built. | No PC installer built. |
+| Windows 10/11 x64 PC | Unsigned MSI `NITRO-PC-0.4.0-windows-x64.msi` (2,977,792 bytes) + source in `desktop/` | No. Runs on top of Windows as a companion launcher; it cannot replace Windows or deliver Windows updates. | No clean-machine MSI install; verified SHA-256, MSI metadata, administrative extraction and a 10-second smoke launch of the extracted `nitro-desktop.exe`. macOS/Linux PC bundles: not published. |
 | Bare-metal PC (NITRO Linux) | `os/linux/` scaffold only | Not yet. Arch Linux remix scaffold, no ISO, cannot run Windows apps out of the box. | No ISO built or booted. |
 
 ## 5. Update channels (so nobody is misled)
@@ -120,8 +148,10 @@ troubleshooting.
   `update/manifest.json` from the repository's `main` branch, downloads the APK for its own
   edition over HTTPS, verifies SHA-256 and hands it to Android's package installer. NITRO
   updates the NITRO app only.
-- **PC and Linux:** no update channel exists yet because no build exists. When builds exist,
-  they will get their own signed manifest entries and hashes.
+- **Windows PC companion:** no in-app updater yet. New builds will be published as release
+  MSIs with a SHA-256 in `update/manifest.json` (`pc` block); for now you re-download and run
+  the newer MSI over the old install. The Android update centre never touches the PC app.
+- **NITRO Linux:** no build and no update channel.
 - **No app stores:** NITRO is distributed by direct download only. No Play Store, App Store,
   Samsung Galaxy Store, Amazon Appstore or TV store listings exist.
 

@@ -92,24 +92,28 @@
     },
     {
       "id": "pc",
-      "eyebrow": "WINDOWS · MACOS · LINUX",
+      "eyebrow": "WINDOWS 10 / 11 · X64",
       "title": "NITRO PC",
       "icon": "pc",
       "tone": "blue",
-      "badge": "Source only · not built",
-      "badgeTone": "pending",
-      "version": "0.4.0-dev",
-      "file": null,
-      "ctaLabel": "Download PC app",
-      "pendingCta": "PC build not available yet",
-      "pendingNote": "<b>Honest status:</b> there is still no verified PC installer to download. The 0.4.0 work updated the glass UI source in <code>desktop/</code> (Tauri 2 + TypeScript, vitest tests), but the Rust/Tauri host build fails on the release machine (<code>rustc</code> crashes compiling <code>tauri-build</code> and there is no MSVC linker). Publishing an .exe or .msi now would mean shipping something unverified, so this card stays disabled until a build is produced, smoke-tested and hashed.",
-      "description": "The planned PC companion is a <strong>native-feeling glass launcher that runs on top of Windows, macOS or Linux</strong> — a device-like Home surface, app discovery and honest host controls. It is not a Linux distribution, replacement OS or fake system controller. See the separate card for the experimental NITRO Linux scaffold.",
+      "badge": "Windows MSI · CI-built",
+      "badgeTone": "preview",
+      "version": "0.4.0",
+      "file": "NITRO-PC-0.4.0-windows-x64.msi",
+      "ctaLabel": "Download Windows MSI",
+      "description": "The NITRO PC companion is a <strong>glass launcher that runs on top of Windows</strong>: a device-like Home surface, real Start Menu app discovery and launch, a Files workspace scoped to your home folder, launch-at-login and shortcuts into Windows Settings. It is <strong>not</strong> a Linux distribution, replacement OS or fake system controller, and macOS/Linux PC bundles are not published yet.",
       "specs": [
+        { "label": "Platform", "value": "Windows 10/11 x64 · WebView2" },
         { "label": "Stack", "value": "Tauri 2 · Rust · TypeScript" },
-        { "label": "Status", "value": "Source only · host unbuilt" },
-        { "label": "Download", "value": "None yet" }
+        { "label": "Installer", "value": "Unsigned MSI · 2.98 MB" }
       ],
-      "steps": [],
+      "steps": [
+        "Download <code>NITRO-PC-0.4.0-windows-x64.msi</code> and compare its SHA-256 with the hash shown on this card.",
+        "Run the MSI. It is <strong>not code-signed</strong> (no certificate), so Windows SmartScreen may warn: choose <strong>More info → Run anyway</strong> only if the hash matches.",
+        "Windows 11 already includes WebView2; on Windows 10 the installer can fetch Microsoft's WebView2 Evergreen runtime if it is missing.",
+        "Launch NITRO PC and finish onboarding. NITRO PC runs <strong>on top of Windows</strong> — it does not replace Windows or deliver Windows updates.",
+        "Verified so far: MSI metadata (ProductName NITRO PC, version 0.4.0), administrative extraction, and a 10-second smoke launch of <code>nitro-desktop.exe</code> (window opened, WebView2 started). Not yet installed through the full MSI wizard on a clean machine."
+      ],
       "links": [
         { "label": "PC & NITRO Linux status", "href": "guide.html?doc=pc" },
         { "label": "Release notes (0.4.0)", "href": "guide.html?doc=release" }

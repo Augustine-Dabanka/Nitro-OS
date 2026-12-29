@@ -34,7 +34,7 @@ The **mobile** download (`NITRO-Mobile-0.4.0-remaster-release.apk`) still works 
 
 - It does not flash or replace Android TV, webOS, Tizen or any firmware.
 - It does not provide fake "power off", "volume", "HDMI input" or "Wi-Fi toggle" switches.
-- It does not include a PC installer yet (see section 7).
+- It is not a PC installer: the separate NITRO PC companion for Windows x64 is described in section 7.
 
 ---
 
@@ -281,7 +281,7 @@ A real OS replacement needs a device-specific Android TV / AOSP ROM, bootloader 
 
 ## 7. PC status
 
-There is no working PC installer in this release. The Windows/macOS/Linux desktop frontend source is in the repository's `desktop/` folder and its web assets build, but the Tauri 2 Rust build fails on the current build machine while compiling `tauri-build` (the compiler process crashes), so no PC executable or MSI is offered. A fake installer or an unverified unsigned binary would be worse than an honest "not ready yet". The download page shows the PC card as unavailable and will link the installer only after it builds and can be verified.
+NITRO 0.4.0 ships a separate **Windows x64 PC companion**, not a TV/PC hybrid: `NITRO-PC-0.4.0-windows-x64.msi` (2,977,792 bytes, SHA-256 `FD54A928321D6D8AD2B3A7A40A8C650789E5E1086FAD123F455B69B60F5A8BA1`). It is a Tauri 2 + Rust + TypeScript glass launcher built by GitHub Actions CI from `desktop/`, and it is **unsigned** (SmartScreen may warn). Verified on the release machine: hash and size, MSI metadata (`NITRO PC` `0.4.0`), `msiexec /a` administrative extraction, and a 10-second smoke launch of the extracted `nitro-desktop.exe` with WebView2 started. Not verified: the full MSI wizard on a clean machine, and there is no PC auto-updater yet. **NITRO PC runs on top of Windows** as a companion; it does not replace Windows, does not deliver Windows updates, and is not a TV launcher. macOS/Linux PC bundles are not published. See [PC & NITRO Linux status](NITRO_LINUX_AND_PC_OS.md) and the [install & device guide](INSTALL_AND_DEVICE_GUIDE.md#7-pc-companion-windows-x64-and-nitro-linux--what-is-available).
 
 ---
 

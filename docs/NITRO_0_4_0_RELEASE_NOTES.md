@@ -15,6 +15,9 @@
 | Phone & tablet | `NITRO-Mobile-0.4.0-remaster-release.apk` | 1,041,321 bytes | `AAEE2FB827FCD4CC17DEF24FEF765D0BA83D1D634FE92934D71F956CA1C3F33D` |
 | Android TV launcher | `NITRO-TV-Launcher-0.4.0-release.apk` | 1,040,761 bytes | `F6A011A7C3A0FBE759E277031AD7A73237EDD2C56B0B777CD556806585C37F0B` |
 | Android TV OS preview | `NITRO-TV-OS-Experience-0.4.0-preview.apk` | 1,040,801 bytes | `3392CF78C4A58E708CE11C2660E544AD766787491F81674C4C2AF22C5E2DBDA1` |
+| Windows x64 PC companion (**unsigned**) | `NITRO-PC-0.4.0-windows-x64.msi` | 2,977,792 bytes | `FD54A928321D6D8AD2B3A7A40A8C650789E5E1086FAD123F455B69B60F5A8BA1` |
+
+macOS and Linux PC bundles are **not published**. The NITRO Linux ISO is scaffold-only and has not been built.
 
 GitHub Release: `https://github.com/Augustine-Dabanka/Nitro-OS/releases/tag/v0.4.0`
 Update manifest: `https://raw.githubusercontent.com/Augustine-Dabanka/Nitro-OS/main/update/manifest.json`
@@ -98,7 +101,7 @@ Settings → **Updates & security** (shared by phone and TV editions) now checks
 
 ## PC & NITRO Linux — honest status in 0.4.0
 
-- **NITRO PC (Windows/macOS/Linux):** source only. The glass UI, state, bridge and domain tests in `desktop/` were updated, but the Rust/Tauri host build still fails on the release machine (`rustc` crashes compiling `tauri-build 2.8.1` with `STATUS_ACCESS_VIOLATION`; no MSVC linker). **No PC installer, no PC download, no PC SHA-256.** The site shows a disabled "PC build not available yet" card.
+- **NITRO PC — Windows x64 MSI (unsigned):** the Tauri 2 + Rust + TypeScript companion in `desktop/` (glass Home, app library, Home-scoped Files workspace, onboarding, settings; Start Menu app discovery/launch, HKCU Run launch at login and allowlisted Windows Settings shortcuts; 106 `vitest` tests) now ships as `NITRO-PC-0.4.0-windows-x64.msi` — 2,977,792 bytes, SHA-256 `FD54A928321D6D8AD2B3A7A40A8C650789E5E1086FAD123F455B69B60F5A8BA1`. It was built by GitHub Actions CI (`windows-latest`, MSVC, `tauri-action`, from commit `c89e75f`) because the release machine's GNU `rustc` crashes inside Tauri's build script. The installer is **not code-signed**, so SmartScreen may warn. Verified: download matches hash, MSI metadata reads `NITRO PC` `0.4.0`, `msiexec /a` extraction succeeded, and a 10-second smoke launch of the extracted `nitro-desktop.exe` opened a "NITRO PC" window and started WebView2 with no crash. **Not verified:** the full MSI wizard on a clean machine; there is no PC auto-updater yet; macOS/Linux PC bundles are not published. NITRO PC runs on top of Windows and does not replace Windows or deliver Windows updates.
 - **NITRO Linux:** new experimental scaffold in `os/linux/` — Arch Linux + `archiso` profile overlay, Openbox + Chromium live session with a static NITRO glass start page, a Calamares installer **template**, and `build-iso.sh` that only runs on an Arch Linux host. **No ISO has been built, booted in a VM or installed on hardware.** It is an Arch remix, cannot run Windows `.exe` apps out of the box, and is not a Windows replacement yet.
 - Full status and roadmap: [NITRO_LINUX_AND_PC_OS.md](NITRO_LINUX_AND_PC_OS.md).
 
@@ -118,8 +121,10 @@ Settings → **Updates & security** (shared by phone and TV editions) now checks
 | Unit tests, TV OS preview | 57 passed, 0 skipped, 0 failed |
 | Physical device testing | **Not done** — no phone, tablet or TV attached to the build machine (`adb devices` empty) |
 | In-app update end-to-end on hardware | **Not done** — manifest parsing, version comparison, SHA-256 verification and provider path are covered by JVM/Robolectric tests; the real download + installer handoff still needs a device |
-| PC host build | **Not built** — Rust/Tauri host build blocked as above; desktop `vitest` suite passes on source |
-| NITRO Linux ISO | **Not built / not booted** — scaffold files only |
+| PC Windows MSI | 2,977,792 bytes · SHA-256 `FD54A928321D6D8AD2B3A7A40A8C650789E5E1086FAD123F455B69B60F5A8BA1` · built by CI on `windows-latest` · **unsigned** (`NotSigned`) |
+| PC other checks | desktop `vitest` 106/106 passed · MSI properties `ProductName=NITRO PC`, `ProductVersion=0.4.0` · `msiexec /a` extraction succeeded · extracted `nitro-desktop.exe` smoke-launched for 10 s and opened a window · full MSI wizard on a clean machine **not tested** |
+| macOS / Linux PC bundles | **Not published** |
+| NITRO Linux ISO | **Not built / not booted** - scaffold files only |
 
 ---
 
@@ -140,7 +145,7 @@ Settings → **Updates & security** (shared by phone and TV editions) now checks
 - **Control centre scope:** no fake toggles for things Android does not expose publicly. Wi-Fi, Bluetooth, battery, network, alarm and wallpaper open system surfaces; brightness and DND need the user grants described above; media volume is fixed on many TVs.
 - **Smart Home depends on system pieces:** next-alarm needs an alarm app that reports it; weather needs internet and a chosen city; wallpaper backdrop needs a system wallpaper (it falls back to a glass gradient otherwise).
 - **No app stores** — direct downloads only.
-- **PC app not built; NITRO Linux ISO not built.** See [NITRO_LINUX_AND_PC_OS.md](NITRO_LINUX_AND_PC_OS.md).
+- **PC MSI is unsigned and clean-machine install is untested; NITRO Linux ISO not built.** NITRO PC runs on top of Windows as a companion and does not replace Windows. See [NITRO_LINUX_AND_PC_OS.md](NITRO_LINUX_AND_PC_OS.md).
 - **Update manifest lives on `main`.** The in-app checker reads `main/update/manifest.json`; publishing a new version requires updating that manifest and the release assets. A failed check never affects the installed app.
 
 ---
@@ -150,5 +155,6 @@ Settings → **Updates & security** (shared by phone and TV editions) now checks
 - `NITRO-Mobile-0.4.0-remaster-release.apk` + `.sha256`
 - `NITRO-TV-Launcher-0.4.0-release.apk` + `.sha256`
 - `NITRO-TV-OS-Experience-0.4.0-preview.apk` + `.sha256`
+- `NITRO-PC-0.4.0-windows-x64.msi` + `.sha256` (**unsigned** Windows x64 PC companion)
 - `NITRO-0.4.0-INSTALL-AND-DEVICE-GUIDE.md`, `NITRO-0.4.0-RELEASE-NOTES.md`, `NITRO-TV-INSTALL-DEBLOAT-WEBOS-GUIDE.md`, `NITRO-LINUX-AND-PC-STATUS.md`
-- `update/manifest.json` attached to the release and published on `main` for the in-app update centre
+- `update/manifest.json` (`NITRO-0.4.0-update-manifest.json` on the release) published on `main` for the in-app update centre; its `pc` block now points at the Windows MSI with size and SHA-256, while `linux` stays a status block with no download URL

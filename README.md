@@ -2,14 +2,15 @@
 
 ## Latest: NITRO 0.4.0 "Smart Home"
 
-Three separately built, release-signed Android editions — one file per platform — plus a rebuilt control centre, an in-app direct update channel, and honest PC / Linux status. All three Android editions share package `dev.nitroos`, versionCode `6`, and the same release signing key, so installing one replaces whichever NITRO edition is already on that device (preferences are kept). **No app stores** — direct downloads only.
+Three separately built, release-signed Android editions — one file per platform — plus a Windows PC companion built by CI, a rebuilt control centre, an in-app direct update channel, and honest Linux status. All three Android editions share package `dev.nitroos`, versionCode `6`, and the same release signing key, so installing one replaces whichever NITRO edition is already on that device (preferences are kept). **No app stores** — direct downloads only.
 
 | Platform | Download | Edition | SHA-256 |
 |---|---|---|---|
 | Android phones & tablets | `NITRO-Mobile-0.4.0-remaster-release.apk` (1,041,321 bytes) | `0.4.0-remaster` | `AAEE2FB827FCD4CC17DEF24FEF765D0BA83D1D634FE92934D71F956CA1C3F33D` |
 | Android TV / Google TV | `NITRO-TV-Launcher-0.4.0-release.apk` (1,040,761 bytes) | `0.4.0-remaster-tvlauncher` | `F6A011A7C3A0FBE759E277031AD7A73237EDD2C56B0B777CD556806585C37F0B` |
 | Android TV / Google TV (preview) | `NITRO-TV-OS-Experience-0.4.0-preview.apk` (1,040,801 bytes) | `0.4.0-remaster-tv-os-preview` | `3392CF78C4A58E708CE11C2660E544AD766787491F81674C4C2AF22C5E2DBDA1` |
-| Windows / macOS / Linux PC | — | PC companion: source only, unbuilt | no build published |
+| Windows 10/11 x64 PC | `NITRO-PC-0.4.0-windows-x64.msi` (2,977,792 bytes, **unsigned**) | PC companion `0.4.0` (Tauri 2 + Rust + TypeScript) | `FD54A928321D6D8AD2B3A7A40A8C650789E5E1086FAD123F455B69B60F5A8BA1` |
+| macOS / Linux PC companion | — | Source in `desktop/`; no macOS/Linux bundle published yet | — |
 | Bare-metal x86-64 PC | — | NITRO Linux: Arch + archiso + Calamares **scaffold only** | no ISO built |
 
 **Downloads:** [GitHub Releases v0.4.0](https://github.com/Augustine-Dabanka/Nitro-OS/releases/tag/v0.4.0) · **Update manifest (in-app):** [`update/manifest.json`](update/manifest.json) on `main`
@@ -23,8 +24,8 @@ Three separately built, release-signed Android editions — one file per platfor
 - **Guides:** [Install & Device Guide](docs/INSTALL_AND_DEVICE_GUIDE.md) · [TV Install, Debloat & webOS Guide](docs/TV_INSTALL_DEBLOAT_GUIDE.md) · [PC & NITRO Linux Status](docs/NITRO_LINUX_AND_PC_OS.md) · [0.4.0 Release Notes](docs/NITRO_0_4_0_RELEASE_NOTES.md) · [0.3.1 Release Notes](docs/NITRO_0_3_1_RELEASE_NOTES.md)
 - **Download center:** run `node site/server.cjs` from the repo root and open `http://127.0.0.1:8791` for per-platform cards (five: mobile, TV launcher, TV OS preview, PC, NITRO Linux), SHA-256 checks computed from the files on disk, a guides viewer and an interactive browser preview.
 - **Build status:** unit + Robolectric API 35 tests pass on all three editions (mobile 64 passed + 1 TV-only skipped, TV Launcher 57 passed, TV OS preview 57 passed); APK Signature Scheme v2, `zipalign -c -p 4` and manifest badging verified. **Not tested on physical hardware** — no phone, tablet or TV was attached to the build machine, and the in-app download → installer handoff still needs a real device.
-- **Launcher or OS?** Today NITRO is a glass-led **launcher and app suite** on Android, plus unbuilt PC source and an experimental Linux scaffold. "OS" is the brand and design language. An Android APK cannot replace Android, the kernel or OEM services, and it does not install Android security patches. The TV edition called **NITRO TV OS Experience** is an OS-*style* app shell on Android TV — never a ROM, firmware or kernel.
-- **PC (Windows/macOS/Linux):** source in `desktop/` (Tauri 2 + TypeScript, vitest suite); **no PC installer yet** — `rustc` crashes compiling `tauri-build` on the build machine and no MSVC linker is installed. No unverified PC download is offered.
+- **Launcher or OS?** Today NITRO is a glass-led **launcher and app suite** on Android, a **Windows PC companion that runs on top of Windows**, and an experimental Linux scaffold. "OS" is the brand and design language. An Android APK cannot replace Android, the kernel or OEM services, and it does not install Android security patches. The TV edition called **NITRO TV OS Experience** is an OS-*style* app shell on Android TV — never a ROM, firmware or kernel.
+- **PC (Windows x64; macOS/Linux later):** `desktop/` holds the Tauri 2 + TypeScript/Vite companion (106 vitest tests; Rust host for Start Menu app discovery/launch, home-scoped Files, launch at login and Windows Settings links). The **Windows x64 MSI** (`NITRO-PC-0.4.0-windows-x64.msi`, 2,977,792 bytes, SHA-256 `FD54A928…8BA1`) is built by GitHub Actions CI on `windows-latest` and is **unsigned**, so SmartScreen may warn. Verified so far: SHA-256, MSI metadata (NITRO PC 0.4.0), administrative extraction, and a 10-second smoke launch of `nitro-desktop.exe` (window opened, WebView2 started). Not yet installed through the full MSI wizard on a clean machine; macOS/Linux bundles are not published. The local GNU `rustc` toolchain here crashes in Tauri's build script, so CI is the supported build path.
 - **NITRO Linux (experimental):** `os/linux/` holds an Arch Linux + `archiso` profile overlay, an Openbox/Chromium live session with a static NITRO glass start page, a Calamares installer **template** and `build-iso.sh` (Arch hosts only). **No ISO has been built, booted or verified**, and it cannot run Windows `.exe` apps out of the box. It is not a Windows replacement yet.
 
 ## Android APK downloads
@@ -81,19 +82,18 @@ These are decisions confirmed during product clarification and are the current d
 
 ## Current desktop implementation
 
-The desktop foundation is being developed on the `feature/nitro-desktop-foundation` branch using **Tauri 2, Vite and TypeScript**. It is an early shell/foundation, not a finished launcher.
+The NITRO PC companion is built with **Tauri 2, Vite and TypeScript** from `desktop/`. It is a glass-led launcher/foundation that runs on top of the host OS, not a finished desktop environment.
 
-The current foundation includes a glass UI in `desktop/` (Vite + TypeScript source, `vitest` tests for domain/state logic) plus CI workflows intended to package Windows, macOS and Linux builds. These capabilities must be verified by CI and real platform testing before they are described as ready — the 0.4.0 host build has not succeeded, so **no PC installer is published**.
+The 0.4.0 companion includes a glass Home surface, app library, Files workspace, onboarding and settings in `desktop/` (106 `vitest` tests for domain/state logic), plus a Rust host for Windows Start Menu app discovery and launch, home-folder-scoped Files browsing/opening, HKCU Run launch at login and Windows Settings links. A **Windows x64 MSI** is built by GitHub Actions CI (`desktop.yml`, `windows-latest`, MSVC) and published on the v0.4.0 release. The installer is **unsigned**; the MSI wizard has not been completed on a clean machine, and only a 10-second smoke launch of the extracted `nitro-desktop.exe` was performed on the release machine. macOS and Linux bundles are not published yet.
 
 Not yet complete or verified:
-- Native app discovery and reliable application launching on each host OS.
 - Real window lifecycle, focus, resizing, snapping and multi-window behaviour.
-- File-management integration and permissions.
+- File management beyond the home-folder allowlist.
 - Native notifications and system tray/menu-bar integration.
-- Quick Settings integrations for Wi-Fi, Bluetooth, sound, brightness and battery where host APIs permit.
+- Direct quick-settings control for Wi-Fi, Bluetooth, sound and brightness (the app opens the relevant Windows Settings pages instead of faking toggles).
 - Accounts, cross-device sync and shared Android/PC preferences.
 - Multi-monitor, touch, keyboard-only and accessibility QA.
-- Signed installers, update flow, uninstall flow and platform-specific release validation.
+- Signed installers, update flow, uninstall flow and clean-machine install validation.
 
 The future bootable USB / standalone OS ambition is explicitly separate from this desktop application milestone; the first scaffold for it lives in [`os/linux/`](os/linux/README.md) and has never been built or booted.
 

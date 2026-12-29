@@ -130,12 +130,19 @@ class NitroUpdatesTest {
             assertTrue("$edition apkUrl should point at GitHub releases", info.apkUrl.startsWith("https://github.com/"))
             assertTrue("$edition APK size should be plausible", info.sizeBytes > 100_000)
         }
-        // PC and Linux entries must stay honest status blocks, not fake installer links.
+        // Linux stays an honest status block (no ISO link). The PC block may
+        // advertise a download only when it describes a real, hashed installer.
         val root = org.json.JSONObject(json)
-        for (platform in listOf("pc", "linux")) {
-            val block = root.optJSONObject(platform)
-            assertNotNull("Manifest should describe the $platform stream", block)
-            assertFalse("$platform block must not advertise a download URL", block!!.has("downloadUrl"))
+        val linux = root.optJSONObject("linux")
+        assertNotNull("Manifest should describe the linux stream", linux)
+        assertFalse("linux block must not advertise a download URL", linux!!.has("downloadUrl"))
+        val pc = root.optJSONObject("pc")
+        assertNotNull("Manifest should describe the pc stream", pc)
+        if (pc!!.has("downloadUrl")) {
+            assertEquals("available", pc.optString("status"))
+            assertTrue(pc.getString("downloadUrl").startsWith("https://github.com/"))
+            assertTrue("PC SHA-256 must be a hex digest", NitroUpdates.isHexSha256(pc.getString("sha256")))
+            assertTrue("PC installer size should be plausible", pc.getLong("sizeBytes") > 100_000)
         }
     }
 

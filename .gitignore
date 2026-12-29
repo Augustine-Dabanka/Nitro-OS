@@ -11,7 +11,7 @@ local.properties
 *.apk
 *.aab
 
-# Desktop (Tauri) build output and local tool caches — source only, no installers
+# Desktop (Tauri) build output and local tool caches (Windows MSI is published via CI, not committed)
 /desktop/dist/
 /desktop/node_modules/
 /desktop/tsconfig.tsbuildinfo

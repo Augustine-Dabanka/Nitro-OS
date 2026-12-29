@@ -38,7 +38,7 @@
       <div class="hero-copy">
         <p class="eyebrow"><span class="pulse-dot"></span> VERSION 0.4.0 · SMART HOME · DIRECT UPDATES · ANDROID &amp; TV</p>
         <h1>One glass layer.<br><span class="grad-text">Every screen you own.</span></h1>
-        <p class="lede">NITRO 0.4.0 is a glass-led launcher and app suite for Android phones, tablets and Android TV. Smart Home puts your wallpaper first, Metropolis typography and the rebuilt control centre carry the glass, and the app can now check, verify and install its own direct updates. PC and Linux remain honestly labelled as unbuilt — no fake installer, no ISO.</p>
+        <p class="lede">NITRO 0.4.0 is a glass-led launcher and app suite for Android phones, tablets and Android TV, plus a real Windows PC companion. Smart Home puts your wallpaper first, Metropolis typography and the rebuilt control centre carry the glass, and the app can now check, verify and install its own direct updates. The Windows MSI is unsigned and CI-built; the NITRO Linux ISO is still an unbuilt scaffold — no fake installer, no ISO.</p>
         <div class="hero-cta">
           <a class="btn btn-primary" id="heroPrimary" href="#platforms">Choose your platform</a>
           <a class="btn btn-ghost" href="#preview"><span class="play-dot" aria-hidden="true">▶</span> Try the live preview</a>
@@ -113,7 +113,7 @@
       <div class="section-head">
         <p class="eyebrow">SEPARATE DOWNLOADS. NO GUESSWORK.</p>
         <h2>Pick your platform.</h2>
-        <p class="section-lede">Five separate cards: phone &amp; tablet, TV launcher, TV OS-style preview, PC and the NITRO Linux scaffold. The first three are real APK downloads; PC and Linux show a disabled label until a build is verified. This browser looks like <strong id="detectedPlatform">being checked…</strong>.</p>
+        <p class="section-lede">Five separate cards: phone &amp; tablet, TV launcher, TV OS-style preview, Windows PC and the NITRO Linux scaffold. Four are real downloads (three APKs and an unsigned Windows MSI); the Linux card stays a disabled label until an ISO is built and verified. This browser looks like <strong id="detectedPlatform">being checked…</strong>.</p>
       </div>
       <div class="platform-grid" id="platformGrid" aria-live="polite">
         <div class="loading-card glass">Loading current builds…</div>
@@ -194,7 +194,7 @@
         <article class="feature-card glass tone-blue">
           <span class="f-icon" aria-hidden="true">▣</span>
           <h3>Honest PC &amp; Linux status</h3>
-          <p><strong>PC:</strong> the Tauri 2 desktop launcher source lives in <code>desktop/</code>, but the host build still fails on the release machine, so there is no installer. <strong>Linux:</strong> <code>os/linux/</code> holds an Arch + <code>archiso</code> + Calamares scaffold with no ISO. Both cards stay disabled until verified.</p>
+          <p><strong>PC:</strong> a real Tauri 2 Windows x64 MSI is built by CI from <code>desktop/</code> — unsigned, hash-published and smoke-launched, running on top of Windows rather than replacing it. macOS/Linux PC bundles are not published yet. <strong>Linux:</strong> <code>os/linux/</code> remains an Arch + <code>archiso</code> + Calamares scaffold with no ISO, so that card stays disabled.</p>
         </article>
         <article class="feature-card glass tone-cyan">
           <span class="f-icon" aria-hidden="true">◫</span>
@@ -209,7 +209,7 @@
       <div class="section-head">
         <p class="eyebrow">STRAIGHT ANSWER</p>
         <h2>Is NITRO a launcher or an OS?</h2>
-        <p class="section-lede">Today, NITRO is a launcher and app suite on Android, with a PC companion in development and an experimental Arch Linux distribution scaffold on paper. It is not a ROM, firmware or kernel replacement — and an APK cannot become one, no matter what it is called.</p>
+        <p class="section-lede">Today, NITRO is a launcher and app suite on Android, with a Windows PC companion you can install today and an experimental Arch Linux distribution scaffold on paper. It is not a ROM, firmware or kernel replacement — and neither the APK nor the PC companion can become one.</p>
       </div>
       <div class="direction-grid">
         <article class="direction-card glass tone-cyan">
@@ -233,13 +233,13 @@
           </ul>
         </article>
         <article class="direction-card glass tone-mint">
-          <span class="d-tag">EXPERIMENTAL · NOT BUILT</span>
+          <span class="d-tag">PC PREVIEW · LINUX SCAFFOLD</span>
           <h3>PC companion &amp; NITRO Linux scaffold</h3>
-          <p>A genuine NITRO OS would need its own system image, installer, update system and hardware testing. 0.4.0 only starts that path honestly — with source code and an unbuilt Arch Linux scaffold. No PC installer and no ISO exist yet.</p>
+          <p>A genuine NITRO OS would need its own system image, installer, update system and hardware testing. 0.4.0 ships a real Windows PC companion built by CI, but the Linux side is still an unbuilt Arch Linux scaffold. There is no ISO yet, and the PC app runs on top of Windows rather than replacing it.</p>
           <ul>
-            <li><strong>PC:</strong> Tauri 2 source in <code>desktop/</code>; host build unverified, no download</li>
+            <li><strong>PC:</strong> Tauri 2 companion in <code>desktop/</code>; Windows x64 MSI (unsigned, CI-built), hash-published and smoke-launched</li>
             <li><strong>NITRO Linux:</strong> Arch + <code>archiso</code> + Calamares template in <code>os/linux/</code>; never built or booted</li>
-            <li>No Windows-app compatibility bundled; not a Windows replacement yet</li>
+            <li>No Windows-app compatibility in NITRO Linux; not a Windows replacement yet</li>
           </ul>
         </article>
       </div>
@@ -260,7 +260,7 @@
         <a class="guide-card glass tone-cyan" href="guide.html?doc=install">
           <span class="g-kicker">PHONE · TABLET · TV · PC</span>
           <h3>Install &amp; Device Guide</h3>
-          <p>Which file goes where, how to sideload an APK safely, what to expect on first launch, and the honest PC status.</p>
+          <p>Which file goes where, how to sideload an APK safely, what to expect on first launch, how to install the Windows MSI, and the honest Linux status.</p>
           <span class="text-link">Open guide →</span>
         </a>
         <a class="guide-card glass tone-violet" href="guide.html?doc=tv">
@@ -278,7 +278,7 @@
         <a class="guide-card glass tone-amber" href="guide.html?doc=pc">
           <span class="g-kicker">PC APP · NITRO LINUX SCAFFOLD</span>
           <h3>PC &amp; Linux Status</h3>
-          <p>The straight answer on the unbuilt Tauri PC app, the Arch Linux + Calamares scaffold, what would unblock each one, and what “replacing Windows” does not mean yet.</p>
+          <p>The straight answer on the Windows Tauri PC app (what is verified, what is unsigned, what runs on top of Windows), the Arch Linux + Calamares scaffold, and what “replacing Windows” does not mean yet.</p>
           <span class="text-link">Read the status →</span>
         </a>
       </div>

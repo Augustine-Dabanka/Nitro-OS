@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "channel": "direct",
-  "generatedAt": "2026-12-28",
+  "generatedAt": "2026-12-29",
   "releaseTag": "v0.4.0",
-  "notes": "NITRO 0.4.0 \"Smart Home\" direct APK channel. The Android app updates NITRO only; it never updates Android, the kernel, vendor partitions or OEM security patches. No app stores are involved. PC and Linux have no download yet — see the pc and linux status blocks.",
+  "notes": "NITRO 0.4.0 \"Smart Home\" direct APK channel. The Android app updates NITRO only; it never updates Android, the kernel, vendor partitions or OEM security patches. No app stores are involved. PC: a Windows x64 MSI is available (unsigned, CI-built). macOS/Linux PC bundles are not published yet. Linux ISO remains scaffold-only — see the pc and linux blocks.",
   "android": {
     "mobile": {
       "versionCode": 6,
@@ -31,10 +31,13 @@
     }
   },
   "pc": {
-    "status": "unbuilt",
-    "version": "0.4.0-dev",
-    "platforms": ["windows", "macos", "linux"],
-    "reason": "Source only (desktop/, Tauri 2 + TypeScript). The Rust/Tauri host build fails on the release machine and there is no verified installer, so no PC download is offered.",
+    "status": "available",
+    "version": "0.4.0",
+    "platforms": ["windows-x64"],
+    "downloadUrl": "https://github.com/Augustine-Dabanka/Nitro-OS/releases/download/v0.4.0/NITRO-PC-0.4.0-windows-x64.msi",
+    "sha256": "FD54A928321D6D8AD2B3A7A40A8C650789E5E1086FAD123F455B69B60F5A8BA1",
+    "sizeBytes": 2977792,
+    "reason": "Windows x64 MSI built by GitHub Actions CI (windows-latest, MSVC) from desktop/ and verified on the release machine: SHA-256, MSI ProductName/ProductVersion 0.4.0 metadata, administrative extraction and a 10-second smoke launch of nitro-desktop.exe (window opened, WebView2 started). The installer is unsigned (no code-signing certificate) so Windows SmartScreen may warn; the full MSI wizard was not completed on a clean machine. macOS and Linux PC bundles are not published yet. NITRO PC runs on top of Windows and does not replace it.",
     "docs": "https://github.com/Augustine-Dabanka/Nitro-OS/blob/main/docs/NITRO_LINUX_AND_PC_OS.md"
   },
   "linux": {

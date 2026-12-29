@@ -296,7 +296,7 @@ pub fn save_settings_to(path: &Path, settings: &DesktopSettings) -> Result<Deskt
 // Start Menu app discovery / launch (Windows)
 // ---------------------------------------------------------------------------
 
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Default)]
 pub struct AppCache {
     apps: Mutex<Vec<AppEntry>>,
 }
@@ -571,14 +571,15 @@ fn autostart_status_impl() -> AutostartStatus {
                 .as_deref()
                 .map(|t| t.trim_matches('"').eq_ignore_ascii_case(&current_exe))
                 .unwrap_or(false);
+            let enabled = target.is_some();
             AutostartStatus {
                 supported: true,
-                enabled: target.is_some(),
+                enabled,
                 target,
                 current_exe,
                 message: if matches_current {
                     "NITRO PC starts when you sign in to Windows.".into()
-                } else if target.is_some() {
+                } else if enabled {
                     "The current login entry points to a different NITRO PC executable.".into()
                 } else {
                     "NITRO PC does not start automatically.".into()
